@@ -10,10 +10,7 @@ jobs:
   test:
     runs-on: ubuntu-latest
     env:
-      # Throwaway values for a database that lives only for this run.
       VERSION: '4.2.0'
-      SERVERPOD_PASSWORD_database: 'ci-only-database-not-a-secret'
-      SERVERPOD_PASSWORD_redis: 'ci-only-redis-not-a-secret'
 
     steps:
       - uses: actions/checkout@v4
@@ -45,6 +42,11 @@ jobs:
       - name: Run Serverpod generator
         working-directory: huddle_server
         run: serverpod generate
+
+      # Example values, for a database that lives only for this run.
+      - name: Create passwords file
+        working-directory: huddle_server
+        run: cp config/passwords.example.yaml config/passwords.yaml
 
       - name: Run tests
         working-directory: huddle_server
