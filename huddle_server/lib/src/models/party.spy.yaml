@@ -1,0 +1,31 @@
+### A shared ride being formed: one pickup, one drop, equal split.
+class: Party
+serverOnly: true
+table: party
+fields:
+  leaderId: int, relation(parent=profile)
+  place: Place?, relation
+  ### The landmark nearest the drop, which names it.
+  area: Area?, relation
+  ### The exact drop point. Strangers see it only if [showExactDrop] is on.
+  dropLat: double
+  dropLng: double
+  vehicle: VehicleType
+  seats: int
+  joinMode: JoinMode
+  womenOnly: bool
+  ### Whether people outside the party may see the exact drop point.
+  showExactDrop: bool, default=false
+  leavesAt: DateTime
+  status: PartyStatus
+  ### The quoted fare in whole rupees, split equally. Members accept it by
+  ### checking in.
+  quotedFare: int
+  ### Index into the app's Go palette. Set when the leader taps Go.
+  colorIndex: int?
+  createdAt: DateTime, default=now
+  startedAt: DateTime?
+  doneAt: DateTime?
+indexes:
+  party_place_status_idx:
+    fields: placeId, status

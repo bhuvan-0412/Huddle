@@ -1,0 +1,6 @@
+enum: ReportReason
+values:
+  - feltUnsafe
+  - harassment
+  - fakeProfile
+  - other

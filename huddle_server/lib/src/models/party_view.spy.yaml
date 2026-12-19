@@ -1,0 +1,24 @@
+### A party as shown on the board and in search results.
+class: PartyView
+fields:
+  id: int
+  place: Place
+  ### What to call the drop: a landmark, or only its area while it is hidden.
+  dropLabel: String
+  ### The landmark nearest the drop and the exact point, or null while hidden.
+  area: Area?
+  dropLat: double?
+  dropLng: double?
+  vehicle: VehicleType
+  seats: int
+  seatsTaken: int
+  joinMode: JoinMode
+  womenOnly: bool
+  leavesAt: DateTime
+  status: PartyStatus
+  leaderName: String
+  ### Whole rupees, for the whole ride.
+  quotedFare: int
+  ### Distance from the searcher's destination to the drop, rounded to 100 m.
+  ### Only in search results.
+  dropDistanceM: int?

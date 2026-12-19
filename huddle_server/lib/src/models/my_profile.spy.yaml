@@ -1,0 +1,11 @@
+### The signed-in user's own profile. Only ever returned to its owner.
+class: MyProfile
+fields:
+  phone: String
+  displayName: String
+  username: String
+  showUsername: bool
+  gender: Gender?
+  language: AppLanguage?
+  emergencyContact: String
+  complete: bool

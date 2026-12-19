@@ -1,0 +1,11 @@
+### One chat message, in the reader's language when a translation exists.
+class: ChatLine
+fields:
+  id: int
+  memberId: int?
+  senderName: String?
+  isMine: bool
+  text: String
+  ### The message as written, when [text] is a translation.
+  original: String?
+  createdAt: DateTime

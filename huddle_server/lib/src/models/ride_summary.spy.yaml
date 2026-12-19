@@ -1,0 +1,9 @@
+### The ride summary shown on every member's phone at the end.
+class: RideSummary
+fields:
+  people: int
+  fare: int
+  share: double
+  ### What each person saved against paying the whole fare alone.
+  savedEach: double
+  minutes: int?

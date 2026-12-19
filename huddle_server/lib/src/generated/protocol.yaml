@@ -1,0 +1,57 @@
+jwtRefresh:
+  - refreshAccessToken:
+chat:
+  - send:
+  - list:
+  - quickReplies:
+live:
+  - place:
+  - party:
+party:
+  - places:
+  - place:
+  - appAddress:
+  - pickupAt:
+  - createGroup:
+  - areas:
+  - board:
+  - suggestedRadius:
+  - create:
+  - search:
+  - join:
+  - approve:
+  - decline:
+  - leave:
+  - wait:
+  - updateEta:
+  - updateFare:
+  - go:
+  - imHere:
+  - find:
+  - leaveBehind:
+  - startRide:
+  - finish:
+  - markUnpaid:
+  - reached:
+  - get:
+  - current:
+  - dismiss:
+  - tripLink:
+phoneAuth:
+  - requestCode:
+  - verifyCode:
+profile:
+  - get:
+  - save:
+ride:
+  - summary:
+safety:
+  - block:
+  - report:
+  - blocked:
+  - unblock:
+voice:
+  - canTranslate:
+  - phrase:
+  - translate:
+  - translateText:

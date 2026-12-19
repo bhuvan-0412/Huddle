@@ -1,0 +1,5 @@
+### Someone the signed-in user has blocked.
+class: BlockedPerson
+fields:
+  id: int
+  shownName: String

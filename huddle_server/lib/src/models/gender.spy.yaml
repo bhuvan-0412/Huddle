@@ -1,0 +1,5 @@
+enum: Gender
+values:
+  - male
+  - female
+  - other

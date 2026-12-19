@@ -1,0 +1,10 @@
+### Text in the listener's language, with speech when available.
+class: VoiceClip
+fields:
+  text: String
+  language: AppLanguage
+  ### What the speaker said, for translations.
+  heard: String?
+  heardLanguage: AppLanguage?
+  ### WAV audio. Null means the phone should speak [text] itself.
+  audio: ByteData?

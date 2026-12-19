@@ -1,0 +1,12 @@
+class: ChatMessage
+serverOnly: true
+table: chat_message
+fields:
+  partyId: int, relation(parent=party, onDelete=Cascade)
+  ### The author, or null for a Huddle notice such as "Sana joined".
+  memberId: int?
+  text: String
+  language: AppLanguage
+  ### Ready-made translations by language name, for quick replies and notices.
+  translations: Map<String, String>
+  createdAt: DateTime, default=now

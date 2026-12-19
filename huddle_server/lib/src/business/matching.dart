@@ -1,0 +1,62 @@
+import 'dart:math';
+
+import '../generated/protocol.dart';
+
+/// People a vehicle carries, including the leader.
+int seatsFor(VehicleType vehicle) => switch (vehicle) {
+  VehicleType.auto => 3,
+  VehicleType.cab => 4,
+  VehicleType.suv => 6,
+};
+
+/// Great-circle distance in metres.
+double haversineM(double lat1, double lng1, double lat2, double lng2) {
+  const earthRadiusM = 6371000.0;
+  double rad(double degrees) => degrees * pi / 180;
+  final dLat = rad(lat2 - lat1);
+  final dLng = rad(lng2 - lng1);
+  final a =
+      pow(sin(dLat / 2), 2) +
+      cos(rad(lat1)) * cos(rad(lat2)) * pow(sin(dLng / 2), 2);
+  return 2 * earthRadiusM * asin(sqrt(min(1, a)));
+}
+
+/// Women-only parties are visible to, and joinable by, women only.
+bool isOpenTo({required bool womenOnly, required Gender? gender}) =>
+    !womenOnly || gender == Gender.female;
+
+/// Equal share in rupees, rounded up to the paisa so the leader is never short.
+double equalShare(int fare, int people) => (fare * 100 / people).ceil() / 100;
+
+/// The furthest drop anyone may search for, in metres.
+const maxRadiusM = 5000;
+
+/// How far from a known landmark a pickup or drop may be, in metres.
+const coverageM = 10000;
+
+/// People this close to each other share one pickup point, in metres.
+const pickupWalkM = 500.0;
+
+/// A sensible distance to travel alone from the drop, in metres. Shorter after
+/// dark, because people walk the last bit by themselves.
+int suggestedRadiusM(DateTime now) {
+  // India has one time zone and no daylight saving.
+  final hour = now.toUtc().add(const Duration(hours: 5, minutes: 30)).hour;
+  return hour >= 21 || hour < 5 ? 500 : 1000;
+}
+
+/// The point strangers are measured against. A hidden drop is moved onto a
+/// grid of about 100 m first: otherwise someone could search from several pins
+/// and work out the exact spot from the distances.
+({double lat, double lng}) publicDrop(Party party) {
+  double snap(double degrees) => (degrees * 1000).round() / 1000;
+  return party.showExactDrop
+      ? (lat: party.dropLat, lng: party.dropLng)
+      : (lat: snap(party.dropLat), lng: snap(party.dropLng));
+}
+
+/// Metres from a destination to a party's drop, as a stranger may know it.
+double publicDistanceM(Party party, double lat, double lng) {
+  final drop = publicDrop(party);
+  return haversineM(lat, lng, drop.lat, drop.lng);
+}

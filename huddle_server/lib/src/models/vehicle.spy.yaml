@@ -1,0 +1,5 @@
+enum: VehicleType
+values:
+  - auto
+  - cab
+  - suv

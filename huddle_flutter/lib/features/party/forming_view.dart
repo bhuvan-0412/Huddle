@@ -1,0 +1,220 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:huddle_client/huddle_client.dart';
+
+import '../../client.dart';
+import '../../core/format.dart';
+import '../../core/material.dart';
+import '../../core/theme.dart';
+import '../../widgets/board_row.dart';
+import '../../widgets/common.dart';
+import 'chat_panel.dart';
+import 'fare_line.dart';
+import 'member_row.dart';
+import 'party_screen.dart';
+
+/// Seats are filling: who is coming, when, and the chat.
+class FormingView extends ConsumerWidget {
+  const FormingView({super.key, required this.detail});
+
+  final PartyDetail detail;
+
+  Future<void> _changeEta(BuildContext context) async {
+    final minutes = await showModalBottomSheet<int>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Field(
+            label: "I'll be there in",
+            hint: 'Your own estimate. Everyone in the party sees it.',
+            child: MinutesPicker(
+              options: const [0, 2, 5, 10, 15, 20, 30],
+              value: null,
+              onChanged: (m) => Navigator.of(context).pop(m),
+            ),
+          ),
+        ),
+      ),
+    );
+    if (minutes != null) {
+      await client.party.updateEta(detail.party.id, minutes);
+    }
+  }
+
+  /// Runs an action from a text button, reporting any failure.
+  Future<void> _try(
+    BuildContext context,
+    Future<void> Function() action,
+  ) async {
+    try {
+      await action();
+    } catch (error) {
+      if (context.mounted) showMessage(context, messageOf(error));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final party = detail.party;
+    final waiting = detail.me.status == MemberStatus.requested;
+    final typing = MediaQuery.viewInsetsOf(context).bottom > 0;
+    final alone = detail.members.length < 2;
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(party.dropLabel),
+        actions: [
+          TextButton(
+            onPressed: () =>
+                _try(context, () => confirmLeave(context, ref, detail)),
+            child: Text(waiting ? 'Take back' : 'Leave'),
+          ),
+          const SizedBox(width: 8),
+        ],
+      ),
+      body: PhoneWidth(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _Departure(detail: detail),
+            const Divider(),
+            if (waiting)
+              StateMessage(
+                title: 'Waiting for ${party.leaderName} to say yes',
+                body:
+                    "You'll go straight into the party. If it leaves first, "
+                    'you can look for another.',
+              )
+            else ...[
+              if (!typing) ...[
+                for (final r in detail.requests)
+                  _Request(key: ValueKey(r.id), member: r),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 196),
+                  child: ListView(
+                    shrinkWrap: true,
+                    padding: const EdgeInsets.fromLTRB(20, 8, 8, 8),
+                    children: [
+                      for (final m in detail.members)
+                        MemberRow(
+                          key: ValueKey(m.id),
+                          member: m,
+                          actions: [
+                            if (m.isMe)
+                              TextButton(
+                                onPressed: () =>
+                                    _try(context, () => _changeEta(context)),
+                                child: const Text('Change time'),
+                              ),
+                          ],
+                        ),
+                    ],
+                  ),
+                ),
+                const Divider(),
+              ],
+              Expanded(child: ChatPanel(partyId: party.id)),
+            ],
+          ],
+        ),
+      ),
+      bottomNavigationBar: !detail.me.isLeader || typing
+          ? null
+          : BottomActions(
+              children: [
+                ActionButton(
+                  label: 'Wait 3 min',
+                  outlined: true,
+                  onPressed: () => client.party.wait(party.id, 3),
+                ),
+                ActionButton(
+                  label: alone ? 'Needs 2 people' : 'Go',
+                  onPressed: alone ? null : () => client.party.go(party.id),
+                ),
+              ],
+            ),
+    );
+  }
+}
+
+/// When and where the party leaves. Lights up when the leader waits.
+class _Departure extends StatelessWidget {
+  const _Departure({required this.detail});
+
+  final PartyDetail detail;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final party = detail.party;
+    return Flash(
+      trigger: (party.leavesAt, party.quotedFare),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
+        child: Column(
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Ticking(
+                    builder: (_) {
+                      final minutes = minutesUntil(party.leavesAt);
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            minutes == 0
+                                ? 'Time to leave'
+                                : 'Leaves in $minutes min',
+                            style: text.titleLarge,
+                          ),
+                          Text(
+                            '${clock(party.leavesAt)} from ${party.place.name}',
+                            style: text.bodySmall,
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+                ),
+                Seats(party: party),
+              ],
+            ),
+            FareLine(detail: detail),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Someone asking to join, for the leader.
+class _Request extends StatelessWidget {
+  const _Request({super.key, required this.member});
+
+  final PublicMember member;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    color: HuddleColors.panel,
+    padding: const EdgeInsets.fromLTRB(20, 8, 8, 8),
+    child: MemberRow(
+      member: member,
+      status: minutesUntil(member.etaAt) < 1
+          ? 'Wants to join, should be there now'
+          : 'Wants to join, there in ~${minutesUntil(member.etaAt)} min',
+      actions: [
+        ActionButton(
+          label: 'No',
+          outlined: true,
+          onPressed: () => client.party.decline(member.id),
+        ),
+        const SizedBox(width: 8),
+        ActionButton(
+          label: 'Accept',
+          onPressed: () => client.party.approve(member.id),
+        ),
+      ],
+    ),
+  );
+}

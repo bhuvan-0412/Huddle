@@ -1,0 +1,35 @@
+import 'package:serverpod/serverpod.dart';
+
+import '../generated/protocol.dart';
+
+/// Channel names. Women-only parties use their own board channel, so nobody
+/// else's phone even learns that they exist.
+String placeChannel(int placeId, {required bool womenOnly}) =>
+    womenOnly ? 'place-$placeId-women' : 'place-$placeId';
+String partyChannel(int partyId) => 'party-$partyId';
+
+/// Tells every phone that needs it about a change that is already saved.
+Future<void> broadcast(
+  Session session,
+  Party party,
+  PartyEventType type, {
+  int? memberId,
+  String? message,
+  bool board = false,
+}) async {
+  await session.messages.postMessage(
+    partyChannel(party.id!),
+    PartyEvent(
+      type: type,
+      partyId: party.id!,
+      memberId: memberId,
+      message: message,
+    ),
+  );
+  if (board) {
+    await session.messages.postMessage(
+      placeChannel(party.placeId, womenOnly: party.womenOnly),
+      PartyEvent(type: type, partyId: party.id!),
+    );
+  }
+}

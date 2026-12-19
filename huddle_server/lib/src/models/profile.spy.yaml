@@ -1,0 +1,16 @@
+### A Huddle user. Server only: other users never receive this class.
+class: Profile
+serverOnly: true
+table: profile
+fields:
+  authUserId: UuidValue, unique
+  ### Verified phone number in E.164 form. Never leaves the server except to its owner.
+  phone: String, unique
+  displayName: String, default=''
+  username: String, unique
+  showUsername: bool, default=true
+  gender: Gender?
+  language: AppLanguage?
+  emergencyContact: String, default=''
+  ### Set once sign-up is finished.
+  completedAt: DateTime?

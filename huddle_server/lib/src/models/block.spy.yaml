@@ -1,0 +1,14 @@
+### Keeps two people out of each other's parties, whoever blocked whom.
+class: Block
+serverOnly: true
+table: block
+fields:
+  blockerId: int, relation(parent=profile, onDelete=Cascade)
+  blocked: Profile?, relation(onDelete=Cascade)
+  createdAt: DateTime, default=now
+indexes:
+  block_pair_idx:
+    fields: blockerId, blockedId
+    unique: true
+  block_blocked_idx:
+    fields: blockedId

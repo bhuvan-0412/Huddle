@@ -1,0 +1,55 @@
+import 'package:huddle_client/huddle_client.dart';
+
+/// Whole minutes until [time], never negative.
+int minutesUntil(DateTime time) {
+  final seconds = time.difference(DateTime.now()).inSeconds;
+  return seconds <= 0 ? 0 : (seconds / 60).ceil();
+}
+
+String clock(DateTime time) {
+  final t = time.toLocal();
+  final hour = t.hour % 12 == 0 ? 12 : t.hour % 12;
+  final minute = t.minute.toString().padLeft(2, '0');
+  return '$hour:$minute ${t.hour < 12 ? 'am' : 'pm'}';
+}
+
+String metres(int m) => m < 1000
+    ? '$m m'
+    : '${(m / 1000).toStringAsFixed(m % 1000 == 0 ? 0 : 1)} km';
+
+String rupees(num amount) => amount == amount.roundToDouble()
+    ? '₹${amount.round()}'
+    : '₹${amount.toStringAsFixed(2)}';
+
+String vehicleName(VehicleType v) => switch (v) {
+  VehicleType.auto => 'Auto',
+  VehicleType.cab => 'Cab',
+  VehicleType.suv => 'SUV',
+};
+
+int seatsOf(VehicleType v) => switch (v) {
+  VehicleType.auto => 3,
+  VehicleType.cab => 4,
+  VehicleType.suv => 6,
+};
+
+String languageName(AppLanguage l) => switch (l) {
+  AppLanguage.en => 'English',
+  AppLanguage.hi => 'हिन्दी',
+  AppLanguage.te => 'తెలుగు',
+};
+
+/// Someone's track record with Huddle.
+String historyOf(PublicMember m) {
+  return [
+    if (m.rides == 0) 'First Huddle ride',
+    if (m.rides > 0) '${m.rides} ride${m.rides == 1 ? '' : 's'}',
+    if (m.noShows > 0) '${m.noShows} no-show${m.noShows == 1 ? '' : 's'}',
+    if (m.unpaidRides > 0)
+      '${m.unpaidRides} unpaid ride${m.unpaidRides == 1 ? '' : 's'}',
+  ].join(', ');
+}
+
+String messageOf(Object error) => error is HuddleException
+    ? error.message
+    : "Can't reach Huddle. Check your connection and try again.";

@@ -1,0 +1,8 @@
+enum: PartyStatus
+values:
+  - open
+  - full
+  - going
+  - riding
+  - done
+  - cancelled

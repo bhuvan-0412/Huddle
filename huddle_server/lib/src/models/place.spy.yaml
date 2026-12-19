@@ -1,0 +1,13 @@
+### A pickup point, e.g. Ameerpet Metro Exit A.
+class: Place
+table: place
+fields:
+  name: String, unique
+  lat: double
+  lng: double
+  ### The stand-in pickup point that demo mode uses.
+  demo: bool, default=false
+  ### Made by a rider, so it is left out of the list everyone sees.
+  custom: bool, default=false
+  ### Many people leaving one spot, such as a classroom. Opened with its code.
+  group: bool, default=false

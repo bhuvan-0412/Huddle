@@ -1,0 +1,197 @@
+/* AUTOMATICALLY GENERATED CODE DO NOT MODIFY */
+/*   To generate run: "serverpod generate"    */
+
+// ignore_for_file: implementation_imports
+// ignore_for_file: library_private_types_in_public_api
+// ignore_for_file: non_constant_identifier_names
+// ignore_for_file: public_member_api_docs
+// ignore_for_file: type_literal_in_constant_pattern
+// ignore_for_file: use_super_parameters
+// ignore_for_file: invalid_use_of_internal_member
+
+// ignore_for_file: no_leading_underscores_for_library_prefixes
+import 'package:serverpod_client/serverpod_client.dart' as _isc;
+import 'member_status.dart' as _iolegqnm;
+
+/// The only view of a person that other users ever receive.
+abstract class PublicMember
+    implements _isc.SerializableModel, _isc.ProtocolSerialization {
+  PublicMember._({
+    required this.id,
+    required this.shownName,
+    required this.status,
+    required this.etaAt,
+    required this.isLeader,
+    required this.isMe,
+    required this.rides,
+    required this.noShows,
+    required this.unpaidRides,
+    required this.unpaidHere,
+  });
+
+  factory PublicMember({
+    required int id,
+    required String shownName,
+    required _iolegqnm.MemberStatus status,
+    required DateTime etaAt,
+    required bool isLeader,
+    required bool isMe,
+    required int rides,
+    required int noShows,
+    required int unpaidRides,
+    required bool unpaidHere,
+  }) = _PublicMemberImpl;
+
+  factory PublicMember.fromJson(Map<String, dynamic> jsonSerialization) {
+    return PublicMember(
+      id: jsonSerialization['id'] as int,
+      shownName: jsonSerialization['shownName'] as String,
+      status: _iolegqnm.MemberStatus.fromJson(
+        (jsonSerialization['status'] as String),
+      ),
+      etaAt: _isc.DateTimeJsonExtension.fromJson(jsonSerialization['etaAt']),
+      isLeader: _isc.BoolJsonExtension.fromJson(jsonSerialization['isLeader']),
+      isMe: _isc.BoolJsonExtension.fromJson(jsonSerialization['isMe']),
+      rides: jsonSerialization['rides'] as int,
+      noShows: jsonSerialization['noShows'] as int,
+      unpaidRides: jsonSerialization['unpaidRides'] as int,
+      unpaidHere: _isc.BoolJsonExtension.fromJson(
+        jsonSerialization['unpaidHere'],
+      ),
+    );
+  }
+
+  int id;
+
+  String shownName;
+
+  _iolegqnm.MemberStatus status;
+
+  DateTime etaAt;
+
+  bool isLeader;
+
+  bool isMe;
+
+  /// Rides this person completed.
+  int rides;
+
+  /// Rides this person missed after the party waited for them.
+  int noShows;
+
+  /// Rides a leader says they did not pay for.
+  int unpaidRides;
+
+  /// Whether the leader marked them unpaid in this party.
+  bool unpaidHere;
+
+  /// Returns a shallow copy of this [PublicMember]
+  /// with some or all fields replaced by the given arguments.
+  @_isc.useResult
+  PublicMember copyWith({
+    int? id,
+    String? shownName,
+    _iolegqnm.MemberStatus? status,
+    DateTime? etaAt,
+    bool? isLeader,
+    bool? isMe,
+    int? rides,
+    int? noShows,
+    int? unpaidRides,
+    bool? unpaidHere,
+  });
+  @override
+  Map<String, dynamic> toJson() {
+    return {
+      '__className__': 'PublicMember',
+      'id': id,
+      'shownName': shownName,
+      'status': status.toJson(),
+      'etaAt': etaAt.toJson(),
+      'isLeader': isLeader,
+      'isMe': isMe,
+      'rides': rides,
+      'noShows': noShows,
+      'unpaidRides': unpaidRides,
+      'unpaidHere': unpaidHere,
+    };
+  }
+
+  @override
+  Map<String, dynamic> toJsonForProtocol() {
+    return {
+      '__className__': 'PublicMember',
+      'id': id,
+      'shownName': shownName,
+      'status': status.toJson(),
+      'etaAt': etaAt.toJson(),
+      'isLeader': isLeader,
+      'isMe': isMe,
+      'rides': rides,
+      'noShows': noShows,
+      'unpaidRides': unpaidRides,
+      'unpaidHere': unpaidHere,
+    };
+  }
+
+  @override
+  String toString() {
+    return _isc.SerializationManager.encode(this);
+  }
+}
+
+class _PublicMemberImpl extends PublicMember {
+  _PublicMemberImpl({
+    required int id,
+    required String shownName,
+    required _iolegqnm.MemberStatus status,
+    required DateTime etaAt,
+    required bool isLeader,
+    required bool isMe,
+    required int rides,
+    required int noShows,
+    required int unpaidRides,
+    required bool unpaidHere,
+  }) : super._(
+         id: id,
+         shownName: shownName,
+         status: status,
+         etaAt: etaAt,
+         isLeader: isLeader,
+         isMe: isMe,
+         rides: rides,
+         noShows: noShows,
+         unpaidRides: unpaidRides,
+         unpaidHere: unpaidHere,
+       );
+
+  /// Returns a shallow copy of this [PublicMember]
+  /// with some or all fields replaced by the given arguments.
+  @_isc.useResult
+  @override
+  PublicMember copyWith({
+    int? id,
+    String? shownName,
+    _iolegqnm.MemberStatus? status,
+    DateTime? etaAt,
+    bool? isLeader,
+    bool? isMe,
+    int? rides,
+    int? noShows,
+    int? unpaidRides,
+    bool? unpaidHere,
+  }) {
+    return PublicMember(
+      id: id ?? this.id,
+      shownName: shownName ?? this.shownName,
+      status: status ?? this.status,
+      etaAt: etaAt ?? this.etaAt,
+      isLeader: isLeader ?? this.isLeader,
+      isMe: isMe ?? this.isMe,
+      rides: rides ?? this.rides,
+      noShows: noShows ?? this.noShows,
+      unpaidRides: unpaidRides ?? this.unpaidRides,
+      unpaidHere: unpaidHere ?? this.unpaidHere,
+    );
+  }
+}

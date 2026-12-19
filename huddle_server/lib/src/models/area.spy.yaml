@@ -1,0 +1,9 @@
+### A public landmark used as a drop point, never anyone's address.
+### [locality] is the neighbourhood it is in.
+class: Area
+table: area
+fields:
+  name: String, unique
+  locality: String
+  lat: double
+  lng: double

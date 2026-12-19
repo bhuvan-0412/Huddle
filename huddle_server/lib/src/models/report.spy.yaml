@@ -1,0 +1,11 @@
+### A safety report, kept for the Huddle team to review.
+class: Report
+serverOnly: true
+table: report
+fields:
+  reporterId: int, relation(parent=profile)
+  reportedId: int, relation(parent=profile)
+  partyId: int, relation(parent=party)
+  reason: ReportReason
+  note: String
+  createdAt: DateTime, default=now

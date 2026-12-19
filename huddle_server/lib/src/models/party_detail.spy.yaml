@@ -1,0 +1,11 @@
+### Everything a member sees about their own party.
+class: PartyDetail
+fields:
+  party: PartyView
+  me: PublicMember
+  members: List<PublicMember>
+  ### Pending join requests. Only filled in for the leader.
+  requests: List<PublicMember>
+  colorIndex: int?
+  ### Each member's equal share of the quoted fare, in rupees.
+  share: double

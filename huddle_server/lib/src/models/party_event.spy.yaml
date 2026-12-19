@@ -1,0 +1,8 @@
+### Streamed to phones when something changes. Never stored.
+class: PartyEvent
+fields:
+  type: PartyEventType
+  partyId: int
+  ### The member the event is about.
+  memberId: int?
+  message: String?

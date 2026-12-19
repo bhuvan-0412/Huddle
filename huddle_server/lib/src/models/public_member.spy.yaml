@@ -1,0 +1,17 @@
+### The only view of a person that other users ever receive.
+class: PublicMember
+fields:
+  id: int
+  shownName: String
+  status: MemberStatus
+  etaAt: DateTime
+  isLeader: bool
+  isMe: bool
+  ### Rides this person completed.
+  rides: int
+  ### Rides this person missed after the party waited for them.
+  noShows: int
+  ### Rides a leader says they did not pay for.
+  unpaidRides: int
+  ### Whether the leader marked them unpaid in this party.
+  unpaidHere: bool

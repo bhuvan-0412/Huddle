@@ -1,0 +1,22 @@
+class: PartyMember
+serverOnly: true
+table: party_member
+fields:
+  partyId: int, relation(parent=party, onDelete=Cascade)
+  profile: Profile?, relation(onDelete=Cascade)
+  status: MemberStatus
+  etaAt: DateTime
+  joinedAt: DateTime, default=now
+  reachedAt: DateTime?
+  ### The leader said this member did not pay their share.
+  unpaid: bool, default=false
+  ### Set when the member closes the ride summary.
+  dismissedAt: DateTime?
+  ### Unguessable key for the trip page sent to the emergency contact.
+  tripToken: String, unique
+indexes:
+  party_member_unique_idx:
+    fields: partyId, profileId
+    unique: true
+  party_member_profile_idx:
+    fields: profileId, status

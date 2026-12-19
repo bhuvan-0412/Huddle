@@ -1,0 +1,9 @@
+enum: MemberStatus
+values:
+  - requested
+  - joined
+  - here
+  - reached
+  - left
+  - declined
+  - noShow

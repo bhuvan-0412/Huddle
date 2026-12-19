@@ -1,0 +1,6 @@
+enum: PhraseKey
+values:
+  - goTo
+  - howMuch
+  - useMeter
+  - stopHere

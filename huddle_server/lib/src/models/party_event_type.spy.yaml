@@ -1,0 +1,24 @@
+enum: PartyEventType
+values:
+  - connected
+  - presence
+  - created
+  - joined
+  - requested
+  - approved
+  - declined
+  - left
+  - leaderChanged
+  - waitExtended
+  - etaChanged
+  - chat
+  - go
+  - here
+  - find
+  - noShow
+  - riding
+  - fare
+  - reached
+  - done
+  - cancelled
+  - paymentMarked
