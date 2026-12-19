@@ -34,7 +34,8 @@ enum PartyEventType implements _isc.SerializableModel {
   reached,
   done,
   cancelled,
-  paymentMarked;
+  paymentMarked,
+  rideFound;
 
   static PartyEventType fromJson(String name) {
     switch (name) {
@@ -82,6 +83,8 @@ enum PartyEventType implements _isc.SerializableModel {
         return PartyEventType.cancelled;
       case 'paymentMarked':
         return PartyEventType.paymentMarked;
+      case 'rideFound':
+        return PartyEventType.rideFound;
       default:
         throw ArgumentError(
           'Value "$name" cannot be converted to "PartyEventType"',

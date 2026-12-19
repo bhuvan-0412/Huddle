@@ -57,6 +57,9 @@ Future<PartyMember> requireMember(
     ) ??
     fail("You're not in this party.");
 
+/// Who pays the driver: whoever found the ride, or the leader.
+int payerOf(Party party) => party.payerId ?? party.leaderId;
+
 void requireLeader(Party party, Profile profile) {
   if (party.leaderId != profile.id) fail('Only the leader can do that.');
 }

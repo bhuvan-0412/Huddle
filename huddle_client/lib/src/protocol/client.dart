@@ -403,6 +403,20 @@ class EndpointParty extends _isc.EndpointRef {
         {'memberId': memberId},
       );
 
+  /// Says which vehicle to look for. Whoever found it pays the driver, so the
+  /// others owe them. Only they can correct it, but the leader can replace it.
+  _ida.Future<void> foundRide(
+    int partyId,
+    String plate,
+  ) => caller.callServerEndpoint<void>(
+    'party',
+    'foundRide',
+    {
+      'partyId': partyId,
+      'plate': plate,
+    },
+  );
+
   /// The leader has a vehicle and the ride begins. Everyone else must have
   /// checked in, which is how they accepted the quote.
   _ida.Future<void> startRide(int partyId) => caller.callServerEndpoint<void>(
@@ -419,7 +433,8 @@ class EndpointParty extends _isc.EndpointRef {
     {'partyId': partyId},
   );
 
-  /// Records, or takes back, that a member did not pay the leader their share.
+  /// Records, or takes back, that a member did not pay back their share. Only
+  /// the person who paid the driver can say so.
   _ida.Future<_i4gvi8zs.PartyDetail> markUnpaid(
     int memberId,
     bool unpaid,

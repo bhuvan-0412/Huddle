@@ -419,12 +419,61 @@ void main() {
         await endpoints.party.finish(leader.as, id);
         await expectLater(
           endpoints.party.markUnpaid(sana.as, sanaId, true),
-          failsWith('Only the leader'),
+          failsWith('paid the driver'),
         );
         await endpoints.party.markUnpaid(leader.as, sanaId, true);
         expect((await endpoints.party.get(sana.as, id)).me.unpaidRides, 1);
         await endpoints.party.markUnpaid(leader.as, sanaId, false);
         expect((await endpoints.party.get(sana.as, id)).me.unpaidRides, 0);
+      });
+
+      test('whoever finds the ride is paid back, not the leader', () async {
+        final id = (await post(leader)).party.id;
+        final sanaId = (await join(sana, id)).me.id;
+        final raviId = (await join(ravi, id)).me.id;
+        await expectLater(
+          endpoints.party.foundRide(sana.as, id, '4821'),
+          failsWith('once the leader taps Go'),
+        );
+        await endpoints.party.go(leader.as, id);
+        await expectLater(
+          endpoints.party.foundRide(sana.as, id, 'TS09'),
+          failsWith('last 4 digits'),
+        );
+        await endpoints.party.foundRide(sana.as, id, '821');
+        final seen = await endpoints.party.get(ravi.as, id);
+        expect(seen.ridePlate, '0821');
+        expect(seen.members.singleWhere((m) => m.isPayer).id, sanaId);
+        await expectLater(
+          endpoints.party.foundRide(ravi.as, id, '1111'),
+          failsWith('already found'),
+        );
+
+        await endpoints.party.imHere(sana.as, id);
+        await endpoints.party.imHere(ravi.as, id);
+        await endpoints.party.startRide(leader.as, id);
+        await endpoints.party.finish(leader.as, id);
+        await expectLater(
+          endpoints.party.markUnpaid(leader.as, raviId, true),
+          failsWith('paid the driver'),
+        );
+        final after = await endpoints.party.markUnpaid(sana.as, raviId, true);
+        expect(
+          after.members.singleWhere((m) => m.id == raviId).unpaidHere,
+          isTrue,
+        );
+      });
+
+      test('a ride goes with the person who found it', () async {
+        final id = (await post(leader)).party.id;
+        await join(sana, id);
+        await join(ravi, id);
+        await endpoints.party.go(leader.as, id);
+        await endpoints.party.foundRide(sana.as, id, '4821');
+        await endpoints.party.leave(sana.as, id);
+        final left = await endpoints.party.get(ravi.as, id);
+        expect(left.ridePlate, isNull);
+        expect(left.members.singleWhere((m) => m.isPayer).isLeader, isTrue);
       });
 
       test('the board counts the people looking at it', () async {

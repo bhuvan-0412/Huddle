@@ -7,5 +7,7 @@ fields:
   ### Pending join requests. Only filled in for the leader.
   requests: List<PublicMember>
   colorIndex: int?
+  ### The last four digits on the number plate, once someone has a ride.
+  ridePlate: String?
   ### Each member's equal share of the quoted fare, in rupees.
   share: double

@@ -23,6 +23,11 @@ fields:
   quotedFare: int
   ### Index into the app's Go palette. Set when the leader taps Go.
   colorIndex: int?
+  ### The last four digits on the number plate, so everyone can spot the ride.
+  ridePlate: String?
+  ### Whose ride it is. They pay the driver and the others pay them back.
+  ### Null means the leader.
+  payerId: int?
   createdAt: DateTime, default=now
   startedAt: DateTime?
   doneAt: DateTime?

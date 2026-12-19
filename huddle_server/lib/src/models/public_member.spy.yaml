@@ -7,6 +7,8 @@ fields:
   etaAt: DateTime
   isLeader: bool
   isMe: bool
+  ### Pays the driver, so the others owe them their share.
+  isPayer: bool
   ### Rides this person completed.
   rides: int
   ### Rides this person missed after the party waited for them.

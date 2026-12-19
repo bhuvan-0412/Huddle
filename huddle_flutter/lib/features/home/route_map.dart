@@ -17,7 +17,8 @@ class RouteMap extends StatelessWidget {
     required this.radiusM,
     required this.me,
     required this.parties,
-    required this.onLocate,
+    this.onLocate,
+    this.height = 280,
   });
 
   final Place pickup;
@@ -25,14 +26,17 @@ class RouteMap extends StatelessWidget {
   final int radiusM;
   final Point? me;
   final List<PartyView> parties;
-  final VoidCallback onLocate;
+
+  /// Offers to use this phone's location. Left out when there is no need.
+  final VoidCallback? onLocate;
+  final double height;
 
   @override
   Widget build(BuildContext context) {
     final from = LatLng(pickup.lat, pickup.lng);
     final end = to == null ? null : LatLng(to!.lat, to!.lng);
     return SizedBox(
-      height: 280,
+      height: height,
       child: Stack(
         children: [
           FlutterMap(
@@ -137,7 +141,7 @@ class RouteMap extends StatelessWidget {
               ),
             ],
           ),
-          if (me == null)
+          if (me == null && onLocate != null)
             Positioned(
               top: 12,
               left: 20,

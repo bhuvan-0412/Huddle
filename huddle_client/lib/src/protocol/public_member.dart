@@ -23,6 +23,7 @@ abstract class PublicMember
     required this.etaAt,
     required this.isLeader,
     required this.isMe,
+    required this.isPayer,
     required this.rides,
     required this.noShows,
     required this.unpaidRides,
@@ -36,6 +37,7 @@ abstract class PublicMember
     required DateTime etaAt,
     required bool isLeader,
     required bool isMe,
+    required bool isPayer,
     required int rides,
     required int noShows,
     required int unpaidRides,
@@ -52,6 +54,7 @@ abstract class PublicMember
       etaAt: _isc.DateTimeJsonExtension.fromJson(jsonSerialization['etaAt']),
       isLeader: _isc.BoolJsonExtension.fromJson(jsonSerialization['isLeader']),
       isMe: _isc.BoolJsonExtension.fromJson(jsonSerialization['isMe']),
+      isPayer: _isc.BoolJsonExtension.fromJson(jsonSerialization['isPayer']),
       rides: jsonSerialization['rides'] as int,
       noShows: jsonSerialization['noShows'] as int,
       unpaidRides: jsonSerialization['unpaidRides'] as int,
@@ -72,6 +75,9 @@ abstract class PublicMember
   bool isLeader;
 
   bool isMe;
+
+  /// Pays the driver, so the others owe them their share.
+  bool isPayer;
 
   /// Rides this person completed.
   int rides;
@@ -95,6 +101,7 @@ abstract class PublicMember
     DateTime? etaAt,
     bool? isLeader,
     bool? isMe,
+    bool? isPayer,
     int? rides,
     int? noShows,
     int? unpaidRides,
@@ -110,6 +117,7 @@ abstract class PublicMember
       'etaAt': etaAt.toJson(),
       'isLeader': isLeader,
       'isMe': isMe,
+      'isPayer': isPayer,
       'rides': rides,
       'noShows': noShows,
       'unpaidRides': unpaidRides,
@@ -127,6 +135,7 @@ abstract class PublicMember
       'etaAt': etaAt.toJson(),
       'isLeader': isLeader,
       'isMe': isMe,
+      'isPayer': isPayer,
       'rides': rides,
       'noShows': noShows,
       'unpaidRides': unpaidRides,
@@ -148,6 +157,7 @@ class _PublicMemberImpl extends PublicMember {
     required DateTime etaAt,
     required bool isLeader,
     required bool isMe,
+    required bool isPayer,
     required int rides,
     required int noShows,
     required int unpaidRides,
@@ -159,6 +169,7 @@ class _PublicMemberImpl extends PublicMember {
          etaAt: etaAt,
          isLeader: isLeader,
          isMe: isMe,
+         isPayer: isPayer,
          rides: rides,
          noShows: noShows,
          unpaidRides: unpaidRides,
@@ -176,6 +187,7 @@ class _PublicMemberImpl extends PublicMember {
     DateTime? etaAt,
     bool? isLeader,
     bool? isMe,
+    bool? isPayer,
     int? rides,
     int? noShows,
     int? unpaidRides,
@@ -188,6 +200,7 @@ class _PublicMemberImpl extends PublicMember {
       etaAt: etaAt ?? this.etaAt,
       isLeader: isLeader ?? this.isLeader,
       isMe: isMe ?? this.isMe,
+      isPayer: isPayer ?? this.isPayer,
       rides: rides ?? this.rides,
       noShows: noShows ?? this.noShows,
       unpaidRides: unpaidRides ?? this.unpaidRides,

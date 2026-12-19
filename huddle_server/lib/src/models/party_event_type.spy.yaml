@@ -22,3 +22,4 @@ values:
   - done
   - cancelled
   - paymentMarked
+  - rideFound

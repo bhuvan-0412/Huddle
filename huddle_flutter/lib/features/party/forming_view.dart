@@ -7,6 +7,7 @@ import '../../core/material.dart';
 import '../../core/theme.dart';
 import '../../widgets/board_row.dart';
 import '../../widgets/common.dart';
+import '../../widgets/journey_bar.dart';
 import 'chat_panel.dart';
 import 'fare_line.dart';
 import 'member_row.dart';
@@ -76,6 +77,11 @@ class FormingView extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            if (!typing)
+              const Padding(
+                padding: EdgeInsets.fromLTRB(20, 4, 20, 8),
+                child: JourneyBar(step: JourneyStep.gather),
+              ),
             _Departure(detail: detail),
             const Divider(),
             if (waiting)

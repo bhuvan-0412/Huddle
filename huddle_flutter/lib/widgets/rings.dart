@@ -591,43 +591,147 @@ class HuddleMark extends StatelessWidget {
   );
 }
 
-/// One fare cut into equal parts, one for each person.
-class SplitRing extends StatelessWidget {
-  const SplitRing({super.key, required this.people, required this.color});
+/// The ride is over: the dashed ring closes and everyone who rode sits on it.
+class ClosedRing extends StatelessWidget {
+  const ClosedRing({
+    super.key,
+    required this.members,
+    required this.top,
+    required this.amount,
+    required this.go,
+  });
 
-  final int people;
-  final Color color;
+  final List<PublicMember> members;
+  final String top;
+  final String amount;
+  final GoColor go;
 
   @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-    child: CustomPaint(size: const Size.square(72), painter: _Split(this)),
-  );
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final riders = [...members]..sort((a, b) => a.id.compareTo(b.id));
+    return Semantics(
+      label: '$top $amount',
+      excludeSemantics: true,
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final size = math.min(box.maxWidth, 320.0);
+          const disc = 68.0;
+          final radius = size / 2 - disc / 2;
+          return Center(
+            child: TweenAnimationBuilder(
+              tween: Tween(begin: 0.0, end: 1.0),
+              duration: MediaQuery.disableAnimationsOf(context)
+                  ? Duration.zero
+                  : const Duration(milliseconds: 1400),
+              curve: Curves.easeInOutCubic,
+              builder: (_, t, _) => SizedBox.square(
+                dimension: size,
+                child: Stack(
+                  children: [
+                    Positioned.fill(
+                      child: CustomPaint(
+                        painter: _Closing(radius, t, go.color),
+                      ),
+                    ),
+                    Center(
+                      child: SizedBox(
+                        width: (radius - disc / 2) * 1.6,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Column(
+                            children: [
+                              Text(
+                                top,
+                                style: text.titleLarge!.copyWith(color: go.on),
+                              ),
+                              Text(
+                                amount,
+                                style: text.displaySmall!.copyWith(
+                                  color: go.on,
+                                  fontSize: 60,
+                                  height: 1,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    for (final (i, m) in riders.indexed)
+                      _rider(text, m, i / riders.length, t, size, disc, radius),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _rider(
+    TextTheme text,
+    PublicMember m,
+    double place,
+    double t,
+    double size,
+    double disc,
+    double radius,
+  ) {
+    // Everyone starts together at the top and goes round to their own place.
+    final spot = Offset.fromDirection(
+      -math.pi / 2 + 2 * math.pi * place * t,
+      radius,
+    );
+    return Positioned(
+      left: size / 2 + spot.dx - disc / 2,
+      top: size / 2 + spot.dy - disc / 2,
+      width: disc,
+      height: disc,
+      child: Container(
+        padding: const EdgeInsets.all(8),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          shape: BoxShape.circle,
+          border: Border.all(color: HuddleColors.ink, width: 3),
+        ),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            m.isMe ? 'You' : m.shownName.split(' ').first,
+            style: text.labelLarge,
+          ),
+        ),
+      ),
+    );
+  }
 }
 
-class _Split extends CustomPainter {
-  const _Split(this.ring);
+class _Closing extends CustomPainter {
+  const _Closing(this.radius, this.t, this.fill);
 
-  final SplitRing ring;
+  final double radius;
+  final double t;
+  final Color fill;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final part = 2 * math.pi / ring.people;
-    final paint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 16
-      ..color = ring.color;
-    for (var i = 0; i < ring.people; i++) {
-      canvas.drawArc(
-        (Offset.zero & size).deflate(8),
-        -math.pi / 2 + i * part + 0.1,
-        part - 0.2,
-        false,
-        paint,
-      );
-    }
+    final centre = size.center(Offset.zero);
+    canvas.drawCircle(centre, radius, Paint()..color = fill);
+    canvas.drawArc(
+      Rect.fromCircle(center: centre, radius: radius),
+      -math.pi / 2,
+      2 * math.pi * t,
+      false,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 6
+        ..color = HuddleColors.ink,
+    );
   }
 
   @override
-  bool shouldRepaint(_Split old) =>
-      old.ring.people != ring.people || old.ring.color != ring.color;
+  bool shouldRepaint(_Closing old) => old.t != t || old.radius != radius;
 }

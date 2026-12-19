@@ -72,6 +72,12 @@ Phrase fareNotice(int fare) => _p(
   'ఇప్పుడు ఛార్జీ ₹$fare',
 );
 
+Phrase rideNotice(String name, String plate) => _p(
+  '$name found a ride. Look for $plate',
+  '$name को गाड़ी मिल गई। नंबर $plate देखें',
+  '$name కి బండి దొరికింది. నంబర్ $plate చూడండి',
+);
+
 /// All translations of a ready-made phrase, whichever language it is in.
 Phrase? lookUpPhrase(String text) {
   final wanted = text.trim().toLowerCase();

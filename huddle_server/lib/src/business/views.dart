@@ -31,6 +31,7 @@ PublicMember _publicMember(
   etaAt: m.etaAt,
   isLeader: m.profileId == party.leaderId,
   isMe: m.profileId == viewer.id,
+  isPayer: m.profileId == payerOf(party),
   rides: histories[m.profileId]?.rides ?? 0,
   noShows: histories[m.profileId]?.noShows ?? 0,
   unpaidRides: histories[m.profileId]?.unpaid ?? 0,
@@ -150,6 +151,7 @@ Future<PartyDetail> partyDetail(
     members: [for (final m in members) view(m)],
     requests: [for (final m in requests) view(m)],
     colorIndex: isIn ? party.colorIndex : null,
+    ridePlate: isIn ? party.ridePlate : null,
     share: equalShare(party.quotedFare, members.length),
   );
 }

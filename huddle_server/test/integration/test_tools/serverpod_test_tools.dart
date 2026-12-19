@@ -1179,6 +1179,41 @@ class _PartyEndpoint {
     });
   }
 
+  _ida.Future<void> foundRide(
+    _ist.TestSessionBuilder sessionBuilder,
+    int partyId,
+    String plate,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'party',
+            method: 'foundRide',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'party',
+          methodName: 'foundRide',
+          parameters: _ist.testObjectToJson({
+            'partyId': partyId,
+            'plate': plate,
+          }),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<void>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
   _ida.Future<void> startRide(
     _ist.TestSessionBuilder sessionBuilder,
     int partyId,

@@ -32,11 +32,14 @@ class TripRoute extends WidgetRoute {
       'name': member.profile!.shownName,
       'from': party.place!.name,
       'to': dropName(party),
-      'vehicle': switch (party.vehicle) {
-        VehicleType.auto => 'Auto',
-        VehicleType.cab => 'Cab',
-        VehicleType.suv => 'SUV',
-      },
+      'vehicle': [
+        switch (party.vehicle) {
+          VehicleType.auto => 'Auto',
+          VehicleType.cab => 'Cab',
+          VehicleType.suv => 'SUV',
+        },
+        if (party.ridePlate case final plate?) 'number ending $plate',
+      ].join(', '),
       'status': reached != null
           ? 'Reached at ${_time(reached)}'
           : switch (party.status) {

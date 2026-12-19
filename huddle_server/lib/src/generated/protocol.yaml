@@ -29,6 +29,7 @@ party:
   - imHere:
   - find:
   - leaveBehind:
+  - foundRide:
   - startRide:
   - finish:
   - markUnpaid:

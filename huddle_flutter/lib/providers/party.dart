@@ -109,6 +109,11 @@ class PartyNotifier extends AsyncNotifier<PartyDetail?> {
             .read(noticeProvider.notifier)
             .show('The quoted fare is now ₹${event.message}.');
         unawaited(refresh());
+      case PartyEventType.rideFound:
+        ref
+            .read(noticeProvider.notifier)
+            .show('Ride found. Look for ${event.message}.');
+        unawaited(refresh());
       case PartyEventType.leaderChanged when aboutMe:
         ref
             .read(noticeProvider.notifier)

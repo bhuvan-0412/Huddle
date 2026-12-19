@@ -6,6 +6,7 @@ import '../../core/format.dart';
 import '../../core/material.dart';
 import '../../core/theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/journey_bar.dart';
 import '../../widgets/rings.dart';
 import '../voice/driver_screen.dart';
 import 'chat_screen.dart';
@@ -13,6 +14,7 @@ import 'fare_line.dart';
 import 'member_row.dart';
 import 'party_screen.dart';
 import 'ride_links.dart';
+import 'vehicle_card.dart';
 
 /// Every member's phone turns the same colour so they can find each other.
 class GoView extends ConsumerWidget {
@@ -47,11 +49,36 @@ class GoView extends ConsumerWidget {
     );
     return Scaffold(
       backgroundColor: go.color,
+      bottomNavigationBar: BottomActions(
+        children: [
+          if (me.isLeader)
+            ActionButton(
+              label: missing.isEmpty
+                  ? "We're all in, start"
+                  : 'Waiting for ${missing.join(' and ')}',
+              style: solid,
+              onPressed: missing.isEmpty
+                  ? () => client.party.startRide(party.id)
+                  : null,
+            )
+          else
+            ActionButton(
+              label: here
+                  ? "You're checked in"
+                  : "I'm here, and ${rupees(share)} is fine",
+              icon: here ? Icons.check : null,
+              style: solid,
+              onPressed: here ? null : () => client.party.imHere(party.id),
+            ),
+        ],
+      ),
       body: SafeArea(
         child: PhoneWidth(
           child: ListView(
             padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
             children: [
+              JourneyBar(step: JourneyStep.meet, color: go.on),
+              const SizedBox(height: 20),
               Text(
                 'Meet at ${party.place.name}',
                 style: text.displaySmall,
@@ -63,28 +90,27 @@ class GoView extends ConsumerWidget {
                 style: text.titleMedium,
               ),
               const SizedBox(height: 16),
+              // Once there is a ride, its number is the first thing to see.
+              if (detail.ridePlate != null) ...[
+                VehicleCard(detail: detail),
+                const SizedBox(height: 16),
+              ],
               MeetRings(detail: detail, go: go),
               const SizedBox(height: 16),
               Text('Then to ${party.dropLabel}', style: text.titleLarge),
               FareLine(detail: detail, color: go.on),
               const SizedBox(height: 16),
-              if (!me.isLeader)
-                ActionButton(
-                  label: here
-                      ? "You're checked in"
-                      : "I'm here, and ${rupees(share)} is fine",
-                  icon: here ? Icons.check : null,
-                  style: solid,
-                  onPressed: here ? null : () => client.party.imHere(party.id),
-                ),
-              const SizedBox(height: 16),
+              if (detail.ridePlate == null) ...[
+                VehicleCard(detail: detail),
+                const SizedBox(height: 16),
+              ],
               for (final m in detail.members)
                 MemberRow(
                   key: ValueKey(m.id),
                   member: m,
                   color: go.on,
                   status: m.isLeader
-                      ? 'Getting the ride'
+                      ? 'Here'
                       : m.status == MemberStatus.here
                       ? 'Here, fine with the fare'
                       : null,
@@ -108,35 +134,6 @@ class GoView extends ConsumerWidget {
                 ),
               const SizedBox(height: 20),
               if (me.isLeader) ...[
-                Text('Get one ride for everyone', style: text.titleMedium),
-                Text(
-                  'Book in another app, or stop an auto.',
-                  style: text.bodyMedium,
-                ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final app in RideApp.values)
-                      ActionButton(
-                        label: app.label,
-                        outlined: true,
-                        style: outline,
-                        onPressed: () => app.open(party),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                ActionButton(
-                  label: missing.isEmpty
-                      ? 'We have a ride, start'
-                      : 'Waiting for ${missing.join(' and ')}',
-                  style: solid,
-                  onPressed: missing.isEmpty
-                      ? () => client.party.startRide(party.id)
-                      : null,
-                ),
                 for (final m in detail.members)
                   if (!m.isLeader && m.status != MemberStatus.here)
                     TextButton(

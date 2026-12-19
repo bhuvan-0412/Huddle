@@ -27,6 +27,13 @@ String vehicleName(VehicleType v) => switch (v) {
   VehicleType.suv => 'SUV',
 };
 
+/// For the middle of a sentence.
+String vehicleInText(VehicleType v) => switch (v) {
+  VehicleType.auto => 'auto',
+  VehicleType.cab => 'cab',
+  VehicleType.suv => 'SUV',
+};
+
 int seatsOf(VehicleType v) => switch (v) {
   VehicleType.auto => 3,
   VehicleType.cab => 4,

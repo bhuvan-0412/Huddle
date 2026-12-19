@@ -735,6 +735,31 @@ class Endpoints extends _is.EndpointDispatch {
                     params['memberId'],
                   ),
         ),
+        'foundRide': _is.MethodConnector(
+          name: 'foundRide',
+          params: {
+            'partyId': _is.ParameterDescription(
+              name: 'partyId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+            'plate': _is.ParameterDescription(
+              name: 'plate',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['party'] as _itnph8yg.PartyEndpoint).foundRide(
+                    session,
+                    params['partyId'],
+                    params['plate'],
+                  ),
+        ),
         'startRide': _is.MethodConnector(
           name: 'startRide',
           params: {

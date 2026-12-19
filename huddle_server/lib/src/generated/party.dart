@@ -40,6 +40,8 @@ abstract class Party implements _is.TableRow<int?>, _is.ProtocolSerialization {
     required this.status,
     required this.quotedFare,
     this.colorIndex,
+    this.ridePlate,
+    this.payerId,
     DateTime? createdAt,
     this.startedAt,
     this.doneAt,
@@ -64,6 +66,8 @@ abstract class Party implements _is.TableRow<int?>, _is.ProtocolSerialization {
     required _id7m5phg.PartyStatus status,
     required int quotedFare,
     int? colorIndex,
+    String? ridePlate,
+    int? payerId,
     DateTime? createdAt,
     DateTime? startedAt,
     DateTime? doneAt,
@@ -106,6 +110,8 @@ abstract class Party implements _is.TableRow<int?>, _is.ProtocolSerialization {
       ),
       quotedFare: jsonSerialization['quotedFare'] as int,
       colorIndex: jsonSerialization['colorIndex'] as int?,
+      ridePlate: jsonSerialization['ridePlate'] as String?,
+      payerId: jsonSerialization['payerId'] as int?,
       createdAt: jsonSerialization['createdAt'] == null
           ? null
           : _is.DateTimeJsonExtension.fromJson(jsonSerialization['createdAt']),
@@ -163,6 +169,13 @@ abstract class Party implements _is.TableRow<int?>, _is.ProtocolSerialization {
   /// Index into the app's Go palette. Set when the leader taps Go.
   int? colorIndex;
 
+  /// The last four digits on the number plate, so everyone can spot the ride.
+  String? ridePlate;
+
+  /// Whose ride it is. They pay the driver and the others pay them back.
+  /// Null means the leader.
+  int? payerId;
+
   DateTime createdAt;
 
   DateTime? startedAt;
@@ -193,6 +206,8 @@ abstract class Party implements _is.TableRow<int?>, _is.ProtocolSerialization {
     _id7m5phg.PartyStatus? status,
     int? quotedFare,
     int? colorIndex,
+    String? ridePlate,
+    int? payerId,
     DateTime? createdAt,
     DateTime? startedAt = const _is.$UndefinedDateTime(),
     DateTime? doneAt = const _is.$UndefinedDateTime(),
@@ -218,6 +233,8 @@ abstract class Party implements _is.TableRow<int?>, _is.ProtocolSerialization {
       'status': status.toJson(),
       'quotedFare': quotedFare,
       if (colorIndex != null) 'colorIndex': colorIndex,
+      if (ridePlate != null) 'ridePlate': ridePlate,
+      if (payerId != null) 'payerId': payerId,
       'createdAt': createdAt.toJson(),
       if (startedAt != null) 'startedAt': startedAt?.toJson(),
       if (doneAt != null) 'doneAt': doneAt?.toJson(),
@@ -294,6 +311,8 @@ class _PartyImpl extends Party {
     required _id7m5phg.PartyStatus status,
     required int quotedFare,
     int? colorIndex,
+    String? ridePlate,
+    int? payerId,
     DateTime? createdAt,
     DateTime? startedAt,
     DateTime? doneAt,
@@ -315,6 +334,8 @@ class _PartyImpl extends Party {
          status: status,
          quotedFare: quotedFare,
          colorIndex: colorIndex,
+         ridePlate: ridePlate,
+         payerId: payerId,
          createdAt: createdAt,
          startedAt: startedAt,
          doneAt: doneAt,
@@ -342,6 +363,8 @@ class _PartyImpl extends Party {
     _id7m5phg.PartyStatus? status,
     int? quotedFare,
     Object? colorIndex = _Undefined,
+    Object? ridePlate = _Undefined,
+    Object? payerId = _Undefined,
     DateTime? createdAt,
     DateTime? startedAt = const _is.$UndefinedDateTime(),
     DateTime? doneAt = const _is.$UndefinedDateTime(),
@@ -364,6 +387,8 @@ class _PartyImpl extends Party {
       status: status ?? this.status,
       quotedFare: quotedFare ?? this.quotedFare,
       colorIndex: colorIndex is int? ? colorIndex : this.colorIndex,
+      ridePlate: ridePlate is String? ? ridePlate : this.ridePlate,
+      payerId: payerId is int? ? payerId : this.payerId,
       createdAt: createdAt ?? this.createdAt,
       startedAt: startedAt is _is.UndefinedSentinel
           ? this.startedAt
@@ -453,6 +478,16 @@ class PartyUpdateTable extends _is.UpdateTable<PartyTable> {
     value,
   );
 
+  _is.ColumnValue<String, String> ridePlate(String? value) => _is.ColumnValue(
+    table.ridePlate,
+    value,
+  );
+
+  _is.ColumnValue<int, int> payerId(int? value) => _is.ColumnValue(
+    table.payerId,
+    value,
+  );
+
   _is.ColumnValue<DateTime, DateTime> createdAt(DateTime value) =>
       _is.ColumnValue(
         table.createdAt,
@@ -535,6 +570,14 @@ class PartyTable extends _is.Table<int?> {
       'colorIndex',
       this,
     );
+    ridePlate = _is.ColumnString(
+      'ridePlate',
+      this,
+    );
+    payerId = _is.ColumnInt(
+      'payerId',
+      this,
+    );
     createdAt = _is.ColumnDateTime(
       'createdAt',
       this,
@@ -590,6 +633,13 @@ class PartyTable extends _is.Table<int?> {
   /// Index into the app's Go palette. Set when the leader taps Go.
   late final _is.ColumnInt colorIndex;
 
+  /// The last four digits on the number plate, so everyone can spot the ride.
+  late final _is.ColumnString ridePlate;
+
+  /// Whose ride it is. They pay the driver and the others pay them back.
+  /// Null means the leader.
+  late final _is.ColumnInt payerId;
+
   late final _is.ColumnDateTime createdAt;
 
   late final _is.ColumnDateTime startedAt;
@@ -639,6 +689,8 @@ class PartyTable extends _is.Table<int?> {
     status,
     quotedFare,
     colorIndex,
+    ridePlate,
+    payerId,
     createdAt,
     startedAt,
     doneAt,

@@ -454,7 +454,7 @@ class PartyEndpoint extends Endpoint {
         transaction: tx,
       );
       if (party.status == PartyStatus.riding) {
-        fail('The ride has started. Tap Reached when you get there.');
+        fail("The ride has started. Tap I'm home when you get there.");
       }
       if (!activeParty.contains(party.status)) fail('This party has ended.');
       await PartyMember.db.updateRow(
@@ -473,6 +473,11 @@ class PartyEndpoint extends Endpoint {
         );
         await _declineRequests(session, partyId, tx);
         return (party, member, null);
+      }
+      // Their ride leaves with them.
+      if (party.payerId == me.id) {
+        party = party.copyWith(payerId: null, ridePlate: null);
+        await Party.db.updateRow(session, party, transaction: tx);
       }
       PartyMember? newLeader;
       if (party.leaderId == me.id) {
@@ -706,7 +711,7 @@ class PartyEndpoint extends Endpoint {
         (await PartyMember.db.findById(session, memberId))?.partyId ??
         fail('They are not in this party any more.');
     final (party, name) = await session.db.transaction((tx) async {
-      final party = await lockParty(session, partyId, tx);
+      var party = await lockParty(session, partyId, tx);
       requireLeader(party, me);
       if (party.status != PartyStatus.going) fail('Tap Go first.');
       final members = await membersOf(session, partyId, transaction: tx);
@@ -726,6 +731,13 @@ class PartyEndpoint extends Endpoint {
         columns: (t) => [t.status],
         transaction: tx,
       );
+      if (party.payerId == member.profileId) {
+        party = await Party.db.updateRow(
+          session,
+          party.copyWith(payerId: null, ridePlate: null),
+          transaction: tx,
+        );
+      }
       return (party, member.profile!.shownName);
     });
     await broadcast(
@@ -736,6 +748,41 @@ class PartyEndpoint extends Endpoint {
       message: name,
     );
     await postNotice(session, party, leftNotice(name));
+  }
+
+  /// Says which vehicle to look for. Whoever found it pays the driver, so the
+  /// others owe them. Only they can correct it, but the leader can replace it.
+  Future<void> foundRide(Session session, int partyId, String plate) async {
+    final me = await requireProfile(session);
+    final digits = plate.trim();
+    if (!RegExp(r'^\d{1,4}$').hasMatch(digits)) {
+      fail('Enter the last 4 digits on the number plate.');
+    }
+    final number = digits.padLeft(4, '0');
+    final party = await session.db.transaction((tx) async {
+      final party = await lockParty(session, partyId, tx);
+      await requireMember(session, partyId, me, transaction: tx);
+      if (party.status != PartyStatus.going &&
+          party.status != PartyStatus.riding) {
+        fail('You can add the ride once the leader taps Go.');
+      }
+      final found = party.ridePlate != null;
+      if (found && payerOf(party) != me.id && party.leaderId != me.id) {
+        fail('Someone already found a ride. Ask them to change it.');
+      }
+      return Party.db.updateRow(
+        session,
+        party.copyWith(ridePlate: number, payerId: me.id),
+        transaction: tx,
+      );
+    });
+    await broadcast(
+      session,
+      party,
+      PartyEventType.rideFound,
+      message: number,
+    );
+    await postNotice(session, party, rideNotice(me.shownName, number));
   }
 
   /// The leader has a vehicle and the ride begins. Everyone else must have
@@ -776,7 +823,8 @@ class PartyEndpoint extends Endpoint {
     await broadcast(session, party, PartyEventType.done);
   }
 
-  /// Records, or takes back, that a member did not pay the leader their share.
+  /// Records, or takes back, that a member did not pay back their share. Only
+  /// the person who paid the driver can say so.
   Future<PartyDetail> markUnpaid(
     Session session,
     int memberId,
@@ -788,7 +836,9 @@ class PartyEndpoint extends Endpoint {
       fail('They were not on this ride.');
     }
     final party = (await Party.db.findById(session, member.partyId))!;
-    requireLeader(party, me);
+    if (payerOf(party) != me.id) {
+      fail('Only the person who paid the driver can do that.');
+    }
     if (member.profileId == me.id) fail("You can't mark yourself.");
     if (party.status != PartyStatus.done) fail('Finish the ride first.');
     await PartyMember.db.updateRow(
