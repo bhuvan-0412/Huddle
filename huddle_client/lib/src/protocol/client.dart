@@ -527,7 +527,7 @@ class EndpointPhoneAuth extends _isc.EndpointRef {
   @override
   String get name => 'phoneAuth';
 
-  /// Checks the number. A real SMS would be sent from here.
+  /// Checks the number and that sign-in is configured.
   _ida.Future<void> requestCode(String phone) =>
       caller.callServerEndpoint<void>(
         'phoneAuth',

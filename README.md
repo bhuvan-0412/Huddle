@@ -18,10 +18,12 @@ Built for the hackathon track *Here, Together*, with Flutter and Serverpod.
    any spot in Hyderabad, choose a drop and how far from it is fine, then join
    a party going your way or create one.
 2. **Meet.** The leader taps **Go** (or **Go anyway** if alone, keeping the
-   party open on the board until the ride starts). The party gets one shared
-   colour. Hold your phone up as a solid colour, a slow blink, a name sign or
-   dancing faces to spot each other. Whoever finds a vehicle
-   adds the last 4 digits of its number plate for everyone to see.
+   party open on the board until the ride starts). Every member's app opens the
+   party's shared colour automatically once. Hold your phone up as a solid
+   colour, a slow blink, a name sign, dancing faces, or a synced flashlight
+   pattern (where hardware supports it). Every member — including the leader —
+   checks in to accept their share. Whoever finds a vehicle adds the last 4
+   digits of its number plate for everyone to see.
 3. **Ride.** See the route, talk to the driver in their language, and share a
    live trip page with someone you trust.
 4. **Destination.** See what you saved and who to pay, then tap
@@ -36,12 +38,14 @@ finished step looks back at it.
 - Women see a **Women only** box above the other parties, and can create one
   from there. Nobody else is shown these parties.
 - **Riding** says who the seat is for: **Me**, or a friend or family member by
-  name and gender. What counts is the person riding, so a man can book a seat
-  for his mother.
-- A booked seat shows **Booked by** the account's name, and a women-only party's
-  leader always has to accept it.
-- Riders can report **Not a woman**. After two different riders do, that account
-  can't use women-only parties until someone reviews it.
+  name and gender. Only a woman riding herself can create, lead, see, or search
+  women-only parties; booking for a woman does not grant access to a non-woman
+  account.
+- A woman may still book a seat for another woman. It shows **Booked by** the
+  account's name, and the leader always has to approve it.
+- Reports for **Not a woman** pause an account only when made by two different
+  seated riders who shared a riding or finished party with them. Reports on a
+  booked seat are stored but do not pause the booker.
 
 ### Trying it alone (Practice ride)
 
@@ -70,8 +74,11 @@ back.
 
 ### Also in the app
 
-- **Groups:** a class or team scans one QR code, and each person picks a
-  destination and how far from it they can be dropped.
+- **Nearby pickups:** normal pickups within 1 km share one live board and
+  search, showing the real pickup and distance.
+- **Groups:** a class or team scans one QR code with a random unique code
+  (`?group=<code>`), and each person picks a destination and how far from it
+  they can be dropped. Groups close 6 hours after creation or their last party.
 - **Find:** makes a co-rider's phone flash and buzz.
 - **Report and block**, plus a record of no-shows and unpaid rides.
 - **English, Hindi and Telugu** phrases for chat and for the driver.
@@ -160,7 +167,7 @@ out of the code and Git.
 
 - On your computer: add `GNANI_API_KEY` under `development:` in
   `huddle_server/config/passwords.yaml`, which Git ignores.
-- On Serverpod Cloud: `serverpod cloud password set GNANI_API_KEY`
+- On Serverpod Cloud: `scloud password set GNANI_API_KEY`
 
 ## Test
 
@@ -178,12 +185,15 @@ Stop the server before `dart test` on Windows, because both use the same files.
 
 ## Deploy to Serverpod Cloud
 
-From `huddle_server`:
+The app is live at https://huddle-chinions-007.serverpod.space/.
 
-1. `serverpod cloud launch` signs you in and creates the project.
-2. `serverpod cloud deploy`
-3. Set `apiUrl` in `huddle_flutter/assets/config.json` to the project's API link.
-4. `serverpod run flutter_build`, then deploy again to publish the web app.
+See [docs/deploy.md](docs/deploy.md) for the step-by-step deploy guide and
+[docs/demo-test.md](docs/demo-test.md) for the 3-minute live demo checklist.
+
+From `huddle_server`, `scloud.yaml` builds the Flutter web app in `pre_deploy`,
+and `scloud deploy` ships both server and web app. Set secrets with
+`scloud password set demoLoginCode` (required in production) and optionally
+`scloud password set GNANI_API_KEY`.
 
 ## Privacy
 
