@@ -33,6 +33,18 @@
   <meta name="theme-color" content="#F7F3FF">
   <title>Huddle</title>
   <link rel="manifest" href="manifest.json">
+
+  <!-- The app asks for these one after another. Fetching them together saves
+       several trips to the server on a phone. -->
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://huddle-chinions-007.api.serverpod.space" crossorigin>
+  <link rel="preload" as="script" href="main.dart.js">
+  <link rel="preload" as="fetch" crossorigin href="assets/assets/config.json">
+  <link rel="preload" as="fetch" crossorigin href="assets/FontManifest.json">
+  <link rel="preload" as="fetch" crossorigin href="assets/AssetManifest.bin.json">
+  <link rel="preload" as="fetch" crossorigin href="assets/fonts/MaterialIcons-Regular.otf">
+  <link rel="preload" as="fetch" crossorigin href="assets/packages/flutter_map/lib/assets/fonts/icons/AttributionLayerInfoIcons.ttf">
   <style>
     html, body {
       margin: 0;

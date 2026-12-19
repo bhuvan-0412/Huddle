@@ -71,12 +71,14 @@ class PartyNotifier extends AsyncNotifier<PartyDetail?> {
   @override
   Future<PartyDetail?> build() async {
     ref.onDispose(_stopListening);
-    // Nobody can be in a party before they finish signing up.
     if (!ref.watch(signedInProvider)) return null;
+    // Asked for beside the profile, not after it, to open the app sooner.
+    final current = client.party.current()..ignore();
+    // Nobody can be in a party before they finish signing up.
     if (!await ref.watch(profileProvider.selectAsync((p) => p.complete))) {
       return null;
     }
-    final party = await client.party.current();
+    final party = await current;
     if (ref.mounted) _listenTo(party?.party.id);
     return party;
   }
