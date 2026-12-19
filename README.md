@@ -1,27 +1,100 @@
 # Huddle
 
-Share one auto or cab from a metro stop with people going the same way. One
-pickup, one drop, an equal split. Built with Flutter and Serverpod.
+**Same pickup. Same drop. Shared ride.**
+
+Huddle helps people leaving from the same place share one auto or cab and split
+the fare equally. Find a party going your way, or start one, meet at the stop
+and ride together.
+
+Built for the hackathon track *Here, Together*, with Flutter and Serverpod.
+
+| Find a party | Meet up | Ride | Arrive |
+| --- | --- | --- | --- |
+| <img src="docs/screenshots/1-home.jpg" width="200" alt="Home screen: pickup, destination and nearby parties drawn as discs on rings, sooner ones nearer the middle"> | <img src="docs/screenshots/2-meet.jpg" width="200" alt="Meeting screen in bright yellow: look for the cab ending 0917, with everyone shown as here"> | <img src="docs/screenshots/3-ride.jpg" width="200" alt="Ride screen: a map from pickup to drop, the number plate and each person's share"> | <img src="docs/screenshots/4-saved.jpg" width="200" alt="End of the ride: you saved 133.33 rupees, pay Ravi 66.67 rupees"> |
+
+## How it works
+
+1. **Gather.** Choose where you are and where you're going. Join a party that
+   drops near you, or create one. The party chats while its seats fill.
+2. **Meet.** The leader taps **Go** and every phone in the party turns the same
+   colour, so people can spot each other. Whoever finds a vehicle adds the last
+   4 digits of its number plate for everyone to see.
+3. **Ride.** See the route, talk to the driver in their language, and share a
+   live trip page with someone you trust.
+4. **Home.** See what you saved and who to pay, then tap **I'm home**.
+
+Huddle doesn't book rides or handle money. It opens Uber, Ola or Rapido, or you
+stop an auto. Whoever found the ride pays the driver, and the others pay them
+back.
+
+### Also in the app
+
+- **Groups:** a class or team scans one QR code, and each person picks a
+  destination and how far from it they can be dropped.
+- **Women-only parties**, which nobody else can see.
+- **Find:** makes a co-rider's phone flash and buzz.
+- **Report and block**, plus a record of no-shows and unpaid rides.
+- **English, Hindi and Telugu** phrases for chat and for the driver.
+
+## What's inside
+
+```mermaid
+flowchart LR
+  App["huddle_flutter<br>the app"] --> Client["huddle_client<br>generated"]
+  Client <-->|"calls and live updates"| Server["huddle_server<br>Serverpod"]
+  Server --> DB[("PostgreSQL")]
+  Server -. "optional" .-> Gnani["Gnani<br>speech and translation"]
+```
 
 | Folder | What it is |
 | --- | --- |
-| `huddle_flutter` | The app |
-| `huddle_server` | API, database and live updates |
-| `huddle_client` | Generated. Never edit it by hand |
+| `huddle_flutter` | The app, with Riverpod for state and OpenStreetMap for maps |
+| `huddle_server` | API, database, live updates and the shared trip page |
+| `huddle_client` | Generated from the server. Never edit it by hand |
+
+[AGENTS.md](AGENTS.md) has the code layout and the rules to keep when changing
+it.
 
 ## Run it
 
-In `huddle_server`:
+You need [Flutter](https://docs.flutter.dev/get-started/install) 3.44.4 or newer
+and the Serverpod command line tool:
+
+```
+dart install serverpod_cli@4.2.0
+```
+
+If `serverpod` isn't found afterwards, add the folder that `dart install` prints
+to your PATH. You don't need to install PostgreSQL: Serverpod downloads it the
+first time.
+
+**1. Get the code**
+
+```
+git clone https://github.com/bhuvan-0412/Huddle.git
+cd Huddle
+flutter pub get
+cd huddle_server
+```
+
+**2. Create your passwords file.** Git ignores it, so each person makes their
+own. The example values are fine on your own computer.
+
+```
+cp config/passwords.example.yaml config/passwords.yaml
+```
+
+**3. Build the app and start the server**
 
 ```
 serverpod run flutter_build
 serverpod start
 ```
 
-Open http://localhost:8082. The demo sign-in code is **1234** for any number.
+Open http://localhost:8082 and sign in with any 10-digit Indian mobile number
+(starting with 6 to 9) and the demo code **1234**. The pickup points and landmarks are already there.
 
-The database is created on the first start, with the pickup points and
-landmarks already in it.
+After pulling new code, run `serverpod run flutter_build` again.
 
 ### Show it with two riders
 
@@ -50,6 +123,8 @@ out of the code and Git.
 
 ## Test
 
+From the main folder:
+
 ```
 cd huddle_server
 dart test
@@ -68,6 +143,14 @@ From `huddle_server`:
 2. `serverpod cloud deploy`
 3. Set `apiUrl` in `huddle_flutter/assets/config.json` to the project's API link.
 4. `serverpod run flutter_build`, then deploy again to publish the web app.
+
+## Privacy
+
+- Other riders see a name or nickname, never a phone number, gender or
+  emergency contact.
+- A leader can hide the exact drop. Strangers then see only its area.
+- The shared trip page is about one person and names nobody else.
+- Recordings, UPI IDs and payment details are never stored.
 
 ## Before real people use it
 
