@@ -73,6 +73,7 @@ class SummaryView extends ConsumerWidget {
                 ),
                 _ => const LoadingRows(),
               },
+              if (!solo && !party.practice) _Again(partyId: party.id),
               if (!solo) ...[
                 const SizedBox(height: 24),
                 Text(
@@ -146,6 +147,64 @@ class SummaryView extends ConsumerWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// One tap that tells us whether sharing worked for them.
+class _Again extends ConsumerWidget {
+  const _Again({required this.partyId});
+
+  final int partyId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ride = ref.watch(summaryProvider(partyId)).value;
+    if (ride == null) return const SizedBox.shrink();
+    final text = Theme.of(context).textTheme;
+    Future<void> answer(bool again) async {
+      await client.ride.feedback(partyId, again);
+      ref.invalidate(summaryProvider(partyId));
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 20),
+      child: ride.again != null
+          ? Text(
+              'Thanks for telling us.',
+              textAlign: TextAlign.center,
+              style: text.titleMedium,
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'Would you use Huddle again?',
+                  textAlign: TextAlign.center,
+                  style: text.titleMedium,
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: ActionButton(
+                        label: 'Yes',
+                        outlined: true,
+                        onPressed: () => answer(true),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: ActionButton(
+                        label: 'No',
+                        outlined: true,
+                        onPressed: () => answer(false),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
     );
   }
 }

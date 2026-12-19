@@ -14,7 +14,23 @@ import 'src/web/routes/trip_route.dart';
 void run(List<String> args) async {
   // Initialize Serverpod. The generated Serverpod class is already connected
   // with your project's generated code.
-  final pod = Serverpod(args);
+  final pod = Serverpod(
+    args,
+    httpOptionsResponseHeaders: Headers.build((h) {
+      // Serverpod's own list, plus how long a browser may remember it. Without
+      // that, browsers ask again before almost every call, doubling the wait.
+      h.accessControlAllowHeaders = AccessControlAllowHeadersHeader.headers([
+        'Content-Type',
+        'Authorization',
+        'Accept',
+        'User-Agent',
+        'X-Requested-With',
+        'X-Serverpod-Auth-Mode',
+        'X-Serverpod-Base-Path',
+      ]);
+      h.accessControlMaxAge = const Duration(hours: 2).inSeconds;
+    }),
+  );
 
   // Initialize authentication services for the server.
   // Token managers will be used to validate and issue authentication keys,

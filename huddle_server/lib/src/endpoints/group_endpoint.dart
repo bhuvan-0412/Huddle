@@ -6,6 +6,7 @@ import '../business/groups.dart';
 import '../business/history.dart';
 import '../business/live.dart';
 import '../business/matching.dart';
+import '../business/party_rules.dart';
 import '../business/views.dart';
 import '../generated/protocol.dart';
 
@@ -130,6 +131,50 @@ class GroupEndpoint extends Endpoint {
       final busiest = b.waiting.compareTo(a.waiting);
       return busiest != 0 ? busiest : a.area.name.compareTo(b.area.name);
     });
+  }
+
+  /// Totals from the group's real shared rides. Practice rides don't count, and
+  /// women-only ones are left out because the whole room can see this.
+  Future<GroupImpact> impact(Session session, int placeId) async {
+    final me = await requireProfile(session);
+    await _group(session, placeId, me);
+    final parties = await Party.db.find(
+      session,
+      where: (t) =>
+          t.placeId.equals(placeId) &
+          t.status.inSet({PartyStatus.riding, PartyStatus.done}) &
+          t.startedAt.notEquals(null) &
+          t.practice.equals(false) &
+          t.womenOnly.equals(false),
+    );
+    final ids = {for (final p in parties) p.id!};
+    final riders = ids.isEmpty
+        ? <PartyMember>[]
+        : await PartyMember.db.find(
+            session,
+            where: (t) => t.partyId.inSet(ids) & t.status.inSet(seated),
+          );
+    final answers = ids.isEmpty
+        ? <RideFeedback>[]
+        : await RideFeedback.db.find(
+            session,
+            where: (t) => t.partyId.inSet(ids),
+          );
+    var rides = 0, people = 0, saved = 0;
+    for (final p in parties) {
+      final n = riders.where((m) => m.partyId == p.id).length;
+      if (n < 2) continue;
+      rides++;
+      people += n;
+      saved += p.quotedFare * (n - 1);
+    }
+    return GroupImpact(
+      rides: rides,
+      people: people,
+      saved: saved,
+      answers: answers.length,
+      again: answers.where((a) => a.again).length,
+    );
   }
 
   Future<Place> _group(Session session, int placeId, Profile me) async {

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:huddle_client/huddle_client.dart';
 import 'package:serverpod_auth_idp_flutter/serverpod_auth_idp_flutter.dart';
@@ -10,6 +11,7 @@ import 'features/auth/sign_in_screen.dart';
 import 'features/home/big_board_screen.dart';
 import 'features/home/shell.dart';
 import 'features/party/party_screen.dart';
+import 'providers/live.dart';
 import 'providers/party.dart';
 import 'providers/session.dart';
 import 'widgets/common.dart';
@@ -36,12 +38,66 @@ class HuddleApp extends StatelessWidget {
         final lookedForBy = ref.watch(lookedForProvider);
         return Stack(
           children: [
-            child!,
+            WithConnectionNotice(link: liveLink, child: child!),
             if (lookedForBy != null)
               Positioned.fill(child: FoundMe(lookedForBy)),
           ],
         );
       },
+    ),
+  );
+}
+
+/// Says when updates have stopped. They catch up by themselves.
+class WithConnectionNotice extends StatelessWidget {
+  const WithConnectionNotice({
+    super.key,
+    required this.link,
+    required this.child,
+  });
+
+  final ValueListenable<bool> link;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+    valueListenable: link,
+    child: child,
+    builder: (context, down, child) => Column(
+      children: [
+        if (down)
+          Semantics(
+            liveRegion: true,
+            child: Material(
+              color: HuddleColors.red,
+              child: SafeArea(
+                bottom: false,
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 10,
+                  ),
+                  child: Text(
+                    'Connection lost. Reconnecting…',
+                    textAlign: TextAlign.center,
+                    style: Theme.of(
+                      context,
+                    ).textTheme.labelMedium!.copyWith(color: Colors.white),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        Expanded(
+          key: const ValueKey('app'),
+          child: MediaQuery.removePadding(
+            context: context,
+            removeTop: down,
+            child: child!,
+          ),
+        ),
+      ],
     ),
   );
 }

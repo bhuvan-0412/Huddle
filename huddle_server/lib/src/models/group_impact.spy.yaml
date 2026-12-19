@@ -1,0 +1,10 @@
+### What a group has done so far, from its real shared rides. Never names.
+class: GroupImpact
+fields:
+  rides: int
+  people: int
+  ### Whole rupees saved against everyone paying their own full fare.
+  saved: int
+  ### How many people answered, and how many would use Huddle again.
+  answers: int
+  again: int

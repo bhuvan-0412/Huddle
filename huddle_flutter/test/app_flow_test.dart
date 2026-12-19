@@ -417,40 +417,43 @@ void main() {
     await closeApp(tester);
   });
 
-  testWidgets('a man never sees women-only parties, even when booking for a woman', (
-    tester,
-  ) async {
-    await openApp(tester, height: 2000);
-    expect(find.text('Women only'), findsNothing);
+  testWidgets(
+    'a man never sees women-only parties, even when booking for a woman',
+    (
+      tester,
+    ) async {
+      await openApp(tester, height: 2000);
+      expect(find.text('Women only'), findsNothing);
 
-    await tester.tap(find.text('Me'));
-    await settle(tester);
-    await tester.tap(find.text('Someone else'));
-    await settle(tester);
-    await tester.tap(find.text('Done'));
-    await settle(tester);
-    expect(find.text('Add their name and gender.'), findsOneWidget);
-    await tester.enterText(
-      find.widgetWithText(TextField, 'Their name'),
-      'Amma',
-    );
-    await tester.tap(find.text('Female'));
-    server.board = [womenOnly()];
-    await tester.tap(find.text('Done'));
-    await settle(tester);
-    expect(find.text('Amma'), findsOneWidget);
-    expect(find.text('Women only'), findsNothing);
+      await tester.tap(find.text('Me'));
+      await settle(tester);
+      await tester.tap(find.text('Someone else'));
+      await settle(tester);
+      await tester.tap(find.text('Done'));
+      await settle(tester);
+      expect(find.text('Add their name and gender.'), findsOneWidget);
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Their name'),
+        'Amma',
+      );
+      await tester.tap(find.text('Female'));
+      server.board = [womenOnly()];
+      await tester.tap(find.text('Done'));
+      await settle(tester);
+      expect(find.text('Amma'), findsOneWidget);
+      expect(find.text('Women only'), findsNothing);
 
-    await fillFare(tester);
-    await tester.tap(find.text('Create party'));
-    await settle(tester);
-    expect((server.created!['rider'] as Rider).name, 'Amma');
-    final container = ProviderScope.containerOf(
-      tester.element(find.text('Go anyway')),
-    );
-    expect(container.read(riderProvider), isNull);
-    await closeApp(tester);
-  });
+      await fillFare(tester);
+      await tester.tap(find.text('Create party'));
+      await settle(tester);
+      expect((server.created!['rider'] as Rider).name, 'Amma');
+      final container = ProviderScope.containerOf(
+        tester.element(find.text('Go anyway')),
+      );
+      expect(container.read(riderProvider), isNull);
+      await closeApp(tester);
+    },
+  );
 
   testWidgets('without a pickup, home asks for one and shows no board', (
     tester,

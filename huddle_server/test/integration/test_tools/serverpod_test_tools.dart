@@ -24,6 +24,7 @@ import 'package:huddle_server/src/generated/future_calls.dart' as _i8bs1mw3;
 import 'package:huddle_server/src/generated/future_calls_generated_models/practice_future_call_advance_model.dart'
     as _imotnjph;
 import 'package:huddle_server/src/generated/gender.dart' as _i7r9j00r;
+import 'package:huddle_server/src/generated/group_impact.dart' as _iafnypoa;
 import 'package:huddle_server/src/generated/join_mode.dart' as _im7vvlju;
 import 'package:huddle_server/src/generated/my_profile.dart' as _iq4za4hq;
 import 'package:huddle_server/src/generated/party_detail.dart' as _ih8x0zhp;
@@ -544,6 +545,37 @@ class _GroupEndpoint {
                   _localCallContext.arguments,
                 )
                 as _ida.Future<List<_is8wos2r.AreaGoing>>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<_iafnypoa.GroupImpact> impact(
+    _ist.TestSessionBuilder sessionBuilder,
+    int placeId,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'group',
+            method: 'impact',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'group',
+          methodName: 'impact',
+          parameters: _ist.testObjectToJson({'placeId': placeId}),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<_iafnypoa.GroupImpact>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
@@ -2140,6 +2172,41 @@ class _RideEndpoint {
                   _localCallContext.arguments,
                 )
                 as _ida.Future<_i462gp1q.RideSummary>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<void> feedback(
+    _ist.TestSessionBuilder sessionBuilder,
+    int partyId,
+    bool again,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'ride',
+            method: 'feedback',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'ride',
+          methodName: 'feedback',
+          parameters: _ist.testObjectToJson({
+            'partyId': partyId,
+            'again': again,
+          }),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<void>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();

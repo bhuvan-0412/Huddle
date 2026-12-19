@@ -403,45 +403,48 @@ void main() {
     expect(find.text('Hitech City group: look for red'), findsNothing);
   });
 
-  testWidgets('Go opens SpotScreen even when member is on Home, Rides, or Profile', (
-    tester,
-  ) async {
-    final notifier = _GateParty(_makeDetail(status: PartyStatus.open));
-    final container = ProviderContainer(
-      overrides: [
-        signedInProvider.overrideWith(_SignedIn.new),
-        profileProvider.overrideWith(_FixedProfile.new),
-        pickupProvider.overrideWith((_) async => _place),
-        boardProvider(1).overrideWith(_FixedBoard.new),
-        partyProvider.overrideWith(() => notifier),
-        torchControllerProvider.overrideWithValue(
-          _FakeTorch(available: false),
+  testWidgets(
+    'Go opens SpotScreen even when member is on Home, Rides, or Profile',
+    (
+      tester,
+    ) async {
+      final notifier = _GateParty(_makeDetail(status: PartyStatus.open));
+      final container = ProviderContainer(
+        overrides: [
+          signedInProvider.overrideWith(_SignedIn.new),
+          profileProvider.overrideWith(_FixedProfile.new),
+          pickupProvider.overrideWith((_) async => _place),
+          boardProvider(1).overrideWith(_FixedBoard.new),
+          partyProvider.overrideWith(() => notifier),
+          torchControllerProvider.overrideWithValue(
+            _FakeTorch(available: false),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const HuddleApp(),
         ),
-      ],
-    );
-    addTearDown(container.dispose);
+      );
+      await tester.pumpAndSettle();
 
-    await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: container,
-        child: const HuddleApp(),
-      ),
-    );
-    await tester.pumpAndSettle();
+      // Member goes away to Home / Rides / Profile tab.
+      container.read(awayProvider.notifier).go(true);
+      await tester.pumpAndSettle();
+      expect(find.byType(HomeScreen), findsOneWidget);
+      await tester.tap(find.text('Profile'));
+      await tester.pumpAndSettle();
+      expect(find.byType(SpotScreen), findsNothing);
 
-    // Member goes away to Home / Rides / Profile tab.
-    container.read(awayProvider.notifier).go(true);
-    await tester.pumpAndSettle();
-    expect(find.byType(HomeScreen), findsOneWidget);
-    await tester.tap(find.text('Profile'));
-    await tester.pumpAndSettle();
-    expect(find.byType(SpotScreen), findsNothing);
-
-    // Leader taps Go -> Gate brings them back and opens SpotScreen.
-    notifier.setDetail(_makeDetail(status: PartyStatus.going));
-    await tester.pumpAndSettle();
-    expect(find.byType(SpotScreen), findsOneWidget);
-  });
+      // Leader taps Go -> Gate brings them back and opens SpotScreen.
+      notifier.setDetail(_makeDetail(status: PartyStatus.going));
+      await tester.pumpAndSettle();
+      expect(find.byType(SpotScreen), findsOneWidget);
+    },
+  );
 
   testWidgets('SpotScreen closes on ride start, cancel, leave, and no-show', (
     tester,
@@ -508,58 +511,61 @@ void main() {
     );
   });
 
-  testWidgets('Name sign rotates sideways on upright phone and horizontal on landscape', (
-    tester,
-  ) async {
-    final detail = _makeDetail(status: PartyStatus.going, meName: 'Priya');
-    final notifier = _FixedParty(detail);
+  testWidgets(
+    'Name sign rotates sideways on upright phone and horizontal on landscape',
+    (
+      tester,
+    ) async {
+      final detail = _makeDetail(status: PartyStatus.going, meName: 'Priya');
+      final notifier = _FixedParty(detail);
 
-    // Upright (portrait)
-    tester.view
-      ..physicalSize = const Size(390, 844)
-      ..devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
+      // Upright (portrait)
+      tester.view
+        ..physicalSize = const Size(390, 844)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
 
-    await tester.pumpWidget(
-      ProviderScope(
-        key: const ValueKey('portrait-sign'),
-        overrides: [
-          partyProvider.overrideWith(() => notifier),
-          torchControllerProvider.overrideWithValue(
-            _FakeTorch(available: false),
+      await tester.pumpWidget(
+        ProviderScope(
+          key: const ValueKey('portrait-sign'),
+          overrides: [
+            partyProvider.overrideWith(() => notifier),
+            torchControllerProvider.overrideWithValue(
+              _FakeTorch(available: false),
+            ),
+          ],
+          child: MaterialApp(
+            theme: huddleTheme(),
+            home: SpotScreen(detail: detail, mode: SpotMode.sign),
           ),
-        ],
-        child: MaterialApp(
-          theme: huddleTheme(),
-          home: SpotScreen(detail: detail, mode: SpotMode.sign),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    final uprightBox = tester.widget<RotatedBox>(find.byType(RotatedBox));
-    expect(uprightBox.quarterTurns, 1);
+      );
+      await tester.pumpAndSettle();
+      final uprightBox = tester.widget<RotatedBox>(find.byType(RotatedBox));
+      expect(uprightBox.quarterTurns, 1);
 
-    // Landscape (wide)
-    tester.view.physicalSize = const Size(844, 390);
-    await tester.pumpWidget(
-      ProviderScope(
-        key: const ValueKey('landscape-sign'),
-        overrides: [
-          partyProvider.overrideWith(() => notifier),
-          torchControllerProvider.overrideWithValue(
-            _FakeTorch(available: false),
+      // Landscape (wide)
+      tester.view.physicalSize = const Size(844, 390);
+      await tester.pumpWidget(
+        ProviderScope(
+          key: const ValueKey('landscape-sign'),
+          overrides: [
+            partyProvider.overrideWith(() => notifier),
+            torchControllerProvider.overrideWithValue(
+              _FakeTorch(available: false),
+            ),
+          ],
+          child: MaterialApp(
+            theme: huddleTheme(),
+            home: SpotScreen(detail: detail, mode: SpotMode.sign),
           ),
-        ],
-        child: MaterialApp(
-          theme: huddleTheme(),
-          home: SpotScreen(detail: detail, mode: SpotMode.sign),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    final wideBox = tester.widget<RotatedBox>(find.byType(RotatedBox));
-    expect(wideBox.quarterTurns, 0);
-  });
+      );
+      await tester.pumpAndSettle();
+      final wideBox = tester.widget<RotatedBox>(find.byType(RotatedBox));
+      expect(wideBox.quarterTurns, 0);
+    },
+  );
 
   testWidgets('Empty pickup shows same-pickup and Group QR message', (
     tester,

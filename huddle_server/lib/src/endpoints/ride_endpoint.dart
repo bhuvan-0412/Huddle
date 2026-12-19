@@ -2,6 +2,7 @@ import 'package:serverpod/serverpod.dart';
 
 import '../business/access.dart';
 import '../business/errors.dart';
+import '../business/live.dart';
 import '../business/matching.dart';
 import '../business/party_rules.dart';
 import '../business/views.dart';
@@ -68,6 +69,10 @@ class RideEndpoint extends Endpoint {
     final people = (await membersOf(session, partyId)).length;
     final share = equalShare(party.quotedFare, people);
     final started = party.startedAt;
+    final answer = await RideFeedback.db.findFirstRow(
+      session,
+      where: (t) => t.partyId.equals(partyId) & t.profileId.equals(me.id!),
+    );
     return RideSummary(
       people: people,
       fare: party.quotedFare,
@@ -76,6 +81,28 @@ class RideEndpoint extends Endpoint {
       minutes: started == null
           ? null
           : party.doneAt?.difference(started).inMinutes,
+      again: answer?.again,
     );
+  }
+
+  /// Saves whether the caller would use Huddle again. They can change it.
+  Future<void> feedback(Session session, int partyId, bool again) async {
+    final me = await requireProfile(session);
+    await requireMember(session, partyId, me);
+    final party = (await Party.db.findById(session, partyId))!;
+    if (party.status != PartyStatus.done || party.practice) {
+      fail('You can answer this after a shared ride.');
+    }
+    final made = await RideFeedback.db.insert(session, [
+      RideFeedback(partyId: partyId, profileId: me.id!, again: again),
+    ], ignoreConflicts: true);
+    if (made.isEmpty) {
+      await RideFeedback.db.updateWhere(
+        session,
+        where: (t) => t.partyId.equals(partyId) & t.profileId.equals(me.id!),
+        columnValues: (t) => [t.again(again)],
+      );
+    }
+    await broadcastBoard(session, party, PartyEventType.done);
   }
 }

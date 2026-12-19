@@ -30,6 +30,7 @@ import 'area_going.dart' as _i47u9ekt;
 import 'blocked_person.dart' as _ijxdb01u;
 import 'chat_line.dart' as _i7o85aar;
 import 'gender.dart' as _i7sh9gcj;
+import 'group_impact.dart' as _in09ndzx;
 import 'huddle_exception.dart' as _ieyor966;
 import 'join_mode.dart' as _i1yb0qp8;
 import 'member_status.dart' as _iolegqnm;
@@ -55,6 +56,7 @@ export 'area_going.dart';
 export 'blocked_person.dart';
 export 'chat_line.dart';
 export 'gender.dart';
+export 'group_impact.dart';
 export 'huddle_exception.dart';
 export 'join_mode.dart';
 export 'member_status.dart';
@@ -95,6 +97,7 @@ class Protocol extends _isc.SerializationManager
           _isc.getType<_ijxdb01u.BlockedPerson>,
           _isc.getType<_i7o85aar.ChatLine>,
           _isc.getType<_i7sh9gcj.Gender>,
+          _isc.getType<_in09ndzx.GroupImpact>,
           _isc.getType<_ieyor966.HuddleException>,
           _isc.getType<_i1yb0qp8.JoinMode>,
           _isc.getType<_iolegqnm.MemberStatus>,
@@ -120,6 +123,7 @@ class Protocol extends _isc.SerializationManager
           _isc.getType<_ijxdb01u.BlockedPerson?>,
           _isc.getType<_i7o85aar.ChatLine?>,
           _isc.getType<_i7sh9gcj.Gender?>,
+          _isc.getType<_in09ndzx.GroupImpact?>,
           _isc.getType<_ieyor966.HuddleException?>,
           _isc.getType<_i1yb0qp8.JoinMode?>,
           _isc.getType<_iolegqnm.MemberStatus?>,
@@ -161,6 +165,7 @@ class Protocol extends _isc.SerializationManager
           'BlockedPerson',
           'ChatLine',
           'Gender',
+          'GroupImpact',
           'HuddleException',
           'JoinMode',
           'MemberStatus',
@@ -224,6 +229,9 @@ class Protocol extends _isc.SerializationManager
     }
     if (t == _i7sh9gcj.Gender) {
       return _i7sh9gcj.Gender.fromJson(data) as T;
+    }
+    if (t == _in09ndzx.GroupImpact) {
+      return _in09ndzx.GroupImpact.fromJson(data) as T;
     }
     if (t == _ieyor966.HuddleException) {
       return _ieyor966.HuddleException.fromJson(data) as T;
@@ -300,6 +308,9 @@ class Protocol extends _isc.SerializationManager
     }
     if (t == _isc.getType<_i7sh9gcj.Gender?>()) {
       return (data != null ? _i7sh9gcj.Gender.fromJson(data) : null) as T;
+    }
+    if (t == _isc.getType<_in09ndzx.GroupImpact?>()) {
+      return (data != null ? _in09ndzx.GroupImpact.fromJson(data) : null) as T;
     }
     if (t == _isc.getType<_ieyor966.HuddleException?>()) {
       return (data != null ? _ieyor966.HuddleException.fromJson(data) : null)
@@ -434,6 +445,7 @@ class Protocol extends _isc.SerializationManager
       _ijxdb01u.BlockedPerson => 'BlockedPerson',
       _i7o85aar.ChatLine => 'ChatLine',
       _i7sh9gcj.Gender => 'Gender',
+      _in09ndzx.GroupImpact => 'GroupImpact',
       _ieyor966.HuddleException => 'HuddleException',
       _i1yb0qp8.JoinMode => 'JoinMode',
       _iolegqnm.MemberStatus => 'MemberStatus',
@@ -479,6 +491,8 @@ class Protocol extends _isc.SerializationManager
         return 'ChatLine';
       case _i7sh9gcj.Gender():
         return 'Gender';
+      case _in09ndzx.GroupImpact():
+        return 'GroupImpact';
       case _ieyor966.HuddleException():
         return 'HuddleException';
       case _i1yb0qp8.JoinMode():
@@ -556,6 +570,9 @@ class Protocol extends _isc.SerializationManager
     }
     if (dataClassName == 'Gender') {
       return deserialize<_i7sh9gcj.Gender>(data['data']);
+    }
+    if (dataClassName == 'GroupImpact') {
+      return deserialize<_in09ndzx.GroupImpact>(data['data']);
     }
     if (dataClassName == 'HuddleException') {
       return deserialize<_ieyor966.HuddleException>(data['data']);

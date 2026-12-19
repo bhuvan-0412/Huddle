@@ -19,6 +19,7 @@ import 'package:huddle_client/src/protocol/area_going.dart' as _ipebtbfr;
 import 'package:huddle_client/src/protocol/blocked_person.dart' as _ie7vx9xh;
 import 'package:huddle_client/src/protocol/chat_line.dart' as _ivch49qd;
 import 'package:huddle_client/src/protocol/gender.dart' as _ieswxzpo;
+import 'package:huddle_client/src/protocol/group_impact.dart' as _ii6hpghn;
 import 'package:huddle_client/src/protocol/join_mode.dart' as _ie349b9f;
 import 'package:huddle_client/src/protocol/my_profile.dart' as _ixcdjwb6;
 import 'package:huddle_client/src/protocol/party_detail.dart' as _i4gvi8zs;
@@ -171,6 +172,15 @@ class EndpointGroup extends _isc.EndpointRef {
       'riding': riding,
     },
   );
+
+  /// Totals from the group's real shared rides. Practice rides don't count, and
+  /// women-only ones are left out because the whole room can see this.
+  _ida.Future<_ii6hpghn.GroupImpact> impact(int placeId) =>
+      caller.callServerEndpoint<_ii6hpghn.GroupImpact>(
+        'group',
+        'impact',
+        {'placeId': placeId},
+      );
 }
 
 /// Live updates. Events say what changed; the app then reloads the state it is
@@ -747,6 +757,19 @@ class EndpointRide extends _isc.EndpointRef {
         'summary',
         {'partyId': partyId},
       );
+
+  /// Saves whether the caller would use Huddle again. They can change it.
+  _ida.Future<void> feedback(
+    int partyId,
+    bool again,
+  ) => caller.callServerEndpoint<void>(
+    'ride',
+    'feedback',
+    {
+      'partyId': partyId,
+      'again': again,
+    },
+  );
 }
 
 /// Reporting and blocking people met in a party.

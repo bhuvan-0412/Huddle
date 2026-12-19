@@ -5,6 +5,8 @@ import 'package:huddle_client/huddle_client.dart';
 import 'package:serverpod_auth_idp_flutter/serverpod_auth_idp_flutter.dart';
 import 'package:serverpod_flutter/serverpod_flutter.dart';
 
+import 'providers/live.dart';
+
 // When you are running the app on a physical device, you need to set the
 // server URL to the IP address of your computer. You can find the IP
 // address by running `ipconfig` on Windows or `ifconfig` on Mac/Linux.
@@ -42,6 +44,7 @@ Future<void> initializeClient() async {
           ? _MemoryStorage()
           : null,
     );
+  client.connectivityMonitor?.addListener(liveLink.network);
   unawaited(client.auth.initialize());
 }
 

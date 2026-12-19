@@ -39,7 +39,8 @@ class _FixedBoard extends BoardNotifier {
   final int watching;
 
   @override
-  Future<Board> build() async => (parties: const <PartyView>[], watching: watching);
+  Future<Board> build() async =>
+      (parties: const <PartyView>[], watching: watching);
 }
 
 class _NullParty extends PartyNotifier {
@@ -123,7 +124,9 @@ void main() {
       ProviderScope(
         overrides: [
           boardProvider(5).overrideWith(() => _FixedBoard(1)),
-          joinLinkProvider(5).overrideWith((_) async => 'https://example.com/?group=ABCDEFGH'),
+          joinLinkProvider(
+            5,
+          ).overrideWith((_) async => 'https://example.com/?group=ABCDEFGH'),
         ],
         child: MaterialApp(
           theme: huddleTheme(),
@@ -135,113 +138,123 @@ void main() {
     expect(find.text('This group has ended'), findsOneWidget);
   });
 
-  testWidgets('Home shows Use my location and Join a group before pickup, and count after', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      ProviderScope(
-        key: const ValueKey('no-pickup'),
-        overrides: [
-          signedInProvider.overrideWith(_SignedIn.new),
-          profileProvider.overrideWith(_FixedProfile.new),
-          pickupProvider.overrideWith((_) async => null),
-          partyProvider.overrideWith(_NullParty.new),
-          suggestedRadiusProvider.overrideWith((_) async => 1000),
-          areasProvider.overrideWith((_) async => const <Area>[]),
-        ],
-        child: MaterialApp(
-          theme: huddleTheme(),
-          home: const HomeScreen(),
+  testWidgets(
+    'Home shows Use my location and Join a group before pickup, and count after',
+    (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          key: const ValueKey('no-pickup'),
+          overrides: [
+            signedInProvider.overrideWith(_SignedIn.new),
+            profileProvider.overrideWith(_FixedProfile.new),
+            pickupProvider.overrideWith((_) async => null),
+            partyProvider.overrideWith(_NullParty.new),
+            suggestedRadiusProvider.overrideWith((_) async => 1000),
+            areasProvider.overrideWith((_) async => const <Area>[]),
+          ],
+          child: MaterialApp(
+            theme: huddleTheme(),
+            home: const HomeScreen(),
+          ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('Use my location'), findsWidgets);
-    expect(find.text('Join a group'), findsOneWidget);
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Use my location'), findsWidgets);
+      expect(find.text('Join a group'), findsOneWidget);
 
-    await tester.pumpWidget(
-      ProviderScope(
-        key: const ValueKey('with-pickup'),
-        overrides: [
-          signedInProvider.overrideWith(_SignedIn.new),
-          profileProvider.overrideWith(_FixedProfile.new),
-          pickupProvider.overrideWith((_) async => _place),
-          boardProvider(1).overrideWith(() => _FixedBoard(3)),
-          partyProvider.overrideWith(_NullParty.new),
-          suggestedRadiusProvider.overrideWith((_) async => 1000),
-          areasProvider.overrideWith((_) async => const <Area>[]),
-        ],
-        child: MaterialApp(
-          theme: huddleTheme(),
-          home: const HomeScreen(),
+      await tester.pumpWidget(
+        ProviderScope(
+          key: const ValueKey('with-pickup'),
+          overrides: [
+            signedInProvider.overrideWith(_SignedIn.new),
+            profileProvider.overrideWith(_FixedProfile.new),
+            pickupProvider.overrideWith((_) async => _place),
+            boardProvider(1).overrideWith(() => _FixedBoard(3)),
+            partyProvider.overrideWith(_NullParty.new),
+            suggestedRadiusProvider.overrideWith((_) async => 1000),
+            areasProvider.overrideWith((_) async => const <Area>[]),
+          ],
+          child: MaterialApp(
+            theme: huddleTheme(),
+            home: const HomeScreen(),
+          ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('3 people here now'), findsOneWidget);
-  });
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('3 people here now'), findsOneWidget);
+    },
+  );
 
-  testWidgets('GoView shows Open in Maps and far check-in warns with distance', (
-    tester,
-  ) async {
-    final detail = _makeDetail();
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          pickupDistanceReaderProvider.overrideWithValue((_) async => 1200),
-          torchAvailableProvider.overrideWith((_) async => false),
-        ],
-        child: MaterialApp(
-          theme: huddleTheme(),
-          home: GoView(detail: detail),
+  testWidgets(
+    'GoView shows Open in Maps and far check-in warns with distance',
+    (
+      tester,
+    ) async {
+      final detail = _makeDetail();
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            pickupDistanceReaderProvider.overrideWithValue((_) async => 1200),
+            torchAvailableProvider.overrideWith((_) async => false),
+          ],
+          child: MaterialApp(
+            theme: huddleTheme(),
+            home: GoView(detail: detail),
+          ),
         ),
-      ),
-    );
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('Open in Maps'), findsOneWidget);
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('Open in Maps'), findsOneWidget);
 
-    await tester.tap(find.text("I'm here, and ₹100 is fine"));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('You look 1.2 km away'), findsOneWidget);
-    expect(find.text("I'm here anyway"), findsOneWidget);
-  });
+      await tester.tap(find.text("I'm here, and ₹100 is fine"));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('You look 1.2 km away'), findsOneWidget);
+      expect(find.text("I'm here anyway"), findsOneWidget);
+    },
+  );
 
-  testWidgets('checkInWithLocation allows check-in when location is unavailable', (
-    tester,
-  ) async {
-    final detail = _makeDetail();
-    var calledDialog = false;
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          pickupDistanceReaderProvider.overrideWithValue((_) async => null),
-          torchAvailableProvider.overrideWith((_) async => false),
-        ],
-        child: MaterialApp(
-          theme: huddleTheme(),
-          home: Consumer(
-            builder: (context, ref, _) => Scaffold(
-              body: ElevatedButton(
-                onPressed: () async {
-                  try {
-                    await checkInWithLocation(context, ref, detail);
-                  } catch (_) {
-                    // Expected: no real server client in widget test.
-                  }
-                  calledDialog = context.mounted &&
-                      find.text("I'm here anyway").evaluate().isNotEmpty;
-                },
-                child: const Text('Check in'),
+  testWidgets(
+    'checkInWithLocation allows check-in when location is unavailable',
+    (
+      tester,
+    ) async {
+      final detail = _makeDetail();
+      var calledDialog = false;
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            pickupDistanceReaderProvider.overrideWithValue((_) async => null),
+            torchAvailableProvider.overrideWith((_) async => false),
+          ],
+          child: MaterialApp(
+            theme: huddleTheme(),
+            home: Consumer(
+              builder: (context, ref, _) => Scaffold(
+                body: ElevatedButton(
+                  onPressed: () async {
+                    try {
+                      await checkInWithLocation(context, ref, detail);
+                    } catch (_) {
+                      // Expected: no real server client in widget test.
+                    }
+                    calledDialog =
+                        context.mounted &&
+                        find.text("I'm here anyway").evaluate().isNotEmpty;
+                  },
+                  child: const Text('Check in'),
+                ),
               ),
             ),
           ),
         ),
-      ),
-    );
-    await tester.tap(find.text('Check in'));
-    await tester.pumpAndSettle();
-    expect(calledDialog, isFalse);
-  });
+      );
+      await tester.tap(find.text('Check in'));
+      await tester.pumpAndSettle();
+      expect(calledDialog, isFalse);
+    },
+  );
 }

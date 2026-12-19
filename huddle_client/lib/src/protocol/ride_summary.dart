@@ -21,6 +21,7 @@ abstract class RideSummary
     required this.share,
     required this.savedEach,
     this.minutes,
+    this.again,
   });
 
   factory RideSummary({
@@ -29,6 +30,7 @@ abstract class RideSummary
     required double share,
     required double savedEach,
     int? minutes,
+    bool? again,
   }) = _RideSummaryImpl;
 
   factory RideSummary.fromJson(Map<String, dynamic> jsonSerialization) {
@@ -38,6 +40,9 @@ abstract class RideSummary
       share: (jsonSerialization['share'] as num).toDouble(),
       savedEach: (jsonSerialization['savedEach'] as num).toDouble(),
       minutes: jsonSerialization['minutes'] as int?,
+      again: jsonSerialization['again'] == null
+          ? null
+          : _isc.BoolJsonExtension.fromJson(jsonSerialization['again']),
     );
   }
 
@@ -52,6 +57,9 @@ abstract class RideSummary
 
   int? minutes;
 
+  /// The caller's own answer to "Would you use Huddle again?", if given.
+  bool? again;
+
   /// Returns a shallow copy of this [RideSummary]
   /// with some or all fields replaced by the given arguments.
   @_isc.useResult
@@ -61,6 +69,7 @@ abstract class RideSummary
     double? share,
     double? savedEach,
     int? minutes,
+    bool? again,
   });
   @override
   Map<String, dynamic> toJson() {
@@ -71,6 +80,7 @@ abstract class RideSummary
       'share': share,
       'savedEach': savedEach,
       if (minutes != null) 'minutes': minutes,
+      if (again != null) 'again': again,
     };
   }
 
@@ -83,6 +93,7 @@ abstract class RideSummary
       'share': share,
       'savedEach': savedEach,
       if (minutes != null) 'minutes': minutes,
+      if (again != null) 'again': again,
     };
   }
 
@@ -101,12 +112,14 @@ class _RideSummaryImpl extends RideSummary {
     required double share,
     required double savedEach,
     int? minutes,
+    bool? again,
   }) : super._(
          people: people,
          fare: fare,
          share: share,
          savedEach: savedEach,
          minutes: minutes,
+         again: again,
        );
 
   /// Returns a shallow copy of this [RideSummary]
@@ -119,6 +132,7 @@ class _RideSummaryImpl extends RideSummary {
     double? share,
     double? savedEach,
     Object? minutes = _Undefined,
+    Object? again = _Undefined,
   }) {
     return RideSummary(
       people: people ?? this.people,
@@ -126,6 +140,7 @@ class _RideSummaryImpl extends RideSummary {
       share: share ?? this.share,
       savedEach: savedEach ?? this.savedEach,
       minutes: minutes is int? ? minutes : this.minutes,
+      again: again is bool? ? again : this.again,
     );
   }
 }

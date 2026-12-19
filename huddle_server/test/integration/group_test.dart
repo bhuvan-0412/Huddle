@@ -185,6 +185,56 @@ void main() {
         expect((await heard).message, isNull);
       });
 
+      test('impact adds up shared rides and answers, once each', () async {
+        Future<GroupImpact> impact() =>
+            endpoints.group.impact(ravi.as, group.id!);
+        Future<int> ride() async {
+          final id = (await start(lead)).party.id;
+          await endpoints.party.join(
+            sana.as,
+            id,
+            etaMinutes: 0,
+            destLat: spots.kothaguda.lat,
+            destLng: spots.kothaguda.lng,
+            radiusM: 500,
+          );
+          return id;
+        }
+
+        expect((await impact()).rides, 0);
+        final id = await ride();
+        await expectLater(
+          endpoints.ride.feedback(sana.as, id, true),
+          failsWith('after a shared ride'),
+        );
+        await endpoints.party.go(lead.as, id);
+        await endpoints.party.imHere(lead.as, id);
+        await endpoints.party.imHere(sana.as, id);
+        expect((await impact()).rides, 0);
+        await endpoints.party.startRide(lead.as, id);
+        await endpoints.party.finish(lead.as, id);
+        expect((await endpoints.ride.summary(sana.as, id)).again, isNull);
+        await endpoints.ride.feedback(lead.as, id, true);
+        await endpoints.ride.feedback(sana.as, id, true);
+        await endpoints.ride.feedback(sana.as, id, false);
+        expect((await endpoints.ride.summary(sana.as, id)).again, isFalse);
+        final now = await impact();
+        expect(
+          [now.rides, now.people, now.saved, now.answers, now.again],
+          [1, 2, 200, 2, 1],
+        );
+        // Only riders may answer, and only people in the group may look.
+        await expectLater(
+          endpoints.ride.feedback(ravi.as, id, true),
+          throwsA(isA<HuddleException>()),
+        );
+        final stranger = await signUp(base, 'Stranger');
+        await expectLater(
+          endpoints.group.impact(stranger.as, group.id!),
+          throwsA(isA<HuddleException>()),
+        );
+      });
+
       test('a party carries on after its group closes', () async {
         final id = (await start(lead)).party.id;
         await endpoints.party.join(

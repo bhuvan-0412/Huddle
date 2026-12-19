@@ -9,6 +9,7 @@ group:
   - setGoing:
   - notGoing:
   - going:
+  - impact:
 live:
   - place:
   - party:
@@ -60,6 +61,7 @@ profile:
 ride:
   - past:
   - summary:
+  - feedback:
 safety:
   - block:
   - report:

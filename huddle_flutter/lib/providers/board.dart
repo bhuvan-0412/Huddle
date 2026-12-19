@@ -40,6 +40,22 @@ class GoBannerNotifier extends Notifier<String?> {
   }
 }
 
+/// Goes up whenever something changes at a place, so everything that depends on
+/// it reloads at the same moment as the board instead of after it.
+final boardTickProvider = NotifierProvider.autoDispose
+    .family<BoardTick, int, int>(BoardTick.new);
+
+class BoardTick extends Notifier<int> {
+  BoardTick(this.placeId);
+
+  final int placeId;
+
+  @override
+  int build() => 0;
+
+  void bump() => state++;
+}
+
 class BoardNotifier extends AsyncNotifier<Board> {
   BoardNotifier(this.placeId);
 
@@ -50,6 +66,11 @@ class BoardNotifier extends AsyncNotifier<Board> {
   @override
   Future<Board> build() async {
     final riding = ref.watch(ridingProvider);
+    void changed() {
+      ref.read(boardTickProvider(placeId).notifier).bump();
+      unawaited(refresh());
+    }
+
     final events =
         keepAlive(
           () => client.live.place(placeId, riding: riding),
@@ -66,11 +87,11 @@ class BoardNotifier extends AsyncNotifier<Board> {
                 event.message!.isNotEmpty) {
               ref.read(goBannerProvider(placeId).notifier).show(event.message!);
             }
-            unawaited(refresh());
+            changed();
           }
         }, onError: (_) {});
     // Parties drop off the board when their leaving time passes.
-    final sweep = Timer.periodic(const Duration(minutes: 1), (_) => refresh());
+    final sweep = Timer.periodic(const Duration(minutes: 1), (_) => changed());
     ref.onDispose(() {
       events.cancel();
       sweep.cancel();

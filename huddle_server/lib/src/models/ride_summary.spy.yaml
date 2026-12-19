@@ -7,3 +7,5 @@ fields:
   ### What each person saved against paying the whole fare alone.
   savedEach: double
   minutes: int?
+  ### The caller's own answer to "Would you use Huddle again?", if given.
+  again: bool?

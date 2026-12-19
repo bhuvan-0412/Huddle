@@ -1,0 +1,14 @@
+### One person's answer after a shared ride. Only totals are ever shown.
+class: RideFeedback
+serverOnly: true
+table: ride_feedback
+fields:
+  partyId: int, relation(parent=party, onDelete=Cascade)
+  profileId: int, relation(parent=profile, onDelete=Cascade)
+  ### Whether they would use Huddle again.
+  again: bool
+  createdAt: DateTime, default=now
+indexes:
+  ride_feedback_unique_idx:
+    fields: partyId, profileId
+    unique: true

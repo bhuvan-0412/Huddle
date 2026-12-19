@@ -38,6 +38,7 @@ import 'future_calls_generated_models/practice_future_call_advance_model.dart'
 import 'gender.dart' as _i7sh9gcj;
 import 'group_access.dart' as _iuju821r;
 import 'group_going.dart' as _ip6tmwbr;
+import 'group_impact.dart' as _in09ndzx;
 import 'huddle_exception.dart' as _ieyor966;
 import 'join_mode.dart' as _i1yb0qp8;
 import 'member_status.dart' as _iolegqnm;
@@ -57,6 +58,7 @@ import 'profile.dart' as _ilz0o8l0;
 import 'public_member.dart' as _ir5lqezt;
 import 'report.dart' as _i2t8i3ij;
 import 'report_reason.dart' as _ijgj7dn0;
+import 'ride_feedback.dart' as _izsnv2rm;
 import 'ride_summary.dart' as _isdt0dzf;
 import 'rider.dart' as _ip9hsy4o;
 import 'vehicle.dart' as _imszitsy;
@@ -72,6 +74,7 @@ export 'email_check.dart';
 export 'gender.dart';
 export 'group_access.dart';
 export 'group_going.dart';
+export 'group_impact.dart';
 export 'huddle_exception.dart';
 export 'join_mode.dart';
 export 'member_status.dart';
@@ -91,6 +94,7 @@ export 'profile.dart';
 export 'public_member.dart';
 export 'report.dart';
 export 'report_reason.dart';
+export 'ride_feedback.dart';
 export 'ride_summary.dart';
 export 'rider.dart';
 export 'vehicle.dart';
@@ -121,6 +125,7 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_i7sh9gcj.Gender>,
           _is.getType<_iuju821r.GroupAccess>,
           _is.getType<_ip6tmwbr.GroupGoing>,
+          _is.getType<_in09ndzx.GroupImpact>,
           _is.getType<_ieyor966.HuddleException>,
           _is.getType<_i1yb0qp8.JoinMode>,
           _is.getType<_iolegqnm.MemberStatus>,
@@ -140,6 +145,7 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_ir5lqezt.PublicMember>,
           _is.getType<_i2t8i3ij.Report>,
           _is.getType<_ijgj7dn0.ReportReason>,
+          _is.getType<_izsnv2rm.RideFeedback>,
           _is.getType<_isdt0dzf.RideSummary>,
           _is.getType<_ip9hsy4o.Rider>,
           _is.getType<_imszitsy.VehicleType>,
@@ -156,6 +162,7 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_i7sh9gcj.Gender?>,
           _is.getType<_iuju821r.GroupAccess?>,
           _is.getType<_ip6tmwbr.GroupGoing?>,
+          _is.getType<_in09ndzx.GroupImpact?>,
           _is.getType<_ieyor966.HuddleException?>,
           _is.getType<_i1yb0qp8.JoinMode?>,
           _is.getType<_iolegqnm.MemberStatus?>,
@@ -175,6 +182,7 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_ir5lqezt.PublicMember?>,
           _is.getType<_i2t8i3ij.Report?>,
           _is.getType<_ijgj7dn0.ReportReason?>,
+          _is.getType<_izsnv2rm.RideFeedback?>,
           _is.getType<_isdt0dzf.RideSummary?>,
           _is.getType<_ip9hsy4o.Rider?>,
           _is.getType<_imszitsy.VehicleType?>,
@@ -209,6 +217,7 @@ class Protocol extends _is.DatabaseSerializationManager
           'Gender',
           'GroupAccess',
           'GroupGoing',
+          'GroupImpact',
           'HuddleException',
           'JoinMode',
           'MemberStatus',
@@ -228,6 +237,7 @@ class Protocol extends _is.DatabaseSerializationManager
           'PublicMember',
           'Report',
           'ReportReason',
+          'RideFeedback',
           'RideSummary',
           'Rider',
           'VehicleType',
@@ -1385,6 +1395,88 @@ class Protocol extends _is.DatabaseSerializationManager
       indexes: [],
       managed: true,
     ),
+    _isp.TableDefinition(
+      name: 'ride_feedback',
+      dartName: 'RideFeedback',
+      schema: 'public',
+      module: 'huddle',
+      columns: [
+        _isp.ColumnDefinition(
+          name: 'id',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int?',
+          columnDefault: 'serial',
+        ),
+        _isp.ColumnDefinition(
+          name: 'partyId',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+        _isp.ColumnDefinition(
+          name: 'profileId',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+        _isp.ColumnDefinition(
+          name: 'again',
+          columnType: _isp.ColumnType.boolean,
+          isNullable: false,
+          dartType: 'bool',
+        ),
+        _isp.ColumnDefinition(
+          name: 'createdAt',
+          columnType: _isp.ColumnType.timestampWithoutTimeZone,
+          isNullable: false,
+          dartType: 'DateTime',
+          columnDefault: 'now',
+        ),
+      ],
+      foreignKeys: [
+        _isp.ForeignKeyDefinition(
+          constraintName: 'ride_feedback_fk_0',
+          columns: ['partyId'],
+          referenceTable: 'party',
+          referenceTableSchema: 'public',
+          referenceColumns: ['id'],
+          onUpdate: _isp.ForeignKeyAction.noAction,
+          onDelete: _isp.ForeignKeyAction.cascade,
+          matchType: null,
+        ),
+        _isp.ForeignKeyDefinition(
+          constraintName: 'ride_feedback_fk_1',
+          columns: ['profileId'],
+          referenceTable: 'profile',
+          referenceTableSchema: 'public',
+          referenceColumns: ['id'],
+          onUpdate: _isp.ForeignKeyAction.noAction,
+          onDelete: _isp.ForeignKeyAction.cascade,
+          matchType: null,
+        ),
+      ],
+      indexes: [
+        _isp.IndexDefinition(
+          indexName: 'ride_feedback_unique_idx',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'partyId',
+            ),
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'profileId',
+            ),
+          ],
+          type: 'btree',
+          isUnique: true,
+          isPrimary: false,
+        ),
+      ],
+      managed: true,
+    ),
   ];
 
   static String? getClassNameFromObjectJson(dynamic data) =>
@@ -1447,6 +1539,9 @@ class Protocol extends _is.DatabaseSerializationManager
     if (t == _ip6tmwbr.GroupGoing) {
       return _ip6tmwbr.GroupGoing.fromJson(data) as T;
     }
+    if (t == _in09ndzx.GroupImpact) {
+      return _in09ndzx.GroupImpact.fromJson(data) as T;
+    }
     if (t == _ieyor966.HuddleException) {
       return _ieyor966.HuddleException.fromJson(data) as T;
     }
@@ -1504,6 +1599,9 @@ class Protocol extends _is.DatabaseSerializationManager
     if (t == _ijgj7dn0.ReportReason) {
       return _ijgj7dn0.ReportReason.fromJson(data) as T;
     }
+    if (t == _izsnv2rm.RideFeedback) {
+      return _izsnv2rm.RideFeedback.fromJson(data) as T;
+    }
     if (t == _isdt0dzf.RideSummary) {
       return _isdt0dzf.RideSummary.fromJson(data) as T;
     }
@@ -1555,6 +1653,9 @@ class Protocol extends _is.DatabaseSerializationManager
     }
     if (t == _is.getType<_ip6tmwbr.GroupGoing?>()) {
       return (data != null ? _ip6tmwbr.GroupGoing.fromJson(data) : null) as T;
+    }
+    if (t == _is.getType<_in09ndzx.GroupImpact?>()) {
+      return (data != null ? _in09ndzx.GroupImpact.fromJson(data) : null) as T;
     }
     if (t == _is.getType<_ieyor966.HuddleException?>()) {
       return (data != null ? _ieyor966.HuddleException.fromJson(data) : null)
@@ -1614,6 +1715,9 @@ class Protocol extends _is.DatabaseSerializationManager
     }
     if (t == _is.getType<_ijgj7dn0.ReportReason?>()) {
       return (data != null ? _ijgj7dn0.ReportReason.fromJson(data) : null) as T;
+    }
+    if (t == _is.getType<_izsnv2rm.RideFeedback?>()) {
+      return (data != null ? _izsnv2rm.RideFeedback.fromJson(data) : null) as T;
     }
     if (t == _is.getType<_isdt0dzf.RideSummary?>()) {
       return (data != null ? _isdt0dzf.RideSummary.fromJson(data) : null) as T;
@@ -1714,6 +1818,7 @@ class Protocol extends _is.DatabaseSerializationManager
       _i7sh9gcj.Gender => 'Gender',
       _iuju821r.GroupAccess => 'GroupAccess',
       _ip6tmwbr.GroupGoing => 'GroupGoing',
+      _in09ndzx.GroupImpact => 'GroupImpact',
       _ieyor966.HuddleException => 'HuddleException',
       _i1yb0qp8.JoinMode => 'JoinMode',
       _iolegqnm.MemberStatus => 'MemberStatus',
@@ -1733,6 +1838,7 @@ class Protocol extends _is.DatabaseSerializationManager
       _ir5lqezt.PublicMember => 'PublicMember',
       _i2t8i3ij.Report => 'Report',
       _ijgj7dn0.ReportReason => 'ReportReason',
+      _izsnv2rm.RideFeedback => 'RideFeedback',
       _isdt0dzf.RideSummary => 'RideSummary',
       _ip9hsy4o.Rider => 'Rider',
       _imszitsy.VehicleType => 'VehicleType',
@@ -1775,6 +1881,8 @@ class Protocol extends _is.DatabaseSerializationManager
         return 'GroupAccess';
       case _ip6tmwbr.GroupGoing():
         return 'GroupGoing';
+      case _in09ndzx.GroupImpact():
+        return 'GroupImpact';
       case _ieyor966.HuddleException():
         return 'HuddleException';
       case _i1yb0qp8.JoinMode():
@@ -1813,6 +1921,8 @@ class Protocol extends _is.DatabaseSerializationManager
         return 'Report';
       case _ijgj7dn0.ReportReason():
         return 'ReportReason';
+      case _izsnv2rm.RideFeedback():
+        return 'RideFeedback';
       case _isdt0dzf.RideSummary():
         return 'RideSummary';
       case _ip9hsy4o.Rider():
@@ -1885,6 +1995,9 @@ class Protocol extends _is.DatabaseSerializationManager
     if (dataClassName == 'GroupGoing') {
       return deserialize<_ip6tmwbr.GroupGoing>(data['data']);
     }
+    if (dataClassName == 'GroupImpact') {
+      return deserialize<_in09ndzx.GroupImpact>(data['data']);
+    }
     if (dataClassName == 'HuddleException') {
       return deserialize<_ieyor966.HuddleException>(data['data']);
     }
@@ -1941,6 +2054,9 @@ class Protocol extends _is.DatabaseSerializationManager
     }
     if (dataClassName == 'ReportReason') {
       return deserialize<_ijgj7dn0.ReportReason>(data['data']);
+    }
+    if (dataClassName == 'RideFeedback') {
+      return deserialize<_izsnv2rm.RideFeedback>(data['data']);
     }
     if (dataClassName == 'RideSummary') {
       return deserialize<_isdt0dzf.RideSummary>(data['data']);
@@ -2023,6 +2139,8 @@ class Protocol extends _is.DatabaseSerializationManager
         return _ilz0o8l0.Profile.t;
       case _i2t8i3ij.Report:
         return _i2t8i3ij.Report.t;
+      case _izsnv2rm.RideFeedback:
+        return _izsnv2rm.RideFeedback.t;
     }
     return null;
   }

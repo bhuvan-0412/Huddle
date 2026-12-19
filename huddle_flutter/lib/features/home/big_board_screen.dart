@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:huddle_client/huddle_client.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
+import '../../core/format.dart';
 import '../../core/material.dart';
 import '../../core/theme.dart';
 import '../../providers/board.dart';
@@ -61,6 +62,10 @@ class BigBoardScreen extends ConsumerWidget {
           if (r.waiting > 0) r,
     ];
 
+    final impact = place.group
+        ? ref.watch(impactProvider(place.id!)).value
+        : null;
+
     final Widget rows;
     if (!board.hasValue) {
       rows = _BoardNote(
@@ -69,7 +74,9 @@ class BigBoardScreen extends ConsumerWidget {
       );
     } else if (parties.isEmpty) {
       rows = _BoardNote(
-        'No parties yet. Scan to start one.',
+        impact != null && impact.rides > 0
+            ? 'No parties open now. Scan to start one.'
+            : 'No parties yet. Scan to start one.',
         dark.headlineMedium!,
       );
     } else {
@@ -139,6 +146,7 @@ class BigBoardScreen extends ConsumerWidget {
                       ),
                     ),
                   Expanded(child: rows),
+                  if (impact != null && impact.rides > 0) _Impact(impact),
                 ],
               ),
             ),
@@ -198,6 +206,57 @@ class BigBoardScreen extends ConsumerWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// What this room has done together so far.
+class _Impact extends StatelessWidget {
+  const _Impact(this.impact);
+
+  final GroupImpact impact;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    Widget stat(String value, String label) => Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            value,
+            style: text.displaySmall!.copyWith(color: HuddleColors.lilac),
+          ),
+          Text(label, style: text.titleMedium!.copyWith(color: Colors.white)),
+        ],
+      ),
+    );
+    final fewer = impact.people - impact.rides;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(32, 16, 32, 28),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Together so far',
+            style: text.titleLarge!.copyWith(color: Colors.white),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              stat('${impact.people}', 'people shared a ride'),
+              stat('$fewer', fewer == 1 ? 'fewer vehicle' : 'fewer vehicles'),
+              stat(rupees(impact.saved), 'saved'),
+              if (impact.answers > 0)
+                stat(
+                  '${impact.again} of ${impact.answers}',
+                  'would use it again',
+                ),
+            ],
+          ),
+        ],
       ),
     );
   }

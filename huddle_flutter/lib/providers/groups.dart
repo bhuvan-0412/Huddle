@@ -42,7 +42,7 @@ final groupPlaceProvider = FutureProvider.autoDispose.family<Place, int>((
   ref,
   placeId,
 ) {
-  ref.watch(boardProvider(placeId).select((b) => b.value?.parties));
+  _reloadWithBoard(ref, placeId);
   return client.party.place(placeId);
 });
 
@@ -51,6 +51,21 @@ final goingProvider = FutureProvider.autoDispose.family<List<AreaGoing>, int>((
   ref,
   placeId,
 ) {
-  ref.watch(boardProvider(placeId).select((b) => b.value?.parties));
+  _reloadWithBoard(ref, placeId);
   return client.group.going(placeId, riding: ref.watch(ridingProvider));
 });
+
+/// What the group's shared rides have saved so far.
+final impactProvider = FutureProvider.autoDispose.family<GroupImpact, int>((
+  ref,
+  placeId,
+) {
+  _reloadWithBoard(ref, placeId);
+  return client.group.impact(placeId);
+});
+
+/// Keeps the place's live channel open and reloads on every change to it.
+void _reloadWithBoard(Ref ref, int placeId) {
+  ref.listen(boardProvider(placeId), (_, _) {});
+  ref.watch(boardTickProvider(placeId));
+}

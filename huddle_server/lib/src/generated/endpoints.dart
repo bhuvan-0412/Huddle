@@ -289,6 +289,24 @@ class Endpoints extends _is.EndpointDispatch {
                 riding: params['riding'],
               ),
         ),
+        'impact': _is.MethodConnector(
+          name: 'impact',
+          params: {
+            'placeId': _is.ParameterDescription(
+              name: 'placeId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['group'] as _iknqvl2r.GroupEndpoint).impact(
+                session,
+                params['placeId'],
+              ),
+        ),
       },
     );
     connectors['live'] = _is.EndpointConnector(
@@ -1348,6 +1366,30 @@ class Endpoints extends _is.EndpointDispatch {
               ) async => (endpoints['ride'] as _irslfrr6.RideEndpoint).summary(
                 session,
                 params['partyId'],
+              ),
+        ),
+        'feedback': _is.MethodConnector(
+          name: 'feedback',
+          params: {
+            'partyId': _is.ParameterDescription(
+              name: 'partyId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+            'again': _is.ParameterDescription(
+              name: 'again',
+              type: _is.getType<bool>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['ride'] as _irslfrr6.RideEndpoint).feedback(
+                session,
+                params['partyId'],
+                params['again'],
               ),
         ),
       },
