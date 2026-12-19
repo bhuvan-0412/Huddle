@@ -4,6 +4,7 @@ import '../generated/future_calls.dart';
 import '../generated/protocol.dart';
 import 'chat.dart';
 import 'live.dart';
+import 'matching.dart';
 import 'party_rules.dart';
 import 'phrasebook.dart';
 
@@ -180,13 +181,16 @@ Future<void> advancePractice(
         transaction: tx,
       );
       if (member == null) return null;
+      final members = await membersOf(session, partyId, transaction: tx);
+      final sharePaise = equalSharePaise(party.quotedFare, members.length);
       final saved = await PartyMember.db.updateRow(
         session,
         member.copyWith(
           status: MemberStatus.here,
           etaAt: DateTime.now().toUtc(),
+          agreedShare: sharePaise,
         ),
-        columns: (t) => [t.status, t.etaAt],
+        columns: (t) => [t.status, t.etaAt, t.agreedShare],
         transaction: tx,
       );
       return (party: party, member: saved);

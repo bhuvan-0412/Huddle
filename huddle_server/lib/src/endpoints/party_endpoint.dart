@@ -850,8 +850,7 @@ class PartyEndpoint extends Endpoint {
         (c) => !used.contains(c),
         orElse: () => start,
       );
-      final flashPattern =
-          goFlashPatterns[(partyId * 3 + colorIndex) % goFlashPatterns.length];
+      final flashPattern = goFlashPatterns[colorIndex % goFlashPatterns.length];
       final updated = await Party.db.updateRow(
         session,
         party.copyWith(
@@ -877,7 +876,7 @@ class PartyEndpoint extends Endpoint {
       );
     }
     String? banner;
-    if (!party.womenOnly) {
+    if (!party.womenOnly && !party.practice) {
       final area = await Area.db.findById(session, party.areaId);
       final colorName =
           goColorNames[(party.colorIndex ?? 0) % goColorNames.length];
@@ -888,7 +887,7 @@ class PartyEndpoint extends Endpoint {
       session,
       party,
       PartyEventType.go,
-      board: true,
+      board: !party.practice,
       boardMessage: banner,
     );
     await postNotice(session, party, goNotice);
@@ -1002,6 +1001,11 @@ class PartyEndpoint extends Endpoint {
     );
     await postNotice(session, party, leftNotice(name));
     await _notifyRecheck(session, party, recheck, newShare);
+    if (party.practice &&
+        party.status == PartyStatus.going &&
+        recheck.isNotEmpty) {
+      await schedulePracticeHere(session, partyId);
+    }
   }
 
   /// Says which vehicle to look for. Whoever found it pays the driver, so the
@@ -1176,6 +1180,7 @@ class PartyEndpoint extends Endpoint {
     final recent = DateTime.now().toUtc().subtract(const Duration(hours: 1));
     for (final member in mine) {
       final party = (await Party.db.findById(session, member.partyId))!;
+      if (party.womenOnly && me.gender != Gender.female) continue;
       final justDone =
           party.status == PartyStatus.done &&
           member.status != MemberStatus.requested &&

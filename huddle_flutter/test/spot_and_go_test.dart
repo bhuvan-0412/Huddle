@@ -3,12 +3,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:huddle/core/theme.dart';
 import 'package:huddle/features/home/big_board_screen.dart';
+import 'package:huddle/features/home/home_screen.dart';
 import 'package:huddle/features/party/go_view.dart';
 import 'package:huddle/features/party/party_screen.dart';
+import 'package:huddle/features/party/ride_view.dart';
 import 'package:huddle/features/party/spot_screen.dart';
+import 'package:huddle/main.dart';
 import 'package:huddle/providers/board.dart';
 import 'package:huddle/providers/party.dart';
 import 'package:huddle/providers/places.dart';
+import 'package:huddle/providers/session.dart';
 import 'package:huddle_client/huddle_client.dart';
 
 class _FakeTorch extends TorchController {
@@ -48,6 +52,37 @@ class _FixedBoard extends BoardNotifier {
 
   @override
   Future<Board> build() async => (parties: const <PartyView>[], watching: 2);
+}
+
+class _SignedIn extends SignedIn {
+  @override
+  bool build() => true;
+}
+
+class _FixedProfile extends ProfileNotifier {
+  @override
+  Future<MyProfile> build() async => MyProfile(
+    phone: '+919999999999',
+    displayName: 'Sana',
+    username: 'sana',
+    showUsername: false,
+    gender: Gender.female,
+    language: AppLanguage.en,
+    emergencyContact: '',
+    womenOnlyPaused: false,
+    complete: true,
+  );
+}
+
+class _GateParty extends PartyNotifier {
+  _GateParty(this.initial);
+
+  final PartyDetail? initial;
+
+  @override
+  Future<PartyDetail?> build() async => initial;
+
+  void setDetail(PartyDetail? next) => state = AsyncData(next);
 }
 
 final _place = Place(id: 1, name: 'Ameerpet Metro', lat: 17.43, lng: 78.44);
@@ -193,7 +228,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('0 of 2 here'), findsOneWidget);
-    expect(find.text("I'm here"), findsOneWidget);
+    expect(find.text("I'm here, and ₹100 is fine"), findsOneWidget);
 
     notifier.setDetail(
       _makeDetail(
@@ -272,8 +307,8 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Amma is here'), findsOneWidget);
-    expect(find.text("I'm here"), findsNothing);
+    expect(find.text('Amma is here, and ₹100 is fine'), findsOneWidget);
+    expect(find.textContaining("I'm here"), findsNothing);
   });
 
   testWidgets('flashlight hidden when unsupported and off on leaving', (
@@ -366,5 +401,193 @@ void main() {
     await tester.pump(const Duration(seconds: 10));
     await tester.pump();
     expect(find.text('Hitech City group: look for red'), findsNothing);
+  });
+
+  testWidgets('Go opens SpotScreen even when member is on Home, Rides, or Profile', (
+    tester,
+  ) async {
+    final notifier = _GateParty(_makeDetail(status: PartyStatus.open));
+    final container = ProviderContainer(
+      overrides: [
+        signedInProvider.overrideWith(_SignedIn.new),
+        profileProvider.overrideWith(_FixedProfile.new),
+        pickupProvider.overrideWith((_) async => _place),
+        boardProvider(1).overrideWith(_FixedBoard.new),
+        partyProvider.overrideWith(() => notifier),
+        torchControllerProvider.overrideWithValue(
+          _FakeTorch(available: false),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const HuddleApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Member goes away to Home / Rides / Profile tab.
+    container.read(awayProvider.notifier).go(true);
+    await tester.pumpAndSettle();
+    expect(find.byType(HomeScreen), findsOneWidget);
+    await tester.tap(find.text('Profile'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SpotScreen), findsNothing);
+
+    // Leader taps Go -> Gate brings them back and opens SpotScreen.
+    notifier.setDetail(_makeDetail(status: PartyStatus.going));
+    await tester.pumpAndSettle();
+    expect(find.byType(SpotScreen), findsOneWidget);
+  });
+
+  testWidgets('SpotScreen closes on ride start, cancel, leave, and no-show', (
+    tester,
+  ) async {
+    final notifier = _GateParty(_makeDetail(status: PartyStatus.going));
+    final container = ProviderContainer(
+      overrides: [
+        signedInProvider.overrideWith(_SignedIn.new),
+        profileProvider.overrideWith(_FixedProfile.new),
+        pickupProvider.overrideWith((_) async => _place),
+        boardProvider(1).overrideWith(_FixedBoard.new),
+        partyProvider.overrideWith(() => notifier),
+        torchControllerProvider.overrideWithValue(
+          _FakeTorch(available: false),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const HuddleApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(SpotScreen), findsOneWidget);
+
+    // Ride starts -> SpotScreen closes and RideView is visible.
+    notifier.setDetail(_makeDetail(status: PartyStatus.riding));
+    await tester.pumpAndSettle();
+    expect(find.byType(SpotScreen), findsNothing);
+    expect(find.byType(RideView), findsOneWidget);
+
+    // Reset with a new partyId to check cancel message closes SpotScreen.
+    notifier.setDetail(_makeDetail(id: 20, status: PartyStatus.going));
+    await tester.pumpAndSettle();
+    expect(find.byType(SpotScreen), findsOneWidget);
+
+    notifier.setDetail(null);
+    container
+        .read(noticeProvider.notifier)
+        .show('No eligible leader remained for this women-only party.');
+    await tester.pumpAndSettle();
+    expect(find.byType(SpotScreen), findsNothing);
+    expect(
+      find.text('No eligible leader remained for this women-only party.'),
+      findsOneWidget,
+    );
+
+    // Leaving or being left behind closes SpotScreen too.
+    notifier.setDetail(_makeDetail(id: 30, status: PartyStatus.going));
+    await tester.pumpAndSettle();
+    expect(find.byType(SpotScreen), findsOneWidget);
+    notifier.setDetail(null);
+    container
+        .read(noticeProvider.notifier)
+        .show("The party left without you because you hadn't checked in.");
+    await tester.pumpAndSettle();
+    expect(find.byType(SpotScreen), findsNothing);
+    expect(
+      find.text("The party left without you because you hadn't checked in."),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('Name sign rotates sideways on upright phone and horizontal on landscape', (
+    tester,
+  ) async {
+    final detail = _makeDetail(status: PartyStatus.going, meName: 'Priya');
+    final notifier = _FixedParty(detail);
+
+    // Upright (portrait)
+    tester.view
+      ..physicalSize = const Size(390, 844)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        key: const ValueKey('portrait-sign'),
+        overrides: [
+          partyProvider.overrideWith(() => notifier),
+          torchControllerProvider.overrideWithValue(
+            _FakeTorch(available: false),
+          ),
+        ],
+        child: MaterialApp(
+          theme: huddleTheme(),
+          home: SpotScreen(detail: detail, mode: SpotMode.sign),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final uprightBox = tester.widget<RotatedBox>(find.byType(RotatedBox));
+    expect(uprightBox.quarterTurns, 1);
+
+    // Landscape (wide)
+    tester.view.physicalSize = const Size(844, 390);
+    await tester.pumpWidget(
+      ProviderScope(
+        key: const ValueKey('landscape-sign'),
+        overrides: [
+          partyProvider.overrideWith(() => notifier),
+          torchControllerProvider.overrideWithValue(
+            _FakeTorch(available: false),
+          ),
+        ],
+        child: MaterialApp(
+          theme: huddleTheme(),
+          home: SpotScreen(detail: detail, mode: SpotMode.sign),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final wideBox = tester.widget<RotatedBox>(find.byType(RotatedBox));
+    expect(wideBox.quarterTurns, 0);
+  });
+
+  testWidgets('Empty pickup shows same-pickup and Group QR message', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          signedInProvider.overrideWith(_SignedIn.new),
+          profileProvider.overrideWith(_FixedProfile.new),
+          pickupProvider.overrideWith((_) async => _place),
+          boardProvider(1).overrideWith(_FixedBoard.new),
+          partyProvider.overrideWith(() => _GateParty(null)),
+          suggestedRadiusProvider.overrideWith((_) async => 1000),
+          areasProvider.overrideWith((_) async => const <Area>[]),
+        ],
+        child: MaterialApp(
+          theme: huddleTheme(),
+          home: const HomeScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.text(
+        'No parties at this pickup yet. Friends must choose the same pickup, '
+        'or scan one Group QR.',
+      ),
+      findsOneWidget,
+    );
   });
 }

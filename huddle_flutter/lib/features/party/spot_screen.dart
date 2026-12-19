@@ -8,6 +8,7 @@ import 'package:huddle_client/huddle_client.dart';
 import 'package:torch_light/torch_light.dart';
 
 import '../../client.dart';
+import '../../core/format.dart';
 import '../../core/material.dart';
 import '../../core/theme.dart';
 import '../../providers/party.dart';
@@ -239,9 +240,14 @@ class _SpotScreenState extends ConsumerState<SpotScreen>
     final me = detail.me;
     final meHere = me.status == MemberStatus.here;
     final isGoing = detail.party.status == PartyStatus.going;
+    final shareText = rupees(detail.share);
     final checkInLabel = me.bookedBy != null
-        ? (meHere ? '${me.shownName} is checked in' : '${me.shownName} is here')
-        : (meHere ? "You're checked in" : "I'm here");
+        ? (meHere
+              ? '${me.shownName} is checked in'
+              : '${me.shownName} is here, and $shareText is fine')
+        : (meHere
+              ? "You're checked in"
+              : "I'm here, and $shareText is fine");
 
     if (hereCount != _lastHereCount) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -464,8 +470,13 @@ class _Sign extends StatelessWidget {
   final TextStyle style;
 
   @override
-  Widget build(BuildContext context) => Center(
-    child: FittedBox(child: Text(name, style: style)),
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (_, box) => RotatedBox(
+      quarterTurns: box.maxHeight > box.maxWidth ? 1 : 0,
+      child: SizedBox.expand(
+        child: FittedBox(child: Text(name, style: style)),
+      ),
+    ),
   );
 }
 

@@ -513,11 +513,11 @@ class _Board extends ConsumerWidget {
           : const LoadingRows();
     }
     if (parties.isEmpty) {
-      return StateMessage(
+      return const StateMessage(
         title: 'No parties yet',
-        body: ref.watch(partyProvider).value != null
-            ? 'New ones show up here.'
-            : 'Create the first one.',
+        body:
+            'No parties at this pickup yet. Friends must choose the same '
+            'pickup, or scan one Group QR.',
       );
     }
     return PartyRings(

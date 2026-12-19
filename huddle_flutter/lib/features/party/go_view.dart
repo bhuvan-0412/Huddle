@@ -37,7 +37,9 @@ class GoView extends ConsumerWidget {
     // Only the leader can keep it there, and a practice ride never is.
     final onBoard = me.isLeader && party.openAtMeet && !party.practice;
     final checkInLabel = me.bookedBy != null
-        ? (meHere ? '${me.shownName} is checked in' : '${me.shownName} is here')
+        ? (meHere
+              ? '${me.shownName} is checked in'
+              : '${me.shownName} is here, and ${rupees(share)} is fine')
         : (meHere
               ? "You're checked in"
               : "I'm here, and ${rupees(share)} is fine");
