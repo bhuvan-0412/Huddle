@@ -165,6 +165,8 @@ void main() {
           final rideEvent = sanaStream
               .firstWhere((e) => e.type == PartyEventType.rideFound)
               .timeout(const Duration(seconds: 5));
+          // Let the live stream finish subscribing before the event is sent.
+          await Future<void>.delayed(const Duration(milliseconds: 500));
           await endpoints.party.foundRide(lead.as, id, '4321');
           final ev = await rideEvent;
           expect(ev.message, isNull);

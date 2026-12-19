@@ -655,7 +655,10 @@ void main() {
         etaMinutes: 0,
       );
       // Someone who scanned the code finds it there, and only there.
-      expect((await endpoints.party.place(ravi.as, group.id!)).group, isTrue);
+      expect(
+        (await endpoints.party.placeByCode(ravi.as, group.code!)).id,
+        group.id,
+      );
       Future<Iterable<int>> found(int placeId) async =>
           (await endpoints.party.search(
             ravi.as,
