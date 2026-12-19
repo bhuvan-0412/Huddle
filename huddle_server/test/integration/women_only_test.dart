@@ -269,6 +269,7 @@ void main() {
           await join(meena2, id2);
           final zoya2Id = (await join(zoya2, id2)).me.id;
           await endpoints.party.go(sana.as, id2);
+          await endpoints.party.imHere(sana.as, id2);
           await endpoints.party.imHere(meena2.as, id2);
           await endpoints.party.imHere(zoya2.as, id2);
           await endpoints.party.startRide(sana.as, id2);
@@ -323,6 +324,7 @@ void main() {
         final asked = await join(booker, id, rider: amma);
         await endpoints.party.approve(sana.as, asked.me.id);
         await endpoints.party.go(sana.as, id);
+        await endpoints.party.imHere(sana.as, id);
         await endpoints.party.imHere(meena.as, id);
         await endpoints.party.imHere(booker.as, id);
         await endpoints.party.startRide(sana.as, id);
@@ -377,6 +379,7 @@ void main() {
         await join(ravi, id, rider: amma);
         expect(await endpoints.ride.past(ravi.as), isEmpty);
         await endpoints.party.go(sana.as, id);
+        await endpoints.party.imHere(sana.as, id);
         await endpoints.party.imHere(ravi.as, id);
         await endpoints.party.startRide(sana.as, id);
         await endpoints.party.finish(sana.as, id);

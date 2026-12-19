@@ -32,13 +32,19 @@ class GoView extends ConsumerWidget {
     final area = party.area;
     final text = Theme.of(context).textTheme;
     final share = detail.share;
-    final here = me.status == MemberStatus.here;
+    final meHere = me.status == MemberStatus.here;
     final alone = detail.members.length < 2;
     // Only the leader can keep it there, and a practice ride never is.
     final onBoard = me.isLeader && party.openAtMeet && !party.practice;
+    final checkInLabel = me.bookedBy != null
+        ? (meHere ? '${me.shownName} is checked in' : '${me.shownName} is here')
+        : (meHere
+              ? "You're checked in"
+              : "I'm here, and ${rupees(share)} is fine");
     final missing = [
       for (final m in detail.members)
-        if (!m.isLeader && m.status != MemberStatus.here) m.shownName,
+        if (m.status != MemberStatus.here)
+          m.isMe ? (m.bookedBy != null ? m.shownName : 'you') : m.shownName,
     ];
     return Scaffold(
       appBar: partyBar(
@@ -66,6 +72,11 @@ class GoView extends ConsumerWidget {
               outlined: true,
               onPressed: () => client.party.wait(party.id, 3),
             ),
+          if (me.isLeader && !meHere)
+            ActionButton(
+              label: checkInLabel,
+              onPressed: () => client.party.imHere(party.id),
+            ),
           if (me.isLeader)
             ActionButton(
               label: alone
@@ -79,11 +90,9 @@ class GoView extends ConsumerWidget {
             )
           else
             ActionButton(
-              label: here
-                  ? "You're checked in"
-                  : "I'm here, and ${rupees(share)} is fine",
-              icon: here ? Icons.check : null,
-              onPressed: here ? null : () => client.party.imHere(party.id),
+              label: checkInLabel,
+              icon: meHere ? Icons.check : null,
+              onPressed: meHere ? null : () => client.party.imHere(party.id),
             ),
         ],
       ),
@@ -161,9 +170,7 @@ class GoView extends ConsumerWidget {
                 MemberRow(
                   key: ValueKey(m.id),
                   member: m,
-                  status: m.isLeader
-                      ? 'Here'
-                      : m.status == MemberStatus.here
+                  status: m.status == MemberStatus.here
                       ? 'Here, fine with the fare'
                       : null,
                   actions: [
@@ -248,15 +255,20 @@ class GoView extends ConsumerWidget {
 }
 
 /// The ways to hold the phone up, named after the colour the party shares.
-class _SpotCard extends StatelessWidget {
+class _SpotCard extends ConsumerWidget {
   const _SpotCard({required this.detail});
 
   final PartyDetail detail;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final text = Theme.of(context).textTheme;
     final go = goColorOf(detail);
+    final torchAvailable = ref.watch(torchAvailableProvider).value ?? false;
+    final modes = [
+      for (final m in SpotMode.values)
+        if (m != SpotMode.flashlight || torchAvailable) m,
+    ];
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
@@ -297,7 +309,7 @@ class _SpotCard extends StatelessWidget {
             spacing: 8,
             runSpacing: 8,
             children: [
-              for (final m in SpotMode.values)
+              for (final m in modes)
                 ActionChip(
                   avatar: Icon(m.icon, size: 18, color: HuddleColors.ink),
                   label: Text(m.label),

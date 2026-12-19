@@ -414,6 +414,7 @@ void main() {
         final id = (await post(leader)).party.id;
         final sanaId = (await join(sana, id)).me.id;
         await endpoints.party.go(leader.as, id);
+        await endpoints.party.imHere(leader.as, id);
         await endpoints.party.imHere(sana.as, id);
         await endpoints.party.startRide(leader.as, id);
         await endpoints.party.finish(leader.as, id);
@@ -449,6 +450,7 @@ void main() {
           failsWith('already found'),
         );
 
+        await endpoints.party.imHere(leader.as, id);
         await endpoints.party.imHere(sana.as, id);
         await endpoints.party.imHere(ravi.as, id);
         await endpoints.party.startRide(leader.as, id);
@@ -508,6 +510,7 @@ void main() {
         expect(colours, hasLength(1));
         expect(colours.single, isNotNull);
 
+        await endpoints.party.imHere(leader.as, id);
         await endpoints.party.imHere(sana.as, id);
         await endpoints.party.find(leader.as, id, sanaId);
         await expectLater(

@@ -437,8 +437,8 @@ class EndpointParty extends _isc.EndpointRef {
     },
   );
 
-  /// The leader has a vehicle and the ride begins. Everyone else must have
-  /// checked in, which is how they accepted the quote.
+  /// The leader has a vehicle and the ride begins. Everyone, including the
+  /// leader, must have checked in to accept the quote.
   _ida.Future<void> startRide(int partyId) => caller.callServerEndpoint<void>(
     'party',
     'startRide',

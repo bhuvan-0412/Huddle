@@ -168,6 +168,7 @@ Future<PartyDetail> partyDetail(
     members: [for (final m in members) view(m)],
     requests: [for (final m in requests) view(m)],
     colorIndex: isIn ? party.colorIndex : null,
+    flashPattern: isIn ? party.flashPattern : null,
     ridePlate: isIn ? party.ridePlate : null,
     share: equalShare(party.quotedFare, members.length),
   );

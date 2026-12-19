@@ -14,6 +14,32 @@ typedef Board = ({List<PartyView> parties, int? watching});
 final boardProvider = AsyncNotifierProvider.autoDispose
     .family<BoardNotifier, Board, int>(BoardNotifier.new);
 
+/// Temporary 10-second banner shown on the big board when a non-women-only
+/// party taps Go. Holds only the area and colour, never names or plates.
+final goBannerProvider = NotifierProvider.autoDispose
+    .family<GoBannerNotifier, String?, int>(GoBannerNotifier.new);
+
+class GoBannerNotifier extends Notifier<String?> {
+  GoBannerNotifier(this.placeId);
+
+  final int placeId;
+  Timer? _clear;
+
+  @override
+  String? build() {
+    ref.onDispose(() => _clear?.cancel());
+    return null;
+  }
+
+  void show(String message) {
+    _clear?.cancel();
+    state = message;
+    _clear = Timer(const Duration(seconds: 10), () {
+      if (ref.mounted) state = null;
+    });
+  }
+}
+
 class BoardNotifier extends AsyncNotifier<Board> {
   BoardNotifier(this.placeId);
 
@@ -35,6 +61,11 @@ class BoardNotifier extends AsyncNotifier<Board> {
               state = AsyncData((parties: now.parties, watching: _watching));
             }
           } else {
+            if (event.type == PartyEventType.go &&
+                event.message != null &&
+                event.message!.isNotEmpty) {
+              ref.read(goBannerProvider(placeId).notifier).show(event.message!);
+            }
             unawaited(refresh());
           }
         }, onError: (_) {});

@@ -51,6 +51,7 @@ void main() {
         final boardAtMeet = await endpoints.party.board(b.as, s.placeId);
         expect(boardAtMeet.map((p) => p.id), contains(created.party.id));
 
+        await endpoints.party.imHere(a.as, created.party.id);
         await endpoints.party.startRide(a.as, created.party.id);
         final boardAfterStart = await endpoints.party.board(b.as, s.placeId);
         expect(
@@ -96,6 +97,7 @@ void main() {
           endpoints.party.startRide(a.as, created.party.id),
           throwsA(isA<HuddleException>()),
         );
+        await endpoints.party.imHere(a.as, created.party.id);
         await endpoints.party.imHere(b.as, created.party.id);
         await endpoints.party.startRide(a.as, created.party.id);
         final riding = await endpoints.party.get(a.as, created.party.id);
@@ -233,6 +235,7 @@ void main() {
             created.party.id,
             PracticeStep.hereRavi,
           );
+          await endpoints.party.imHere(a.as, created.party.id);
           await endpoints.party.startRide(a.as, created.party.id);
           await endpoints.party.finish(a.as, created.party.id);
           await advancePractice(

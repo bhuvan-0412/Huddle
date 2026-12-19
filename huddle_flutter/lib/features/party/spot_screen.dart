@@ -1,17 +1,25 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:huddle_client/huddle_client.dart';
+import 'package:torch_light/torch_light.dart';
 
+import '../../client.dart';
 import '../../core/material.dart';
 import '../../core/theme.dart';
+import '../../providers/party.dart';
+import '../../widgets/common.dart';
 
 /// The ways a phone can help the party spot each other.
 enum SpotMode {
   colour('Colour', Icons.smartphone),
   blink('Blink', Icons.flare),
   sign('Name sign', Icons.badge_outlined),
-  dance('Dance', Icons.celebration_outlined);
+  dance('Dance', Icons.celebration_outlined),
+  flashlight('Flashlight', Icons.flashlight_on_outlined);
 
   const SpotMode(this.label, this.icon);
 
@@ -19,127 +27,427 @@ enum SpotMode {
   final IconData icon;
 }
 
+/// Thin wrapper around `torch_light` so tests can verify flashlight rules
+/// without camera hardware.
+class TorchController {
+  const TorchController();
+
+  Future<bool> isAvailable() async {
+    if (kIsWeb) return false;
+    try {
+      return await TorchLight.isTorchAvailable();
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<void> enable() async {
+    if (kIsWeb) return;
+    try {
+      await TorchLight.enableTorch();
+    } catch (_) {
+      // Ignore hardware errors on unsupported/busy torches.
+    }
+  }
+
+  Future<void> disable() async {
+    if (kIsWeb) return;
+    try {
+      await TorchLight.disableTorch();
+    } catch (_) {
+      // Ignore hardware errors when turning off.
+    }
+  }
+}
+
+final torchControllerProvider = Provider<TorchController>(
+  (ref) => const TorchController(),
+);
+
+final torchAvailableProvider = FutureProvider<bool>(
+  (ref) => ref.watch(torchControllerProvider).isAvailable(),
+);
+
+/// Maximum time the flashlight may run before shutting off automatically.
+const maxFlashlightDuration = Duration(seconds: 60);
+
+/// Returns whether the torch should be ON at [nowMs] for a server-chosen
+/// pattern of short (`.`) and long (`-`) flashes.
+///
+/// Each unit is 250 ms:
+/// - `.` = 250 ms ON + 250 ms OFF (2 flashes/sec max)
+/// - `-` = 750 ms ON + 250 ms OFF (1 flash/sec)
+/// - 500 ms OFF pause between repeats
+bool flashIsOn(String pattern, int nowMs) {
+  const unitMs = 250;
+  final clean = pattern.isEmpty ? '..-' : pattern;
+  final segments = <(int ms, bool on)>[];
+  var total = 0;
+  for (final code in clean.codeUnits) {
+    final onUnits = code == 45 ? 3 : 1; // '-' is 45
+    segments.add((onUnits * unitMs, true));
+    segments.add((unitMs, false));
+    total += (onUnits + 1) * unitMs;
+  }
+  segments.add((2 * unitMs, false));
+  total += 2 * unitMs;
+
+  var t = nowMs % total;
+  if (t < 0) t += total;
+  for (final (ms, on) in segments) {
+    if (t < ms) return on;
+    t -= ms;
+  }
+  return false;
+}
+
 /// The colour a whole party shares at Meet.
 GoColor goColorOf(PartyDetail detail) =>
     goPalette[(detail.colorIndex ?? 0) % goPalette.length];
 
 /// Fills the phone so it can be held up at the pickup. Every phone in a party
-/// uses the same colour, and blinks and hops at the same moment.
-class SpotScreen extends StatefulWidget {
+/// uses the same colour, and blinks, hops, and flashes at the same moment.
+class SpotScreen extends ConsumerStatefulWidget {
   const SpotScreen({super.key, required this.detail, required this.mode});
 
   final PartyDetail detail;
   final SpotMode mode;
 
   @override
-  State<SpotScreen> createState() => _SpotScreenState();
+  ConsumerState<SpotScreen> createState() => _SpotScreenState();
 }
 
-class _SpotScreenState extends State<SpotScreen> {
+class _SpotScreenState extends ConsumerState<SpotScreen>
+    with WidgetsBindingObserver, SingleTickerProviderStateMixin {
   late SpotMode _mode = widget.mode;
   late final Timer _timer;
+  late final AnimationController _pulse;
+  Timer? _autoStop;
+  bool _flashArmed = false;
+  bool _torchOn = false;
+  int _lastHereCount = 0;
+  late final TorchController _torch = ref.read(torchControllerProvider);
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _lastHereCount = _hereCount(widget.detail);
+    _pulse = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 350),
+    );
     _timer = Timer.periodic(const Duration(milliseconds: 33), (_) {
-      if (_mode == SpotMode.blink || _mode == SpotMode.dance) setState(() {});
+      if (!mounted) return;
+      if (_mode == SpotMode.blink || _mode == SpotMode.dance) {
+        setState(() {});
+      } else if (_mode == SpotMode.flashlight && _flashArmed) {
+        _syncTorch();
+      }
     });
+  }
+
+  int _hereCount(PartyDetail detail) =>
+      detail.members.where((m) => m.status == MemberStatus.here).length;
+
+  void _onCheckInIncrease(int nextCount) {
+    if (nextCount > _lastHereCount) {
+      HapticFeedback.vibrate();
+      if (!MediaQuery.disableAnimationsOf(context)) {
+        _pulse.forward(from: 0);
+      }
+    }
+    _lastHereCount = nextCount;
+  }
+
+  void _startFlashlight() {
+    setState(() => _flashArmed = true);
+    _autoStop?.cancel();
+    _autoStop = Timer(maxFlashlightDuration, () {
+      if (mounted) _stopFlashlight();
+    });
+    _syncTorch();
+  }
+
+  void _stopFlashlight() {
+    _autoStop?.cancel();
+    _autoStop = null;
+    if (_torchOn) {
+      _torchOn = false;
+      unawaited(_torch.disable());
+    }
+    if (mounted && _flashArmed) {
+      setState(() => _flashArmed = false);
+    } else {
+      _flashArmed = false;
+    }
+  }
+
+  void _syncTorch() {
+    final detail = _currentDetail();
+    final pattern = detail.flashPattern ?? '..-';
+    final shouldBeOn = flashIsOn(
+      pattern,
+      DateTime.now().millisecondsSinceEpoch,
+    );
+    if (shouldBeOn == _torchOn) return;
+    _torchOn = shouldBeOn;
+    unawaited(shouldBeOn ? _torch.enable() : _torch.disable());
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) {
+      _stopFlashlight();
+    }
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _timer.cancel();
+    _autoStop?.cancel();
+    if (_torchOn) {
+      _torchOn = false;
+      unawaited(_torch.disable());
+    }
+    _pulse.dispose();
     super.dispose();
+  }
+
+  PartyDetail _currentDetail() {
+    final live = ref.read(partyProvider).value;
+    if (live != null && live.party.id == widget.detail.party.id) return live;
+    return widget.detail;
+  }
+
+  void _selectMode(SpotMode next) {
+    if (next == _mode) return;
+    if (_mode == SpotMode.flashlight) _stopFlashlight();
+    setState(() => _mode = next);
   }
 
   @override
   Widget build(BuildContext context) {
-    final go = goColorOf(widget.detail);
+    final live = ref.watch(partyProvider).value;
+    final detail = (live != null && live.party.id == widget.detail.party.id)
+        ? live
+        : widget.detail;
+    final hereCount = _hereCount(detail);
+    final total = detail.members.length;
+    final allHere = total > 0 && hereCount == total;
+    final me = detail.me;
+    final meHere = me.status == MemberStatus.here;
+    final isGoing = detail.party.status == PartyStatus.going;
+    final checkInLabel = me.bookedBy != null
+        ? (meHere ? '${me.shownName} is checked in' : '${me.shownName} is here')
+        : (meHere ? "You're checked in" : "I'm here");
+
+    if (hereCount != _lastHereCount) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _onCheckInIncrease(hereCount);
+      });
+    }
+
+    final torchAvailable = ref.watch(torchAvailableProvider).value ?? false;
+    final modes = [
+      for (final m in SpotMode.values)
+        if (m != SpotMode.flashlight || torchAvailable) m,
+    ];
+    final activeMode =
+        _mode == SpotMode.flashlight && !torchAvailable ? SpotMode.colour : _mode;
+
+    final go = goColorOf(detail);
     final still = MediaQuery.disableAnimationsOf(context);
     // Read from the clock, so phones side by side stay in step.
     final beat = still ? 0 : DateTime.now().millisecondsSinceEpoch % 1000;
     // One flash a second, well below the rate that can trigger seizures.
-    final flip = _mode == SpotMode.blink && beat >= 500;
+    final flip = activeMode == SpotMode.blink && beat >= 500;
     final back = flip ? go.on : go.color;
     final front = flip ? go.color : go.on;
     final text = Theme.of(
       context,
     ).textTheme.apply(bodyColor: front, displayColor: front);
+
     return Scaffold(
       backgroundColor: back,
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(8, 8, 8, 16),
-          child: Column(
-            children: [
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton.icon(
-                  style: TextButton.styleFrom(foregroundColor: front),
-                  onPressed: () => Navigator.of(context).pop(),
-                  icon: const Icon(Icons.arrow_back),
-                  label: const Text('Back to Meet'),
-                ),
-              ),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: switch (_mode) {
-                    SpotMode.colour || SpotMode.blink => Center(
-                      child: FittedBox(
-                        child: Text(
-                          'Look for\n${go.name.toLowerCase()}',
+        child: LayoutBuilder(
+          builder: (context, constraints) => SingleChildScrollView(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: constraints.maxHeight),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(8, 8, 8, 16),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: TextButton.icon(
+                            style: TextButton.styleFrom(foregroundColor: front),
+                            onPressed: () => Navigator.of(context).pop(),
+                            icon: const Icon(Icons.arrow_back),
+                            label: const Text('Back to Meet'),
+                          ),
+                        ),
+                        AnimatedBuilder(
+                          animation: _pulse,
+                          builder: (_, child) {
+                            final scale =
+                                1.0 + 0.14 * math.sin(math.pi * _pulse.value);
+                            return Transform.scale(scale: scale, child: child);
+                          },
+                          child: Semantics(
+                            liveRegion: true,
+                            child: Text(
+                              allHere
+                                  ? "Everyone's here"
+                                  : '$hereCount of $total here',
+                              style: text.titleLarge,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: SizedBox(
+                        width: double.infinity,
+                        height: (constraints.maxHeight - 280).clamp(160, 420),
+                        child: switch (activeMode) {
+                          SpotMode.colour || SpotMode.blink => Center(
+                            child: FittedBox(
+                              child: Text(
+                                'Look for\n${go.name.toLowerCase()}',
+                                textAlign: TextAlign.center,
+                                style: text.displaySmall,
+                              ),
+                            ),
+                          ),
+                          SpotMode.sign => _Sign(
+                            me.shownName,
+                            text.displaySmall!,
+                          ),
+                          SpotMode.dance => Semantics(
+                            label: 'Dancing faces',
+                            child: CustomPaint(
+                              size: Size.infinite,
+                              painter: _Dancers(
+                                count: total.clamp(3, 6),
+                                beat: beat / 1000,
+                                body: front,
+                                face: back,
+                              ),
+                            ),
+                          ),
+                          SpotMode.flashlight => Center(
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  _flashArmed
+                                      ? Icons.flashlight_on
+                                      : Icons.flashlight_off,
+                                  size: 64,
+                                  color: front,
+                                ),
+                                const SizedBox(height: 16),
+                                Text(
+                                  'Flashing light',
+                                  style: text.headlineMedium,
+                                  textAlign: TextAlign.center,
+                                ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  _flashArmed
+                                      ? 'Flashing with your party. Stops after 60 s.'
+                                      : 'Flashes your phone light in your party pattern.',
+                                  style: text.bodyMedium,
+                                  textAlign: TextAlign.center,
+                                ),
+                                const SizedBox(height: 16),
+                                if (_flashArmed)
+                                  OutlinedButton(
+                                    style: OutlinedButton.styleFrom(
+                                      foregroundColor: front,
+                                      side: BorderSide(
+                                        color: front,
+                                        width: 2,
+                                      ),
+                                    ),
+                                    onPressed: _stopFlashlight,
+                                    child: const Text('Stop flashlight'),
+                                  )
+                                else
+                                  FilledButton(
+                                    style: FilledButton.styleFrom(
+                                      backgroundColor: front,
+                                      foregroundColor: back,
+                                    ),
+                                    onPressed: _startFlashlight,
+                                    child: const Text('Start flashlight'),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        },
+                      ),
+                    ),
+                    Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (isGoing && me.status != MemberStatus.requested) ...[
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            child: SizedBox(
+                              width: double.infinity,
+                              child: ActionButton(
+                                label: checkInLabel,
+                                icon: meHere ? Icons.check : null,
+                                onPressed: meHere
+                                    ? null
+                                    : () => client.party.imHere(detail.party.id),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                        ],
+                        Text(
+                          'Hold your phone up. Everyone in your party has '
+                          '${go.name.toLowerCase()}.',
                           textAlign: TextAlign.center,
-                          style: text.displaySmall,
+                          style: text.bodyMedium,
                         ),
-                      ),
-                    ),
-                    SpotMode.sign => _Sign(
-                      widget.detail.me.shownName,
-                      text.displaySmall!,
-                    ),
-                    SpotMode.dance => Semantics(
-                      label: 'Dancing faces',
-                      child: CustomPaint(
-                        size: Size.infinite,
-                        painter: _Dancers(
-                          count: widget.detail.members.length.clamp(3, 6),
-                          beat: beat / 1000,
-                          body: front,
-                          face: back,
+                        const SizedBox(height: 12),
+                        Wrap(
+                          alignment: WrapAlignment.center,
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            for (final m in modes)
+                              ChoiceChip(
+                                avatar: Icon(
+                                  m.icon,
+                                  size: 18,
+                                  color: activeMode == m
+                                      ? Colors.white
+                                      : HuddleColors.ink,
+                                ),
+                                label: Text(m.label),
+                                selected: activeMode == m,
+                                onSelected: (_) => _selectMode(m),
+                              ),
+                          ],
                         ),
-                      ),
+                      ],
                     ),
-                  },
+                  ],
                 ),
               ),
-              Text(
-                'Hold your phone up. Everyone in your party has '
-                '${go.name.toLowerCase()}.',
-                textAlign: TextAlign.center,
-                style: text.bodyMedium,
-              ),
-              const SizedBox(height: 12),
-              Wrap(
-                alignment: WrapAlignment.center,
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final m in SpotMode.values)
-                    ChoiceChip(
-                      avatar: Icon(
-                        m.icon,
-                        size: 18,
-                        color: _mode == m ? Colors.white : HuddleColors.ink,
-                      ),
-                      label: Text(m.label),
-                      selected: _mode == m,
-                      onSelected: (_) => setState(() => _mode = m),
-                    ),
-                ],
-              ),
-            ],
+            ),
           ),
         ),
       ),
@@ -156,13 +464,8 @@ class _Sign extends StatelessWidget {
   final TextStyle style;
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (_, box) => RotatedBox(
-      quarterTurns: box.maxHeight > box.maxWidth ? 1 : 0,
-      child: SizedBox.expand(
-        child: FittedBox(child: Text(name, style: style)),
-      ),
-    ),
+  Widget build(BuildContext context) => Center(
+    child: FittedBox(child: Text(name, style: style)),
   );
 }
 

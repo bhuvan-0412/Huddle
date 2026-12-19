@@ -11,26 +11,59 @@ import '../../widgets/common.dart';
 import 'forming_view.dart';
 import 'go_view.dart';
 import 'ride_view.dart';
+import 'spot_screen.dart';
 import 'summary_view.dart';
 
 /// The party this person is in, at whatever stage it has reached.
-class PartyScreen extends ConsumerWidget {
+class PartyScreen extends ConsumerStatefulWidget {
   const PartyScreen({super.key, required this.detail});
 
   final PartyDetail detail;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => PopScope(
+  ConsumerState<PartyScreen> createState() => _PartyScreenState();
+}
+
+class _PartyScreenState extends ConsumerState<PartyScreen> {
+  @override
+  void initState() {
+    super.initState();
+    _maybeOpenSpot(widget.detail);
+  }
+
+  @override
+  void didUpdateWidget(covariant PartyScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _maybeOpenSpot(widget.detail);
+  }
+
+  void _maybeOpenSpot(PartyDetail detail) {
+    if (detail.party.status != PartyStatus.going ||
+        detail.me.status == MemberStatus.requested) {
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final first = ref
+          .read(openedSpotProvider.notifier)
+          .markOpened(detail.party.id);
+      if (!first) return;
+      push(context, SpotScreen(detail: detail, mode: SpotMode.colour));
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => PopScope(
     // Going back shows the home screen. It never leaves the party.
     canPop: false,
     onPopInvokedWithResult: (didPop, _) {
       if (!didPop) ref.read(awayProvider.notifier).go(true);
     },
-    child: switch (detail.party.status) {
-      PartyStatus.going => GoView(detail: detail),
-      PartyStatus.riding => RideView(detail: detail),
-      PartyStatus.done => SummaryView(detail: detail),
-      _ => FormingView(detail: detail),
+    child: switch (widget.detail.party.status) {
+      PartyStatus.going => GoView(detail: widget.detail),
+      PartyStatus.riding => RideView(detail: widget.detail),
+      PartyStatus.done => SummaryView(detail: widget.detail),
+      _ => FormingView(detail: widget.detail),
     },
   );
 }

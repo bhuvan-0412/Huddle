@@ -16,6 +16,7 @@ Future<void> broadcast(
   int? memberId,
   String? message,
   bool board = false,
+  String? boardMessage,
 }) async {
   await session.messages.postMessage(
     partyChannel(party.id!),
@@ -27,7 +28,7 @@ Future<void> broadcast(
     ),
   );
   if (board) {
-    await broadcastBoard(session, party, type);
+    await broadcastBoard(session, party, type, message: boardMessage);
   }
 }
 
@@ -36,8 +37,9 @@ Future<void> broadcast(
 Future<void> broadcastBoard(
   Session session,
   Party party,
-  PartyEventType type,
-) => session.messages.postMessage(
+  PartyEventType type, {
+  String? message,
+}) => session.messages.postMessage(
   placeChannel(party.placeId, womenOnly: party.womenOnly),
-  PartyEvent(type: type, partyId: party.id!),
+  PartyEvent(type: type, partyId: party.id!, message: message),
 );

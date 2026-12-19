@@ -41,6 +41,23 @@ class Away extends Notifier<bool> {
   void go(bool away) => state = away;
 }
 
+/// Parties whose full-screen Meet colour has already auto-opened once.
+/// Keeps refresh, reconnect, or pressing Back from opening it a second time.
+final openedSpotProvider = NotifierProvider<OpenedSpot, Set<int>>(
+  OpenedSpot.new,
+);
+
+class OpenedSpot extends Notifier<Set<int>> {
+  @override
+  Set<int> build() => const {};
+
+  bool markOpened(int partyId) {
+    if (state.contains(partyId)) return false;
+    state = {...state, partyId};
+    return true;
+  }
+}
+
 /// The party this person is in, kept up to date by its live channel.
 final partyProvider = AsyncNotifierProvider<PartyNotifier, PartyDetail?>(
   PartyNotifier.new,

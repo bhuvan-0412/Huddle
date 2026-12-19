@@ -130,6 +130,7 @@ void main() {
         }
         await advancePractice(session, id, PracticeStep.hereAsha);
         await advancePractice(session, id, PracticeStep.hereRavi);
+        await endpoints.party.imHere(a.as, id);
         await endpoints.party.startRide(a.as, id);
         await endpoints.party.finish(a.as, id);
         final done = await endpoints.party.get(a.as, id);

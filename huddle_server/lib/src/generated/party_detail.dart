@@ -24,6 +24,7 @@ abstract class PartyDetail
     required this.members,
     required this.requests,
     this.colorIndex,
+    this.flashPattern,
     this.ridePlate,
     required this.share,
   });
@@ -34,6 +35,7 @@ abstract class PartyDetail
     required List<_ir5lqezt.PublicMember> members,
     required List<_ir5lqezt.PublicMember> requests,
     int? colorIndex,
+    String? flashPattern,
     String? ridePlate,
     required double share,
   }) = _PartyDetailImpl;
@@ -53,6 +55,7 @@ abstract class PartyDetail
         jsonSerialization['requests'],
       ),
       colorIndex: jsonSerialization['colorIndex'] as int?,
+      flashPattern: jsonSerialization['flashPattern'] as String?,
       ridePlate: jsonSerialization['ridePlate'] as String?,
       share: (jsonSerialization['share'] as num).toDouble(),
     );
@@ -69,6 +72,9 @@ abstract class PartyDetail
 
   int? colorIndex;
 
+  /// Short (.) and long (-) flashlight pattern shared by the party at Meet.
+  String? flashPattern;
+
   /// The last four digits on the number plate, once someone has a ride.
   String? ridePlate;
 
@@ -84,6 +90,7 @@ abstract class PartyDetail
     List<_ir5lqezt.PublicMember>? members,
     List<_ir5lqezt.PublicMember>? requests,
     int? colorIndex,
+    String? flashPattern,
     String? ridePlate,
     double? share,
   });
@@ -96,6 +103,7 @@ abstract class PartyDetail
       'members': members.toJson(valueToJson: (v) => v.toJson()),
       'requests': requests.toJson(valueToJson: (v) => v.toJson()),
       if (colorIndex != null) 'colorIndex': colorIndex,
+      if (flashPattern != null) 'flashPattern': flashPattern,
       if (ridePlate != null) 'ridePlate': ridePlate,
       'share': share,
     };
@@ -110,6 +118,7 @@ abstract class PartyDetail
       'members': members.toJson(valueToJson: (v) => v.toJsonForProtocol()),
       'requests': requests.toJson(valueToJson: (v) => v.toJsonForProtocol()),
       if (colorIndex != null) 'colorIndex': colorIndex,
+      if (flashPattern != null) 'flashPattern': flashPattern,
       if (ridePlate != null) 'ridePlate': ridePlate,
       'share': share,
     };
@@ -130,6 +139,7 @@ class _PartyDetailImpl extends PartyDetail {
     required List<_ir5lqezt.PublicMember> members,
     required List<_ir5lqezt.PublicMember> requests,
     int? colorIndex,
+    String? flashPattern,
     String? ridePlate,
     required double share,
   }) : super._(
@@ -138,6 +148,7 @@ class _PartyDetailImpl extends PartyDetail {
          members: members,
          requests: requests,
          colorIndex: colorIndex,
+         flashPattern: flashPattern,
          ridePlate: ridePlate,
          share: share,
        );
@@ -152,6 +163,7 @@ class _PartyDetailImpl extends PartyDetail {
     List<_ir5lqezt.PublicMember>? members,
     List<_ir5lqezt.PublicMember>? requests,
     Object? colorIndex = _Undefined,
+    Object? flashPattern = _Undefined,
     Object? ridePlate = _Undefined,
     double? share,
   }) {
@@ -161,6 +173,7 @@ class _PartyDetailImpl extends PartyDetail {
       members: members ?? this.members.map((e0) => e0.copyWith()).toList(),
       requests: requests ?? this.requests.map((e0) => e0.copyWith()).toList(),
       colorIndex: colorIndex is int? ? colorIndex : this.colorIndex,
+      flashPattern: flashPattern is String? ? flashPattern : this.flashPattern,
       ridePlate: ridePlate is String? ? ridePlate : this.ridePlate,
       share: share ?? this.share,
     );

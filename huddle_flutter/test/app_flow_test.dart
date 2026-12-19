@@ -288,6 +288,9 @@ void main() {
         container.read(partyProvider.notifier).open(server.current!);
     await tester.tap(find.text('Go anyway').last);
     await settle(tester);
+    expect(find.byType(SpotScreen), findsOneWidget);
+    await tester.tap(find.text('Back to Meet'));
+    await settle(tester);
     expect(find.byType(GoView), findsOneWidget);
     expect(find.text('Start ride alone'), findsOneWidget);
     await closeApp(tester);
@@ -349,6 +352,9 @@ void main() {
         .read(partyProvider.notifier)
         .open(server._detail(PartyStatus.going));
     await settle(tester);
+    expect(find.byType(SpotScreen), findsOneWidget);
+    await tester.tap(find.text('Back to Meet'));
+    await settle(tester);
     expect(find.byType(GoView), findsOneWidget);
     await closeApp(tester);
   });
@@ -358,6 +364,9 @@ void main() {
   ) async {
     server.current = server._detail(PartyStatus.going);
     await openApp(tester);
+    expect(find.byType(SpotScreen), findsOneWidget);
+    await tester.tap(find.text('Back to Meet'));
+    await settle(tester);
     await tester.tap(find.text('Gather'));
     await settle(tester);
     expect(find.byType(LookBackScreen), findsOneWidget);
@@ -370,6 +379,10 @@ void main() {
     await settle(tester);
     expect(find.byType(SpotScreen), findsOneWidget);
     for (final mode in SpotMode.values) {
+      if (mode == SpotMode.flashlight) {
+        expect(find.text(mode.label), findsNothing);
+        continue;
+      }
       await tester.tap(find.text(mode.label).last);
       await settle(tester);
       expect(tester.takeException(), isNull);

@@ -42,6 +42,7 @@ class BigBoardScreen extends ConsumerWidget {
       );
     }
     final board = ref.watch(boardProvider(place.id!));
+    final banner = ref.watch(goBannerProvider(place.id!));
     // The whole room can see this screen, whoever is signed in on it.
     final parties = [
       for (final p in board.value?.parties ?? <PartyView>[])
@@ -108,6 +109,26 @@ class BigBoardScreen extends ConsumerWidget {
                       ],
                     ),
                   ),
+                  if (banner != null)
+                    Semantics(
+                      liveRegion: true,
+                      child: Container(
+                        width: double.infinity,
+                        margin: const EdgeInsets.fromLTRB(32, 0, 32, 16),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 24,
+                          vertical: 16,
+                        ),
+                        decoration: BoxDecoration(
+                          color: HuddleColors.lilac,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          banner,
+                          style: text.headlineMedium,
+                        ),
+                      ),
+                    ),
                   Expanded(child: rows),
                 ],
               ),

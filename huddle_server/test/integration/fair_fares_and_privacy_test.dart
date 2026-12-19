@@ -58,6 +58,7 @@ void main() {
         await endpoints.party.go(lead.as, id);
         await endpoints.party.imHere(sana.as, id);
         await endpoints.party.imHere(ravi.as, id);
+        await endpoints.party.imHere(lead.as, id);
 
         final session = base.build();
         final sanaRow = await PartyMember.db.findFirstRow(
@@ -83,9 +84,10 @@ void main() {
         expect(after.me.status, MemberStatus.joined);
         await expectLater(
           endpoints.party.startRide(lead.as, id),
-          failsWith("hasn't checked in"),
+          failsWith('Check in first'),
         );
 
+        await endpoints.party.imHere(lead.as, id);
         await endpoints.party.imHere(sana.as, id);
         await endpoints.party.imHere(ravi.as, id);
         await endpoints.party.startRide(lead.as, id);
@@ -96,6 +98,7 @@ void main() {
         await join(sana, id);
         await join(ravi, id);
         await endpoints.party.go(lead.as, id);
+        await endpoints.party.imHere(lead.as, id);
         await endpoints.party.imHere(sana.as, id);
         await endpoints.party.imHere(ravi.as, id);
 
@@ -106,7 +109,7 @@ void main() {
         expect(after.me.status, MemberStatus.joined);
         await expectLater(
           endpoints.party.startRide(lead.as, id),
-          failsWith("hasn't checked in"),
+          failsWith('Check in first'),
         );
       });
 
@@ -127,6 +130,7 @@ void main() {
         final id = (await create(quotedFare: 200)).party.id;
         await join(sana, id);
         await endpoints.party.go(lead.as, id);
+        await endpoints.party.imHere(lead.as, id);
         await endpoints.party.imHere(sana.as, id);
         await endpoints.party.startRide(lead.as, id);
 

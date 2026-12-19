@@ -7,6 +7,8 @@ fields:
   ### Pending join requests. Only filled in for the leader.
   requests: List<PublicMember>
   colorIndex: int?
+  ### Short (.) and long (-) flashlight pattern shared by the party at Meet.
+  flashPattern: String?
   ### The last four digits on the number plate, once someone has a ride.
   ridePlate: String?
   ### Each member's equal share of the quoted fare, in rupees.

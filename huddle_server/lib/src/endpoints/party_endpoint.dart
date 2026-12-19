@@ -19,6 +19,30 @@ import '../generated/protocol.dart';
 /// Number of colours in the app's Go palette.
 const goColorCount = 8;
 
+/// Names matching the app's Go palette, used for big-board banners.
+const goColorNames = [
+  'red',
+  'orange',
+  'yellow',
+  'green',
+  'sky',
+  'blue',
+  'purple',
+  'pink',
+];
+
+/// Short (`.`) and long (`-`) flashlight patterns, one chosen per party.
+const goFlashPatterns = [
+  '..-',
+  '.-.',
+  '-..',
+  '---',
+  '.--',
+  '--.',
+  '-.-',
+  '....',
+];
+
 /// Posting, finding, joining and running parties.
 ///
 /// Times arrive as minutes from now, so a phone with a wrong clock still works.
@@ -822,6 +846,12 @@ class PartyEndpoint extends Endpoint {
       final minLeavesAt = DateTime.now().toUtc().add(
         const Duration(minutes: 5),
       );
+      final colorIndex = order.firstWhere(
+        (c) => !used.contains(c),
+        orElse: () => start,
+      );
+      final flashPattern =
+          goFlashPatterns[(partyId * 3 + colorIndex) % goFlashPatterns.length];
       final updated = await Party.db.updateRow(
         session,
         party.copyWith(
@@ -830,10 +860,8 @@ class PartyEndpoint extends Endpoint {
           leavesAt: solo && party.leavesAt.isBefore(minLeavesAt)
               ? minLeavesAt
               : party.leavesAt,
-          colorIndex: order.firstWhere(
-            (c) => !used.contains(c),
-            orElse: () => start,
-          ),
+          colorIndex: colorIndex,
+          flashPattern: flashPattern,
         ),
         transaction: tx,
       );
@@ -848,7 +876,21 @@ class PartyEndpoint extends Endpoint {
         message: 'The party left before the leader answered you.',
       );
     }
-    await broadcast(session, party, PartyEventType.go, board: true);
+    String? banner;
+    if (!party.womenOnly) {
+      final area = await Area.db.findById(session, party.areaId);
+      final colorName =
+          goColorNames[(party.colorIndex ?? 0) % goColorNames.length];
+      final label = area?.locality ?? 'A';
+      banner = '$label group: look for $colorName';
+    }
+    await broadcast(
+      session,
+      party,
+      PartyEventType.go,
+      board: true,
+      boardMessage: banner,
+    );
     await postNotice(session, party, goNotice);
     if (party.practice) {
       await schedulePracticeHere(session, partyId);
@@ -998,18 +1040,20 @@ class PartyEndpoint extends Endpoint {
     await postNotice(session, party, rideNotice(me.shownName, number));
   }
 
-  /// The leader has a vehicle and the ride begins. Everyone else must have
-  /// checked in, which is how they accepted the quote.
+  /// The leader has a vehicle and the ride begins. Everyone, including the
+  /// leader, must have checked in to accept the quote.
   Future<void> startRide(Session session, int partyId) async {
     final me = await requireProfile(session);
     final party = await _lead(session, me, partyId, (party, tx) async {
       if (party.status != PartyStatus.going) fail('Tap Go first.');
       final members = await membersOf(session, partyId, transaction: tx);
       for (final m in members) {
-        if (m.profileId != me.id && m.status != MemberStatus.here) {
+        if (m.status != MemberStatus.here) {
           fail(
-            "${m.seatName(m.profile!)} hasn't checked in yet. "
-            'Wait, or go without them.',
+            m.profileId == me.id
+                ? 'Check in first before starting the ride.'
+                : "${m.seatName(m.profile!)} hasn't checked in yet. "
+                      'Wait, or go without them.',
           );
         }
       }

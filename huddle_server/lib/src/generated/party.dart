@@ -42,6 +42,7 @@ abstract class Party implements _is.TableRow<int?>, _is.ProtocolSerialization {
     bool? practice,
     required this.quotedFare,
     this.colorIndex,
+    this.flashPattern,
     this.ridePlate,
     this.payerId,
     DateTime? createdAt,
@@ -72,6 +73,7 @@ abstract class Party implements _is.TableRow<int?>, _is.ProtocolSerialization {
     bool? practice,
     required int quotedFare,
     int? colorIndex,
+    String? flashPattern,
     String? ridePlate,
     int? payerId,
     DateTime? createdAt,
@@ -122,6 +124,7 @@ abstract class Party implements _is.TableRow<int?>, _is.ProtocolSerialization {
           : _is.BoolJsonExtension.fromJson(jsonSerialization['practice']),
       quotedFare: jsonSerialization['quotedFare'] as int,
       colorIndex: jsonSerialization['colorIndex'] as int?,
+      flashPattern: jsonSerialization['flashPattern'] as String?,
       ridePlate: jsonSerialization['ridePlate'] as String?,
       payerId: jsonSerialization['payerId'] as int?,
       createdAt: jsonSerialization['createdAt'] == null
@@ -188,6 +191,9 @@ abstract class Party implements _is.TableRow<int?>, _is.ProtocolSerialization {
   /// Index into the app's Go palette. Set when the leader taps Go.
   int? colorIndex;
 
+  /// Short (.) and long (-) flashlight pattern shared by the party at Meet.
+  String? flashPattern;
+
   /// The last four digits on the number plate, so everyone can spot the ride.
   String? ridePlate;
 
@@ -227,6 +233,7 @@ abstract class Party implements _is.TableRow<int?>, _is.ProtocolSerialization {
     bool? practice,
     int? quotedFare,
     int? colorIndex,
+    String? flashPattern,
     String? ridePlate,
     int? payerId,
     DateTime? createdAt,
@@ -256,6 +263,7 @@ abstract class Party implements _is.TableRow<int?>, _is.ProtocolSerialization {
       'practice': practice,
       'quotedFare': quotedFare,
       if (colorIndex != null) 'colorIndex': colorIndex,
+      if (flashPattern != null) 'flashPattern': flashPattern,
       if (ridePlate != null) 'ridePlate': ridePlate,
       if (payerId != null) 'payerId': payerId,
       'createdAt': createdAt.toJson(),
@@ -336,6 +344,7 @@ class _PartyImpl extends Party {
     bool? practice,
     required int quotedFare,
     int? colorIndex,
+    String? flashPattern,
     String? ridePlate,
     int? payerId,
     DateTime? createdAt,
@@ -361,6 +370,7 @@ class _PartyImpl extends Party {
          practice: practice,
          quotedFare: quotedFare,
          colorIndex: colorIndex,
+         flashPattern: flashPattern,
          ridePlate: ridePlate,
          payerId: payerId,
          createdAt: createdAt,
@@ -392,6 +402,7 @@ class _PartyImpl extends Party {
     bool? practice,
     int? quotedFare,
     Object? colorIndex = _Undefined,
+    Object? flashPattern = _Undefined,
     Object? ridePlate = _Undefined,
     Object? payerId = _Undefined,
     DateTime? createdAt,
@@ -418,6 +429,7 @@ class _PartyImpl extends Party {
       practice: practice ?? this.practice,
       quotedFare: quotedFare ?? this.quotedFare,
       colorIndex: colorIndex is int? ? colorIndex : this.colorIndex,
+      flashPattern: flashPattern is String? ? flashPattern : this.flashPattern,
       ridePlate: ridePlate is String? ? ridePlate : this.ridePlate,
       payerId: payerId is int? ? payerId : this.payerId,
       createdAt: createdAt ?? this.createdAt,
@@ -518,6 +530,12 @@ class PartyUpdateTable extends _is.UpdateTable<PartyTable> {
     table.colorIndex,
     value,
   );
+
+  _is.ColumnValue<String, String> flashPattern(String? value) =>
+      _is.ColumnValue(
+        table.flashPattern,
+        value,
+      );
 
   _is.ColumnValue<String, String> ridePlate(String? value) => _is.ColumnValue(
     table.ridePlate,
@@ -621,6 +639,10 @@ class PartyTable extends _is.Table<int?> {
       'colorIndex',
       this,
     );
+    flashPattern = _is.ColumnString(
+      'flashPattern',
+      this,
+    );
     ridePlate = _is.ColumnString(
       'ridePlate',
       this,
@@ -691,6 +713,9 @@ class PartyTable extends _is.Table<int?> {
   /// Index into the app's Go palette. Set when the leader taps Go.
   late final _is.ColumnInt colorIndex;
 
+  /// Short (.) and long (-) flashlight pattern shared by the party at Meet.
+  late final _is.ColumnString flashPattern;
+
   /// The last four digits on the number plate, so everyone can spot the ride.
   late final _is.ColumnString ridePlate;
 
@@ -749,6 +774,7 @@ class PartyTable extends _is.Table<int?> {
     practice,
     quotedFare,
     colorIndex,
+    flashPattern,
     ridePlate,
     payerId,
     createdAt,
