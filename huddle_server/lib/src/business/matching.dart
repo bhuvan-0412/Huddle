@@ -25,14 +25,26 @@ double haversineM(double lat1, double lng1, double lat2, double lng2) {
 bool isOpenTo({required bool womenOnly, required Gender? gender}) =>
     !womenOnly || gender == Gender.female;
 
-/// Whether [me] may use women-only parties, for themselves or for a rider of
-/// gender [riding].
+/// Whether [me] may create, see, search, or join women-only parties.
+/// Booking a seat for a woman does not grant access to a non-woman account.
 bool mayUseWomenOnly(Profile me, {Gender? riding}) =>
     me.womenOnlyPausedAt == null &&
-    isOpenTo(womenOnly: true, gender: riding ?? me.gender);
+    isOpenTo(womenOnly: true, gender: me.gender) &&
+    (riding == null || riding == Gender.female);
+
+/// Whether [member] may lead a women-only party: an unpaused woman riding
+/// herself (not a seat booked for someone else).
+bool memberMayLeadWomenOnly(PartyMember member) =>
+    member.riderName == null &&
+    member.profile != null &&
+    member.profile!.womenOnlyPausedAt == null &&
+    member.profile!.gender == Gender.female;
+
+/// Equal share in paise, rounded up so the payer is never short.
+int equalSharePaise(int fare, int people) => (fare * 100 / people).ceil();
 
 /// Equal share in rupees, rounded up to the paisa so the leader is never short.
-double equalShare(int fare, int people) => (fare * 100 / people).ceil() / 100;
+double equalShare(int fare, int people) => equalSharePaise(fare, people) / 100;
 
 /// The furthest drop anyone may search for, in metres.
 const maxRadiusM = 5000;

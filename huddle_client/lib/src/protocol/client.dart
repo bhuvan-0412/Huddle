@@ -337,7 +337,8 @@ class EndpointParty extends _isc.EndpointRef {
       );
 
   /// Leaves, or takes back a request. A leader hands over to whoever joined
-  /// first; the party is cancelled when nobody is left.
+  /// first (for women-only parties, an eligible woman riding herself); the
+  /// party is cancelled when nobody eligible is left.
   _ida.Future<void> leave(int partyId) => caller.callServerEndpoint<void>(
     'party',
     'leave',
@@ -370,8 +371,8 @@ class EndpointParty extends _isc.EndpointRef {
     },
   );
 
-  /// Changes the quoted fare and tells everyone. Anyone who had checked in
-  /// agreed to the old one, so they are asked again.
+  /// Changes the quoted fare and tells everyone. Only members whose share is
+  /// now higher than they agreed must check in again.
   _ida.Future<void> updateFare(
     int partyId,
     int quotedFare,

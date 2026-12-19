@@ -115,7 +115,9 @@ class PartyNotifier extends AsyncNotifier<PartyDetail?> {
       case PartyEventType.noShow when aboutMe:
         _closed("The party left without you because you hadn't checked in.");
       case PartyEventType.cancelled:
-        _closed(aboutMe ? null : 'This party was cancelled.');
+        _closed(
+          aboutMe ? null : (event.message ?? 'This party was cancelled.'),
+        );
       case PartyEventType.left when aboutMe:
         _closed(null);
       case PartyEventType.go when me?.status == MemberStatus.requested:
@@ -124,16 +126,18 @@ class PartyNotifier extends AsyncNotifier<PartyDetail?> {
         unawaited(refresh());
       case PartyEventType.riding when me?.status == MemberStatus.requested:
         _closed('The party left before the leader answered you.');
+      case PartyEventType.fare when event.memberId != null:
+        if (aboutMe && event.message != null) {
+          ref.read(noticeProvider.notifier).show(event.message!);
+        }
+        unawaited(refresh());
       case PartyEventType.fare when !(me?.isLeader ?? true):
         ref
             .read(noticeProvider.notifier)
             .show('The quoted fare is now ₹${event.message}.');
         unawaited(refresh());
       case PartyEventType.rideFound:
-        ref
-            .read(noticeProvider.notifier)
-            .show('Ride found. Look for ${event.message}.');
-        unawaited(refresh());
+        unawaited(_refreshForRideFound());
       case PartyEventType.leaderChanged when aboutMe:
         ref
             .read(noticeProvider.notifier)
@@ -141,6 +145,23 @@ class PartyNotifier extends AsyncNotifier<PartyDetail?> {
         unawaited(refresh());
       default:
         unawaited(refresh());
+    }
+  }
+
+  Future<void> _refreshForRideFound() async {
+    final before = state.value?.ridePlate;
+    await refresh();
+    final after = state.value;
+    if (!ref.mounted ||
+        after == null ||
+        after.me.status == MemberStatus.requested) {
+      return;
+    }
+    final plate = after.ridePlate;
+    if (plate != null && plate != before) {
+      ref
+          .read(noticeProvider.notifier)
+          .show('Ride found. Look for $plate.');
     }
   }
 

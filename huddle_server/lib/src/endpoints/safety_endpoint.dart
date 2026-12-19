@@ -70,7 +70,9 @@ class SafetyEndpoint extends Endpoint {
     }
   }
 
-  /// Two different riders are enough to stop someone using women-only parties.
+  /// Two different riders who shared a riding or finished party are enough
+  /// to stop someone using women-only parties. Reports for a seat booked for
+  /// someone else are stored, but do not pause the booker.
   Future<void> _pauseWomenOnly(Session session, int profileId) async {
     final reports = await Report.db.find(
       session,
@@ -78,7 +80,47 @@ class SafetyEndpoint extends Endpoint {
           t.reportedId.equals(profileId) &
           t.reason.equals(ReportReason.notAWoman),
     );
-    if ({for (final r in reports) r.reporterId}.length < 2) return;
+    if (reports.isEmpty) return;
+    final partyIds = {for (final r in reports) r.partyId};
+    final parties = await Party.db.find(
+      session,
+      where: (t) =>
+          t.id.inSet(partyIds) &
+          t.status.inSet({PartyStatus.riding, PartyStatus.done}),
+    );
+    final qualifyingPartyIds = {for (final p in parties) p.id!};
+    if (qualifyingPartyIds.isEmpty) return;
+    final selfSeats = await PartyMember.db.find(
+      session,
+      where: (t) =>
+          t.partyId.inSet(qualifyingPartyIds) &
+          t.profileId.equals(profileId) &
+          t.riderName.equals(null),
+    );
+    final selfPartyIds = {for (final s in selfSeats) s.partyId};
+    if (selfPartyIds.isEmpty) return;
+    final reporterIds = {
+      for (final r in reports)
+        if (selfPartyIds.contains(r.partyId)) r.reporterId,
+    };
+    if (reporterIds.isEmpty) return;
+    final reporterSeats = await PartyMember.db.find(
+      session,
+      where: (t) =>
+          t.partyId.inSet(selfPartyIds) &
+          t.profileId.inSet(reporterIds) &
+          t.status.inSet(seated),
+    );
+    final sharedPairs = {
+      for (final s in reporterSeats) '${s.partyId}:${s.profileId}',
+    };
+    final reporters = {
+      for (final r in reports)
+        if (selfPartyIds.contains(r.partyId) &&
+            sharedPairs.contains('${r.partyId}:${r.reporterId}'))
+          r.reporterId,
+    };
+    if (reporters.length < 2) return;
     await Profile.db.updateWhere(
       session,
       where: (t) => t.id.equals(profileId) & t.womenOnlyPausedAt.equals(null),

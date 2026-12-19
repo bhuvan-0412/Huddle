@@ -24,10 +24,14 @@ final ridingProvider = Provider<Gender?>(
   (ref) => ref.watch(riderProvider)?.gender,
 );
 
-/// Whether the person riding can use women-only parties.
+/// Whether this account can use women-only parties right now.
+/// Booking a seat for a woman does not grant access to a non-woman account.
 final womenOnlyProvider = Provider<({bool allowed, bool paused})>((ref) {
   final me = ref.watch(profileProvider).value;
-  final woman = (ref.watch(ridingProvider) ?? me?.gender) == Gender.female;
+  final riding = ref.watch(ridingProvider);
+  final woman =
+      me?.gender == Gender.female &&
+      (riding == null || riding == Gender.female);
   final paused = me?.womenOnlyPaused ?? false;
   return (allowed: woman && !paused, paused: woman && paused);
 });

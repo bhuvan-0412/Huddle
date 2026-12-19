@@ -33,6 +33,7 @@ abstract class PartyMember
     this.reachedAt,
     bool? unpaid,
     this.dismissedAt,
+    this.agreedShare,
     required this.tripToken,
   }) : joinedAt = joinedAt ?? DateTime.now(),
        unpaid = unpaid ?? false;
@@ -50,6 +51,7 @@ abstract class PartyMember
     DateTime? reachedAt,
     bool? unpaid,
     DateTime? dismissedAt,
+    int? agreedShare,
     required String tripToken,
   }) = _PartyMemberImpl;
 
@@ -87,6 +89,7 @@ abstract class PartyMember
           : _is.DateTimeJsonExtension.fromJson(
               jsonSerialization['dismissedAt'],
             ),
+      agreedShare: jsonSerialization['agreedShare'] as int?,
       tripToken: jsonSerialization['tripToken'] as String,
     );
   }
@@ -123,6 +126,9 @@ abstract class PartyMember
   /// Set when the member closes the ride summary.
   DateTime? dismissedAt;
 
+  /// The share in paise this member last agreed to when checking in.
+  int? agreedShare;
+
   /// Unguessable key for the trip page sent to the emergency contact.
   String tripToken;
 
@@ -145,6 +151,7 @@ abstract class PartyMember
     DateTime? reachedAt = const _is.$UndefinedDateTime(),
     bool? unpaid,
     DateTime? dismissedAt = const _is.$UndefinedDateTime(),
+    int? agreedShare,
     String? tripToken,
   });
   @override
@@ -163,6 +170,7 @@ abstract class PartyMember
       if (reachedAt != null) 'reachedAt': reachedAt?.toJson(),
       'unpaid': unpaid,
       if (dismissedAt != null) 'dismissedAt': dismissedAt?.toJson(),
+      if (agreedShare != null) 'agreedShare': agreedShare,
       'tripToken': tripToken,
     };
   }
@@ -221,6 +229,7 @@ class _PartyMemberImpl extends PartyMember {
     DateTime? reachedAt,
     bool? unpaid,
     DateTime? dismissedAt,
+    int? agreedShare,
     required String tripToken,
   }) : super._(
          id: id,
@@ -235,6 +244,7 @@ class _PartyMemberImpl extends PartyMember {
          reachedAt: reachedAt,
          unpaid: unpaid,
          dismissedAt: dismissedAt,
+         agreedShare: agreedShare,
          tripToken: tripToken,
        );
 
@@ -255,6 +265,7 @@ class _PartyMemberImpl extends PartyMember {
     DateTime? reachedAt = const _is.$UndefinedDateTime(),
     bool? unpaid,
     DateTime? dismissedAt = const _is.$UndefinedDateTime(),
+    Object? agreedShare = _Undefined,
     String? tripToken,
   }) {
     return PartyMember(
@@ -278,6 +289,7 @@ class _PartyMemberImpl extends PartyMember {
       dismissedAt: dismissedAt is _is.UndefinedSentinel
           ? this.dismissedAt
           : dismissedAt,
+      agreedShare: agreedShare is int? ? agreedShare : this.agreedShare,
       tripToken: tripToken ?? this.tripToken,
     );
   }
@@ -343,6 +355,11 @@ class PartyMemberUpdateTable extends _is.UpdateTable<PartyMemberTable> {
         value,
       );
 
+  _is.ColumnValue<int, int> agreedShare(int? value) => _is.ColumnValue(
+    table.agreedShare,
+    value,
+  );
+
   _is.ColumnValue<String, String> tripToken(String value) => _is.ColumnValue(
     table.tripToken,
     value,
@@ -396,6 +413,10 @@ class PartyMemberTable extends _is.Table<int?> {
       'dismissedAt',
       this,
     );
+    agreedShare = _is.ColumnInt(
+      'agreedShare',
+      this,
+    );
     tripToken = _is.ColumnString(
       'tripToken',
       this,
@@ -429,6 +450,9 @@ class PartyMemberTable extends _is.Table<int?> {
   /// Set when the member closes the ride summary.
   late final _is.ColumnDateTime dismissedAt;
 
+  /// The share in paise this member last agreed to when checking in.
+  late final _is.ColumnInt agreedShare;
+
   /// Unguessable key for the trip page sent to the emergency contact.
   late final _is.ColumnString tripToken;
 
@@ -458,6 +482,7 @@ class PartyMemberTable extends _is.Table<int?> {
     reachedAt,
     unpaid,
     dismissedAt,
+    agreedShare,
     tripToken,
   ];
 

@@ -126,7 +126,7 @@ class _RiderSheetState extends ConsumerState<_RiderSheet> {
                         ),
                         const SizedBox(height: 12),
                         Text(
-                          _gender == Gender.female || mine == Gender.female
+                          mine == Gender.female && _gender == Gender.female
                               ? 'Riders see their name and yours. Women-only '
                                     'leaders approve booked seats.'
                               : 'Riders see their name and yours.',

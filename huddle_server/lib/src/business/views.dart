@@ -2,6 +2,7 @@ import 'package:serverpod/serverpod.dart';
 
 import '../generated/protocol.dart';
 import 'access.dart';
+import 'errors.dart';
 import 'history.dart';
 import 'matching.dart';
 import 'party_rules.dart';
@@ -146,6 +147,9 @@ Future<PartyDetail> partyDetail(
     partyId,
     include: Party.include(place: Place.include(), area: Area.include()),
   ))!;
+  if (party.womenOnly && viewer.gender != Gender.female) {
+    fail('This party is no longer available.');
+  }
   final members = await membersOf(session, partyId);
   final isLeader = party.leaderId == viewer.id;
   final isIn = mine.status != MemberStatus.requested;

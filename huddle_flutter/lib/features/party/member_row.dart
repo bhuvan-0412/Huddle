@@ -186,7 +186,7 @@ class _ReportDialog extends ConsumerStatefulWidget {
 
 class _ReportDialogState extends ConsumerState<_ReportDialog> {
   final _note = TextEditingController();
-  ReportReason _reason = ReportReason.feltUnsafe;
+  ReportReason? _reason;
 
   @override
   void dispose() {
@@ -195,10 +195,12 @@ class _ReportDialogState extends ConsumerState<_ReportDialog> {
   }
 
   Future<void> _send() async {
+    final reason = _reason;
+    if (reason == null) return;
     final close = closerOf(context);
     final messenger = ScaffoldMessenger.of(context);
     final name = widget.member.shownName;
-    await client.safety.report(widget.member.id, _reason, _note.text);
+    await client.safety.report(widget.member.id, reason, _note.text);
     close();
     messenger.showSnackBar(
       SnackBar(content: Text('Report saved. $name is blocked.')),
@@ -252,7 +254,10 @@ class _ReportDialogState extends ConsumerState<_ReportDialog> {
         onPressed: () => Navigator.of(context).pop(),
         child: const Text('Cancel'),
       ),
-      ActionButton(label: 'Send report', onPressed: _send),
+      ActionButton(
+        label: 'Send report',
+        onPressed: _reason == null ? null : _send,
+      ),
     ],
   );
 }

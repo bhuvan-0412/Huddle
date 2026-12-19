@@ -403,7 +403,7 @@ void main() {
     await closeApp(tester);
   });
 
-  testWidgets('a man sees women-only parties only when booking for a woman', (
+  testWidgets('a man never sees women-only parties, even when booking for a woman', (
     tester,
   ) async {
     await openApp(tester, height: 2000);
@@ -425,9 +425,7 @@ void main() {
     await tester.tap(find.text('Done'));
     await settle(tester);
     expect(find.text('Amma'), findsOneWidget);
-    expect(find.text('Women only'), findsOneWidget);
-    // The leader always decides about a seat booked for someone else.
-    expect(find.text('Ask'), findsOneWidget);
+    expect(find.text('Women only'), findsNothing);
 
     await fillFare(tester);
     await tester.tap(find.text('Create party'));

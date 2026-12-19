@@ -23,6 +23,12 @@ class FareLine extends StatelessWidget {
     final waiting = detail.me.status == MemberStatus.requested;
     final people = detail.members.length + (waiting ? 1 : 0);
     final share = party.quotedFare * 100 / people;
+    final canChangeFare =
+        detail.me.isLeader &&
+        !readOnly &&
+        (party.status == PartyStatus.open ||
+            party.status == PartyStatus.full ||
+            party.status == PartyStatus.going);
     return Row(
       children: [
         Expanded(
@@ -35,7 +41,7 @@ class FareLine extends StatelessWidget {
             style: text.titleMedium,
           ),
         ),
-        if (detail.me.isLeader && !readOnly)
+        if (canChangeFare)
           Expanded(
             flex: 2,
             child: Align(

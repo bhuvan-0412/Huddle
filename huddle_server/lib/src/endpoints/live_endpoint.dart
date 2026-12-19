@@ -2,6 +2,7 @@ import 'package:async/async.dart';
 import 'package:serverpod/serverpod.dart';
 
 import '../business/access.dart';
+import '../business/errors.dart';
 import '../business/live.dart';
 import '../business/matching.dart';
 import '../business/party_rules.dart';
@@ -61,6 +62,11 @@ class LiveEndpoint extends Endpoint {
   Stream<PartyEvent> party(Session session, int partyId) async* {
     const allowed = {MemberStatus.requested, ...seated};
     final me = await requireProfile(session);
+    final partyRow = await Party.db.findById(session, partyId);
+    if (partyRow == null ||
+        (partyRow.womenOnly && me.gender != Gender.female)) {
+      fail('This party is no longer available.');
+    }
     final events = session.messages.createStream<PartyEvent>(
       partyChannel(partyId),
     );

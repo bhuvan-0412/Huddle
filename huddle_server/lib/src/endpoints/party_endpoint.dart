@@ -196,6 +196,9 @@ class PartyEndpoint extends Endpoint {
       if (!mayUseWomenOnly(me, riding: seat?.gender)) {
         fail('Women-only parties are for women riders.');
       }
+      if (seat != null) {
+        fail('Only a woman riding herself can start a women-only party.');
+      }
       if (pretend) fail("Practice rides can't be women only.");
     }
     if (await Place.db.findById(session, placeId) == null) {
@@ -428,6 +431,24 @@ class PartyEndpoint extends Endpoint {
         if (!isJoinable(party) || taken.length >= party.seats) {
           fail('There is no free seat left.');
         }
+        final applicant = await Profile.db.findById(
+          session,
+          member.profileId,
+          transaction: tx,
+        );
+        if (applicant == null) fail('That request is gone.');
+        if (party.womenOnly &&
+            !mayUseWomenOnly(applicant, riding: member.riderGender)) {
+          fail('This person can no longer join women-only parties.');
+        }
+        final blocked = await blockedWith(
+          session,
+          member.profileId,
+          transaction: tx,
+        );
+        if (taken.any((m) => blocked.contains(m.profileId))) {
+          fail('This person cannot join because of a block.');
+        }
         final saved = await PartyMember.db.updateRow(
           session,
           member.copyWith(
@@ -471,10 +492,18 @@ class PartyEndpoint extends Endpoint {
   }
 
   /// Leaves, or takes back a request. A leader hands over to whoever joined
-  /// first; the party is cancelled when nobody is left.
+  /// first (for women-only parties, an eligible woman riding herself); the
+  /// party is cancelled when nobody eligible is left.
   Future<void> leave(Session session, int partyId) async {
     final me = await requireProfile(session);
-    final (party, member, newLeader) = await session.db.transaction((tx) async {
+    final (
+      party,
+      member,
+      newLeader,
+      cancelledReason,
+      recheck,
+      newShare,
+    ) = await session.db.transaction((tx) async {
       var party = await lockParty(session, partyId, tx);
       final member = await requireMember(
         session,
@@ -496,7 +525,9 @@ class PartyEndpoint extends Endpoint {
         member.copyWith(status: MemberStatus.left),
         transaction: tx,
       );
-      if (member.status == MemberStatus.requested) return (party, member, null);
+      if (member.status == MemberStatus.requested) {
+        return (party, member, null, '', const <PartyMember>[], 0);
+      }
 
       final rest = await membersOf(session, partyId, transaction: tx);
       // A practice rider must never become leader or payer.
@@ -507,7 +538,7 @@ class PartyEndpoint extends Endpoint {
           transaction: tx,
         );
         await _declineRequests(session, partyId, tx);
-        return (party, member, null);
+        return (party, member, null, '', const <PartyMember>[], 0);
       }
       // Their ride leaves with them.
       if (party.payerId == me.id) {
@@ -516,7 +547,26 @@ class PartyEndpoint extends Endpoint {
       }
       PartyMember? newLeader;
       if (party.leaderId == me.id) {
-        newLeader = rest.first;
+        final nextLeader = party.womenOnly
+            ? rest.where((m) => memberMayLeadWomenOnly(m)).firstOrNull
+            : rest.first;
+        if (nextLeader == null) {
+          party = await Party.db.updateRow(
+            session,
+            party.copyWith(status: PartyStatus.cancelled),
+            transaction: tx,
+          );
+          await _declineRequests(session, partyId, tx);
+          return (
+            party,
+            member,
+            null,
+            'No eligible leader remained for this women-only party.',
+            const <PartyMember>[],
+            0,
+          );
+        }
+        newLeader = nextLeader;
         party = await Party.db.updateRow(
           session,
           party.copyWith(leaderId: newLeader.profileId),
@@ -524,7 +574,12 @@ class PartyEndpoint extends Endpoint {
         );
       }
       party = await _refreshFull(session, party, rest.length, tx);
-      return (party, member, newLeader);
+      final (:reset, :sharePaise) = await _resetHigherShares(
+        session,
+        party,
+        tx,
+      );
+      return (party, member, newLeader, '', reset, sharePaise);
     });
 
     final wasRequest = member.status == MemberStatus.requested;
@@ -534,11 +589,14 @@ class PartyEndpoint extends Endpoint {
       party,
       cancelled ? PartyEventType.cancelled : PartyEventType.left,
       memberId: member.id,
-      message: wasRequest ? null : member.seatName(me),
+      message: cancelled
+          ? (cancelledReason.isEmpty ? null : cancelledReason)
+          : (wasRequest ? null : member.seatName(me)),
       board: !wasRequest,
     );
     if (wasRequest || cancelled) return;
     await postNotice(session, party, leftNotice(member.seatName(me)));
+    await _notifyRecheck(session, party, recheck, newShare);
     if (newLeader != null) {
       final name = newLeader.seatName(newLeader.profile!);
       await broadcast(
@@ -629,23 +687,84 @@ class PartyEndpoint extends Endpoint {
     if (fare < 1 || fare > 20000) fail('Enter a fare between ₹1 and ₹20,000.');
   }
 
-  /// Changes the quoted fare and tells everyone. Anyone who had checked in
-  /// agreed to the old one, so they are asked again.
+  String _shareRupees(int paise) => paise % 100 == 0
+      ? '₹${paise ~/ 100}'
+      : '₹${(paise / 100).toStringAsFixed(2)}';
+
+  /// Sets members back to `joined` when their current share is higher than the
+  /// share they agreed to at check-in. Lower or equal shares stay checked in.
+  Future<({List<PartyMember> reset, int sharePaise})> _resetHigherShares(
+    Session session,
+    Party party,
+    Transaction tx,
+  ) async {
+    if (party.status != PartyStatus.going) {
+      return (reset: const <PartyMember>[], sharePaise: 0);
+    }
+    final members = await membersOf(session, party.id!, transaction: tx);
+    if (members.isEmpty) {
+      return (reset: const <PartyMember>[], sharePaise: 0);
+    }
+    final newShare = equalSharePaise(party.quotedFare, members.length);
+    final reset = <PartyMember>[];
+    for (final m in members) {
+      if (m.status == MemberStatus.here &&
+          (m.agreedShare == null || newShare > m.agreedShare!)) {
+        await PartyMember.db.updateRow(
+          session,
+          m.copyWith(status: MemberStatus.joined, agreedShare: null),
+          columns: (t) => [t.status, t.agreedShare],
+          transaction: tx,
+        );
+        reset.add(m);
+      }
+    }
+    return (reset: reset, sharePaise: newShare);
+  }
+
+  Future<void> _notifyRecheck(
+    Session session,
+    Party party,
+    List<PartyMember> reset,
+    int sharePaise,
+  ) async {
+    if (reset.isEmpty) return;
+    final message =
+        'Your share is now ${_shareRupees(sharePaise)}. Check in again.';
+    for (final m in reset) {
+      await broadcast(
+        session,
+        party,
+        PartyEventType.fare,
+        memberId: m.id,
+        message: message,
+      );
+    }
+  }
+
+  /// Changes the quoted fare and tells everyone. Only members whose share is
+  /// now higher than they agreed must check in again.
   Future<void> updateFare(Session session, int partyId, int quotedFare) async {
     final me = await requireProfile(session);
     _checkFare(quotedFare);
-    final party = await _lead(session, me, partyId, (party, tx) async {
-      if (!activeParty.contains(party.status)) fail('This party has ended.');
-      if (party.status == PartyStatus.going && quotedFare != party.quotedFare) {
-        await PartyMember.db.updateWhere(
-          session,
-          where: (t) =>
-              t.partyId.equals(partyId) & t.status.equals(MemberStatus.here),
-          columnValues: (t) => [t.status(MemberStatus.joined)],
-          transaction: tx,
-        );
+    final (party, recheck, newShare) = await session.db.transaction((tx) async {
+      final party = await lockParty(session, partyId, tx);
+      requireLeader(party, me);
+      if (!formingParty.contains(party.status) &&
+          party.status != PartyStatus.going) {
+        fail("You can't change the fare once the ride has started.");
       }
-      return party.copyWith(quotedFare: quotedFare);
+      final updated = await Party.db.updateRow(
+        session,
+        party.copyWith(quotedFare: quotedFare),
+        transaction: tx,
+      );
+      final (:reset, :sharePaise) = await _resetHigherShares(
+        session,
+        updated,
+        tx,
+      );
+      return (updated, reset, sharePaise);
     });
     await broadcast(
       session,
@@ -655,7 +774,10 @@ class PartyEndpoint extends Endpoint {
       board: true,
     );
     await postNotice(session, party, fareNotice(quotedFare));
-    if (party.practice && party.status == PartyStatus.going) {
+    await _notifyRecheck(session, party, recheck, newShare);
+    if (party.practice &&
+        party.status == PartyStatus.going &&
+        recheck.isNotEmpty) {
       await schedulePracticeHere(session, partyId);
     }
   }
@@ -737,24 +859,32 @@ class PartyEndpoint extends Endpoint {
   /// quote. Anyone who doesn't want to pay that can leave instead.
   Future<void> imHere(Session session, int partyId) async {
     final me = await requireProfile(session);
-    final member = await requireMember(
-      session,
-      partyId,
-      me,
-      status: {MemberStatus.joined, MemberStatus.here},
-    );
-    final party = (await Party.db.findById(session, partyId))!;
-    if (party.status != PartyStatus.going) {
-      fail('You can check in once the leader taps Go.');
-    }
-    await PartyMember.db.updateRow(
-      session,
-      member.copyWith(
-        status: MemberStatus.here,
-        etaAt: DateTime.now().toUtc(),
-      ),
-      columns: (t) => [t.status, t.etaAt],
-    );
+    final (party, member) = await session.db.transaction((tx) async {
+      final party = await lockParty(session, partyId, tx);
+      final member = await requireMember(
+        session,
+        partyId,
+        me,
+        status: {MemberStatus.joined, MemberStatus.here},
+        transaction: tx,
+      );
+      if (party.status != PartyStatus.going) {
+        fail('You can check in once the leader taps Go.');
+      }
+      final members = await membersOf(session, partyId, transaction: tx);
+      final sharePaise = equalSharePaise(party.quotedFare, members.length);
+      final updated = await PartyMember.db.updateRow(
+        session,
+        member.copyWith(
+          status: MemberStatus.here,
+          etaAt: DateTime.now().toUtc(),
+          agreedShare: sharePaise,
+        ),
+        columns: (t) => [t.status, t.etaAt, t.agreedShare],
+        transaction: tx,
+      );
+      return (party, updated);
+    });
     await broadcast(session, party, PartyEventType.here, memberId: member.id);
   }
 
@@ -784,7 +914,9 @@ class PartyEndpoint extends Endpoint {
     final partyId =
         (await PartyMember.db.findById(session, memberId))?.partyId ??
         fail('They are not in this party any more.');
-    final (party, name) = await session.db.transaction((tx) async {
+    final (party, name, recheck, newShare) = await session.db.transaction((
+      tx,
+    ) async {
       var party = await lockParty(session, partyId, tx);
       requireLeader(party, me);
       if (party.status != PartyStatus.going) fail('Tap Go first.');
@@ -812,7 +944,12 @@ class PartyEndpoint extends Endpoint {
           transaction: tx,
         );
       }
-      return (party, member.seatName(member.profile!));
+      final (:reset, :sharePaise) = await _resetHigherShares(
+        session,
+        party,
+        tx,
+      );
+      return (party, member.seatName(member.profile!), reset, sharePaise);
     });
     await broadcast(
       session,
@@ -822,6 +959,7 @@ class PartyEndpoint extends Endpoint {
       message: name,
     );
     await postNotice(session, party, leftNotice(name));
+    await _notifyRecheck(session, party, recheck, newShare);
   }
 
   /// Says which vehicle to look for. Whoever found it pays the driver, so the
@@ -850,11 +988,12 @@ class PartyEndpoint extends Endpoint {
         transaction: tx,
       );
     });
+    // Do not send the number plate in the live event: waiting applicants
+    // receive party events too and reload without the plate.
     await broadcast(
       session,
       party,
       PartyEventType.rideFound,
-      message: number,
     );
     await postNotice(session, party, rideNotice(me.shownName, number));
   }
