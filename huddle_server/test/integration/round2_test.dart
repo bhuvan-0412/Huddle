@@ -10,15 +10,6 @@ void main() {
     'Round 2 regressions',
     rollbackDatabase: RollbackDatabase.disabled,
     (sessionBuilder, endpoints) {
-      Future<int> demoPlaceId() async {
-        await seeded(sessionBuilder);
-        final demo = await Place.db.findFirstRow(
-          sessionBuilder.build(),
-          where: (t) => t.demo.equals(true),
-        );
-        return demo!.id!;
-      }
-
       Future<PartyDetail> createParty(
         TestSessionBuilder as, {
         required int placeId,
@@ -40,32 +31,6 @@ void main() {
         etaMinutes: 0,
         quotedFare: fare,
       );
-
-      test('A1: practice() sends no cancelled event on live.party', () async {
-        final s = await seeded(sessionBuilder);
-        final demoId = await demoPlaceId();
-        final a = await signUp(sessionBuilder, 'LeadA1');
-        final created = await createParty(
-          a.as,
-          placeId: demoId,
-          drop: s.kothaguda,
-        );
-
-        final events = <PartyEvent>[];
-        final sub = endpoints.live
-            .party(a.as, created.party.id)
-            .listen(events.add);
-        await Future<void>.delayed(const Duration(milliseconds: 200));
-
-        await endpoints.party.practice(a.as, created.party.id);
-        await Future<void>.delayed(const Duration(milliseconds: 200));
-        await sub.cancel();
-
-        expect(
-          events.where((e) => e.type == PartyEventType.cancelled),
-          isEmpty,
-        );
-      });
 
       test(
         'A2: go() with 2+ people declines pending requester with message',

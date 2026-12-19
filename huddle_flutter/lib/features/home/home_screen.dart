@@ -7,15 +7,17 @@ import '../../core/format.dart';
 import '../../core/material.dart';
 import '../../core/theme.dart';
 import '../../providers/board.dart';
+import '../../providers/party.dart';
 import '../../providers/places.dart';
 import '../../widgets/board_row.dart';
 import '../../widgets/common.dart';
 import '../../widgets/pickup_sheet.dart';
+import '../../widgets/rider_sheet.dart';
 import '../../widgets/rings.dart';
 import '../find/matches.dart';
 import '../find/pin_map_screen.dart';
+import '../find/women_only.dart';
 import '../group/group_screen.dart';
-import '../profile/profile_hub_screen.dart';
 import '../start/start_screen.dart';
 import 'big_board_screen.dart';
 import 'radius.dart';
@@ -105,7 +107,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         )
         .length;
     final areaText = switch (insideAreas.length) {
-      0 => 'No landmarks inside ${metres(radiusM)}',
+      0 => '${metres(radiusM)} around your drop',
       1 => 'Covers ${insideAreas[0]}',
       2 => 'Covers ${insideAreas[0]} and ${insideAreas[1]}',
       _ =>
@@ -113,11 +115,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             '${insideAreas.length - 2} more',
     };
     final partyText = switch (dropping) {
-      0 => 'No parties show an exact drop here.',
-      1 => '1 party shows its drop here.',
-      _ => '$dropping parties show their drop here.',
+      0 => '',
+      1 => '. 1 party drops here',
+      _ => '. $dropping parties drop here',
     };
-    return '$areaText. $partyText';
+    return '$areaText$partyText.';
   }
 
   /// The group whose questions this person has answered.
@@ -161,7 +163,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   Future<void> _changeDestination() async {
     final pin = await _pin(
-      'Only used to measure distances. Nobody sees it.',
+      'Private. Used to find matches.',
       ref.read(destinationProvider),
     );
     if (pin != null) ref.read(destinationProvider.notifier).go(pin);
@@ -175,14 +177,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   /// Shows where this person is and leaves from there. Someone in a group
   /// stays in it, unless they chose to leave.
-  Future<void> _useMyLocation({bool leaveGroup = false}) async {
+  /// [orChoose] opens the other choices when the location can't be read.
+  Future<void> _useMyLocation({
+    bool leaveGroup = false,
+    bool orChoose = false,
+  }) async {
     try {
       final here = await ref.read(myLocationProvider.notifier).ask();
       final inGroup = ref.read(pickupProvider).value?.group ?? false;
       if (inGroup && !leaveGroup) return;
       await ref.read(pickupIdProvider.notifier).at(here.lat, here.lng);
     } on NoLocation catch (error) {
-      if (mounted) showMessage(context, error.message);
+      if (!mounted) return;
+      showMessage(context, error.message);
+      if (orChoose) await _changePickup();
     } catch (error) {
       if (mounted) showMessage(context, messageOf(error));
     }
@@ -203,20 +211,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final to = ref.watch(destinationProvider);
     final suggested = ref.watch(suggestedRadiusProvider).value ?? 1000;
     final radius = _radius ?? suggested;
-    if (place == null) {
-      return Scaffold(
-        body: SafeArea(
-          child: pickup.hasError
-              ? StateMessage.error(pickup.error!, () {
-                  ref.invalidate(placesProvider);
-                  ref.invalidate(pickupProvider);
-                })
-              : const LoadingRows(),
-        ),
-      );
-    }
-    final asking = place.group && _entered != place.id;
-    final search = to == null
+    final party = ref.watch(partyProvider).value;
+    final group = place?.group ?? false;
+    final asking = group && _entered != place!.id;
+    final search = to == null || place == null
         ? null
         : (
             placeId: place.id!,
@@ -225,14 +223,24 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             etaMinutes: _eta,
           );
     final areas = ref.watch(areasProvider).value ?? const [];
-    final boardParties =
-        ref.watch(boardProvider(place.id!)).value?.parties ?? const [];
+    final boardParties = place == null
+        ? const <PartyView>[]
+        : ref.watch(boardProvider(place.id!)).value?.parties ?? const [];
     _syncRadiusBox(radius);
     return Scaffold(
-      appBar: AppBar(
-        title: Text(place.group ? place.name : 'Huddle'),
+      appBar: PhoneBar(
+        leading: group
+            ? IconButton(
+                tooltip: asking ? 'Leave this group' : 'Back',
+                icon: const Icon(Icons.arrow_back),
+                onPressed: () => asking
+                    ? ref.read(pickupIdProvider.notifier).reset()
+                    : setState(() => _entered = null),
+              )
+            : null,
+        title: Text(group ? place!.name : 'Huddle'),
         actions: [
-          if (MediaQuery.sizeOf(context).width >= 900)
+          if (place != null && MediaQuery.sizeOf(context).width >= 900)
             IconButton(
               tooltip: 'Show this board on a big screen',
               icon: const Icon(Icons.tv),
@@ -241,17 +249,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           TextButton.icon(
             onPressed: () => push(
               context,
-              place.group ? GroupScreen(group: place) : const NewGroupScreen(),
+              group ? GroupScreen(group: place!) : const NewGroupScreen(),
             ),
             icon: const Icon(Icons.qr_code_2),
-            label: Text(place.group ? 'Code' : 'Group'),
+            label: Text(group ? 'Code' : 'Group'),
           ),
-          IconButton(
-            tooltip: 'Your profile',
-            icon: const Icon(Icons.person_outline),
-            onPressed: () => push(context, const ProfileHubScreen()),
-          ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 12),
         ],
       ),
       body: PhoneWidth(
@@ -260,17 +263,64 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              RouteMap(
-                pickup: place,
-                to: to,
-                radiusM: radius,
-                me: ref.watch(myLocationProvider),
-                parties: boardParties,
-                landmarks: areas,
-                height: to == null ? 280 : 340,
-                onLocate: _useMyLocation,
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+                child: Section(
+                  title: asking ? "You're in. Where to?" : 'Where to?',
+                  children: [
+                    TripRow(
+                      icon: Icons.trip_origin,
+                      label: 'From',
+                      value: place?.name ?? 'Use my location',
+                      empty: place == null,
+                      onTap: place == null
+                          ? () => _useMyLocation(orChoose: true)
+                          : _changePickup,
+                      trailing: place != null
+                          ? null
+                          : TextButton(
+                              onPressed: _changePickup,
+                              child: const Text('Choose'),
+                            ),
+                    ),
+                    const Divider(indent: 54),
+                    TripRow(
+                      icon: Icons.flag,
+                      label: 'To',
+                      value: to == null
+                          ? 'Search or pin a place'
+                          : to.name ??
+                                to.landmark?.name ??
+                                'Your pin on the map',
+                      empty: to == null,
+                      onTap: _changeDestination,
+                      trailing: to == null
+                          ? null
+                          : IconButton(
+                              tooltip: 'Clear',
+                              icon: const Icon(Icons.close),
+                              onPressed: ref
+                                  .read(destinationProvider.notifier)
+                                  .clear,
+                            ),
+                    ),
+                    const Divider(indent: 54),
+                    const RiderRow(),
+                  ],
+                ),
               ),
-              if (to != null)
+              if (place != null)
+                RouteMap(
+                  pickup: place,
+                  to: to,
+                  radiusM: radius,
+                  me: ref.watch(myLocationProvider),
+                  parties: boardParties,
+                  landmarks: areas,
+                  height: to == null ? 200 : 300,
+                  onLocate: _useMyLocation,
+                ),
+              if (to != null && place != null)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
                   child: Text(
@@ -279,42 +329,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   ),
                 ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    if (asking) ...[
-                      Text(
-                        "You're in. Where are you going?",
-                        style: text.titleLarge,
-                      ),
-                      const SizedBox(height: 12),
-                    ],
-                    _End(
-                      icon: Icons.directions_walk,
-                      label: 'From',
-                      value: place.name,
-                      onTap: _changePickup,
-                    ),
-                    const SizedBox(height: 10),
-                    _End(
-                      icon: Icons.flag,
-                      label: 'To',
-                      value: to == null
-                          ? null
-                          : to.name ??
-                                to.landmark?.name ??
-                                'Your pin on the map',
-                      onTap: _changeDestination,
-                    ),
                     if (to != null) ...[
                       const SizedBox(height: 20),
                       Field(
                         label: 'Drop me within ${metres(radius)}',
                         hint: suggested < 1000
-                            ? 'You cover the rest yourself. After 9 pm we suggest '
-                                  '${metres(suggested)} or less.'
-                            : 'You cover the rest yourself.',
+                            ? 'At night, ${metres(suggested)} or less is best.'
+                            : 'You cover the rest.',
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
@@ -393,12 +418,29 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   ],
                 ),
               ),
-              if (!asking) ...[
+              if (pickup.hasError)
+                StateMessage.error(
+                  pickup.error!,
+                  () => ref.invalidate(pickupProvider),
+                )
+              else if (place == null)
+                pickup.isLoading
+                    ? const LoadingRows()
+                    : const StateMessage(
+                        title: 'Set your pickup',
+                        body: 'Then see parties leaving near you.',
+                      )
+              else if (!asking) ...[
+                SizedBox(key: _results, height: 16),
+                WomenOnlySection(
+                  placeId: place.id!,
+                  search: search,
+                  onPick: _changeDestination,
+                ),
                 Padding(
-                  key: _results,
-                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+                  padding: const EdgeInsets.fromLTRB(24, 4, 24, 0),
                   child: Text(
-                    to == null ? 'Nearby parties' : 'Parties going your way',
+                    to == null ? 'Nearby parties' : 'Going your way',
                     style: text.titleLarge,
                   ),
                 ),
@@ -418,7 +460,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       ),
       bottomNavigationBar: BottomActions(
         children: [
-          if (!asking)
+          if (party != null)
+            FilledButton.icon(
+              onPressed: () => ref.read(awayProvider.notifier).go(false),
+              icon: const Icon(Icons.groups),
+              label: const Text('Return to your party'),
+            )
+          else if (!asking)
             FilledButton.icon(
               onPressed: () => push(context, const StartScreen()),
               icon: const Icon(Icons.add),
@@ -427,67 +475,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           else if (search == null)
             FilledButton(
               onPressed: _changeDestination,
-              child: const Text('Choose where you are going'),
+              child: const Text('Choose a destination'),
             )
           else
             FilledButton(
               onPressed: () => _enter(search),
-              child: const Text('Enter'),
+              child: const Text('See parties'),
             ),
         ],
-      ),
-    );
-  }
-}
-
-/// One end of the trip, tappable to change.
-class _End extends StatelessWidget {
-  const _End({
-    required this.icon,
-    required this.label,
-    required this.value,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String label;
-  final String? value;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    return Material(
-      color: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.all(Radius.circular(20)),
-        side: BorderSide(color: HuddleColors.edge),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-          child: Row(
-            children: [
-              Icon(icon),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(label, style: text.bodySmall),
-                    Text(
-                      value ?? 'Choose your destination',
-                      style: text.titleMedium,
-                    ),
-                  ],
-                ),
-              ),
-              Text('Change', style: text.labelMedium),
-            ],
-          ),
-        ),
       ),
     );
   }
@@ -506,30 +501,34 @@ class _Board extends ConsumerWidget {
   final VoidCallback onPick;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) =>
-      switch (ref.watch(boardProvider(placeId))) {
-        AsyncValue(value: final board?) when board.parties.isEmpty =>
-          const StateMessage(
-            title: 'No parties here yet',
-            body: 'Create one and everyone near here sees it at once.',
-          ),
-        AsyncValue(value: final board?) => PartyRings(
-          parties: board.parties,
-          scale: () => timeScale(placeName, board.parties),
-          hint: 'Nearer the middle leaves sooner',
-          topLine: (p) => '${minutesUntil(p.leavesAt)} min',
-          // The whole name is in the row below.
-          bottomLine: (p) => p.dropLabel.split(' ').first,
-          row: (party) => BoardRow(
-            key: ValueKey(party.id),
-            party: party,
-            onTap: onPick,
-          ),
-        ),
-        AsyncValue(:final error?) => StateMessage.error(
-          error,
-          () => ref.invalidate(boardProvider(placeId)),
-        ),
-        _ => const LoadingRows(),
-      };
+  Widget build(BuildContext context, WidgetRef ref) {
+    final board = ref.watch(boardProvider(placeId));
+    final parties = board.value?.parties.where((p) => !p.womenOnly).toList();
+    if (parties == null) {
+      return board.hasError
+          ? StateMessage.error(
+              board.error!,
+              () => ref.invalidate(boardProvider(placeId)),
+            )
+          : const LoadingRows();
+    }
+    if (parties.isEmpty) {
+      return StateMessage(
+        title: 'No parties yet',
+        body: ref.watch(partyProvider).value != null
+            ? 'New ones show up here.'
+            : 'Create the first one.',
+      );
+    }
+    return PartyRings(
+      parties: parties,
+      scale: () => timeScale(placeName, parties),
+      hint: 'Middle leaves soonest',
+      topLine: (p) => '${minutesUntil(p.leavesAt)} min',
+      // The whole name is in the row below.
+      bottomLine: (p) => p.dropLabel.split(' ').first,
+      row: (party) =>
+          BoardRow(key: ValueKey(party.id), party: party, onTap: onPick),
+    );
+  }
 }

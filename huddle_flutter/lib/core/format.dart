@@ -13,6 +13,36 @@ String clock(DateTime time) {
   return '$hour:$minute ${t.hour < 12 ? 'am' : 'pm'}';
 }
 
+/// "Today, 10:55 pm", "Yesterday, 9:00 am" or "19 Dec, 8:15 am".
+String dayAndTime(DateTime time) {
+  final t = time.toLocal();
+  final now = DateTime.now();
+  final days = DateTime(
+    now.year,
+    now.month,
+    now.day,
+  ).difference(DateTime(t.year, t.month, t.day)).inDays;
+  const months = [
+    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', //
+    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+  ];
+  final day = switch (days) {
+    0 => 'Today',
+    1 => 'Yesterday',
+    _ => '${t.day} ${months[t.month - 1]}',
+  };
+  return '$day, ${clock(time)}';
+}
+
+/// Where a party has got to, in a few words.
+String stageOf(PartyDetail detail) => switch (detail.party.status) {
+  PartyStatus.going => 'Meeting now',
+  PartyStatus.riding => 'On the way',
+  PartyStatus.done => 'At the drop',
+  _ when detail.me.status == MemberStatus.requested => 'Waiting for a yes',
+  _ => 'Gathering',
+};
+
 String metres(int m) {
   if (m < 1000) return '$m m';
   final km = (m / 1000).toStringAsFixed(2);
@@ -23,6 +53,14 @@ String metres(int m) {
 String rupees(num amount) => amount == amount.roundToDouble()
     ? '₹${amount.round()}'
     : '₹${amount.toStringAsFixed(2)}';
+
+/// A pickup's name for the middle of a sentence, after a word like "from".
+String fromPlace(String name) =>
+    name.startsWith('Near ') ? 'near ${name.substring(5)}' : name;
+
+/// "at Ameerpet Metro" or "near Yousufguda".
+String atPlace(String name) =>
+    name.startsWith('Near ') ? fromPlace(name) : 'at $name';
 
 String vehicleName(VehicleType v) => switch (v) {
   VehicleType.auto => 'Auto',
@@ -62,4 +100,4 @@ String historyOf(PublicMember m) {
 
 String messageOf(Object error) => error is HuddleException
     ? error.message
-    : "Can't reach Huddle. Check your connection and try again.";
+    : "Can't reach Huddle. Check your internet.";

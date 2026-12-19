@@ -28,7 +28,7 @@ class FormingView extends ConsumerWidget {
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Field(
             label: "I'll be there in",
-            hint: 'Your own estimate. Everyone in the party sees it.',
+            hint: 'Your party sees this.',
             child: MinutesPicker(
               options: const [0, 2, 5, 10, 15, 20, 30],
               value: null,
@@ -55,32 +55,33 @@ class FormingView extends ConsumerWidget {
     }
   }
 
-  Future<void> _confirmSoloGo(BuildContext context, PartyView party) =>
-      showDialog<void>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: const Text('Start without anyone?'),
-          content: Text(
-            "You'd pay the full ${rupees(party.quotedFare)}. Your party stays "
-            'on the board, so someone nearby can still join until you start '
-            'the ride.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('Keep waiting'),
-            ),
-            ActionButton(
-              label: 'Go anyway',
-              onPressed: () async {
-                final navigator = Navigator.of(context);
-                await client.party.go(party.id);
-                navigator.pop();
-              },
-            ),
-          ],
+  Future<void> _confirmSoloGo(
+    BuildContext context,
+    PartyView party,
+  ) => showDialog<void>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: const Text('Start without anyone?'),
+      content: Text(
+        "You'd pay the full ${rupees(party.quotedFare)}. Others can still join "
+        'until you start the ride.',
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Keep waiting'),
         ),
-      );
+        ActionButton(
+          label: 'Go anyway',
+          onPressed: () async {
+            final close = closerOf(context);
+            await client.party.go(party.id);
+            close();
+          },
+        ),
+      ],
+    ),
+  );
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -88,11 +89,10 @@ class FormingView extends ConsumerWidget {
     final waiting = detail.me.status == MemberStatus.requested;
     final typing = MediaQuery.viewInsetsOf(context).bottom > 0;
     final alone = detail.members.length < 2;
-    final canPractice =
-        party.place.demo && detail.me.isLeader && alone && !party.practice;
     return Scaffold(
-      appBar: AppBar(
-        title: Text(party.dropLabel),
+      appBar: partyBar(
+        ref,
+        detail,
         actions: [
           TextButton(
             onPressed: () =>
@@ -120,24 +120,13 @@ class FormingView extends ConsumerWidget {
             const Divider(),
             if (waiting)
               StateMessage(
-                title: 'Waiting for ${party.leaderName} to say yes',
-                body:
-                    "You'll go straight into the party. If it leaves first, "
-                    'you can look for another.',
+                title: 'Waiting for ${party.leaderName}',
+                body: 'You join as soon as they accept.',
               )
             else ...[
               if (!typing) ...[
                 for (final r in detail.requests)
                   RequestRow(key: ValueKey(r.id), member: r),
-                if (canPractice)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
-                    child: ActionButton(
-                      label: 'Add practice riders',
-                      outlined: true,
-                      onPressed: () => client.party.practice(party.id),
-                    ),
-                  ),
                 ConstrainedBox(
                   constraints: const BoxConstraints(maxHeight: 196),
                   child: ListView(
@@ -220,7 +209,8 @@ class _Departure extends StatelessWidget {
                             style: text.titleLarge,
                           ),
                           Text(
-                            '${clock(party.leavesAt)} from ${party.place.name}',
+                            '${clock(party.leavesAt)} from ${fromPlace(party.place.name)}'
+                            '${party.womenOnly ? ', women only' : ''}',
                             style: text.bodySmall,
                           ),
                         ],

@@ -95,8 +95,7 @@ class VehicleCard extends StatelessWidget {
               style: text.titleMedium,
             ),
             Text(
-              'Its number shows here. Got one first? Add it, so nobody books '
-              'twice.',
+              'Got one first? Add its number.',
               style: text.bodyMedium,
             ),
             const SizedBox(height: 12),
@@ -175,9 +174,9 @@ class _PlateDialogState extends State<_PlateDialog> {
   }
 
   Future<void> _save() async {
-    final navigator = Navigator.of(context);
+    final close = closerOf(context);
     await client.party.foundRide(widget.partyId, _plate.text);
-    navigator.pop();
+    close();
   }
 
   @override
@@ -205,8 +204,7 @@ class _PlateDialogState extends State<_PlateDialog> {
           ),
           const SizedBox(height: 12),
           const Text(
-            'Everyone sees it. You pay the driver, and the others pay you '
-            'back.',
+            'You pay the driver. The others pay you back.',
           ),
         ],
       ),

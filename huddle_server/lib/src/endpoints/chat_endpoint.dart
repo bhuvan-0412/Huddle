@@ -76,7 +76,10 @@ class ChatEndpoint extends Endpoint {
       for (final m in everyone)
         if (hidden.contains(m.profileId)) m.id,
     };
-    final names = {for (final m in everyone) m.id!: m.profile!.shownName};
+    final names = {
+      for (final m in everyone)
+        m.id!: [m.profile!.shownName, ?m.riderName].join(', for '),
+    };
 
     ChatLine lineFor(ChatMessage m) {
       final isMine = m.memberId == mine.id;

@@ -16,6 +16,7 @@ enum ReportReason implements _is.SerializableModel {
   feltUnsafe,
   harassment,
   fakeProfile,
+  notAWoman,
   other;
 
   static ReportReason fromJson(String name) {
@@ -26,6 +27,8 @@ enum ReportReason implements _is.SerializableModel {
         return ReportReason.harassment;
       case 'fakeProfile':
         return ReportReason.fakeProfile;
+      case 'notAWoman':
+        return ReportReason.notAWoman;
       case 'other':
         return ReportReason.other;
       default:

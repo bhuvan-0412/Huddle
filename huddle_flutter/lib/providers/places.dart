@@ -4,9 +4,6 @@ import 'package:huddle_client/huddle_client.dart';
 
 import '../client.dart';
 
-final placesProvider = FutureProvider<List<Place>>(
-  (ref) => client.party.places(),
-);
 final areasProvider = FutureProvider<List<Area>>((ref) => client.party.areas());
 
 /// How far from the drop Huddle suggests travelling right now. Shorter at night.
@@ -15,7 +12,7 @@ final suggestedRadiusProvider = FutureProvider.autoDispose<int>(
 );
 
 /// The pickup point this phone is looking at: from a scanned code (`?at=1`),
-/// this person's location or pin, or the first in the list.
+/// or this person's location or pin. Null until one of those.
 final pickupIdProvider = NotifierProvider<PickupId, int?>(PickupId.new);
 
 class PickupId extends Notifier<int?> {
@@ -24,19 +21,17 @@ class PickupId extends Notifier<int?> {
 
   void choose(int id) => state = id;
 
+  /// Back to no pickup, such as when leaving a group.
+  void reset() => state = null;
+
   /// Leaves from any point on the map.
   Future<void> at(double lat, double lng) async =>
       state = (await client.party.pickupAt(lat, lng)).id;
 }
 
-final pickupProvider = FutureProvider<Place>((ref) async {
+final pickupProvider = FutureProvider<Place?>((ref) async {
   final id = ref.watch(pickupIdProvider);
-  final all = await ref.watch(placesProvider.future);
-  if (id == null) return all.first;
-  for (final p in all) {
-    if (p.id == id) return p;
-  }
-  return client.party.place(id);
+  return id == null ? null : client.party.place(id);
 });
 
 /// Where this person is going. Kept on the phone until they search or join.
@@ -49,6 +44,8 @@ class Destination extends Notifier<Spot?> {
   Spot? build() => null;
 
   void go(Spot to) => state = to;
+
+  void clear() => state = null;
 }
 
 /// Why the phone's location isn't available, in words for the person.
@@ -76,7 +73,7 @@ class MyLocation extends Notifier<Point?> {
       if (allowed == LocationPermission.denied ||
           allowed == LocationPermission.deniedForever) {
         throw const NoLocation(
-          'Location is off for Huddle. Choose your pickup on the map instead.',
+          'Location is off. Choose your pickup on the map.',
         );
       }
       final here = await Geolocator.getCurrentPosition(
@@ -89,7 +86,7 @@ class MyLocation extends Notifier<Point?> {
       rethrow;
     } catch (_) {
       throw const NoLocation(
-        "Couldn't find your location. Choose your pickup on the map instead.",
+        "Couldn't find you. Choose your pickup on the map.",
       );
     }
   }
@@ -126,5 +123,16 @@ final joinLinkProvider = FutureProvider.family<String, int>((
   return '$app/?at=$placeId';
 });
 
-/// A point someone picked: a landmark, a searched place, or a pin.
-typedef Spot = ({Area? landmark, double lat, double lng, String? name});
+/// A named place a pin was moved from.
+typedef Origin = ({String name, double lat, double lng, Area? landmark});
+
+/// A point someone picked: a landmark, a searched place, or a pin. [origin] is
+/// the place it was measured from, so a moved pin can be moved again without
+/// its "Near" name being taken for a place.
+typedef Spot = ({
+  Area? landmark,
+  double lat,
+  double lng,
+  String? name,
+  Origin? origin,
+});

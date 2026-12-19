@@ -159,6 +159,79 @@ void main() {
       expect(results.first.lng, closeTo(78.4747, 0.0001));
     });
 
+    // Copied from real replies for these searches.
+    Map<String, Object> place(
+      String name,
+      String key,
+      String district,
+      double lng,
+      double lat,
+    ) => {
+      'geometry': {
+        'coordinates': [lng, lat],
+      },
+      'properties': {
+        'name': name,
+        'osm_key': key,
+        if (district.isNotEmpty) 'district': district,
+        if (key == 'railway') 'city': 'Hyderabad',
+        'state': 'Telangana',
+      },
+    };
+
+    test('keeps courts and junctions, drops administrative areas', () {
+      final results = PlaceSearch.parsePhoton({
+        'features': [
+          place(
+            'District Court Buildings Complex',
+            'amenity',
+            'Ward 20 RK Puram',
+            78.547541,
+            17.35368,
+          ),
+          place(
+            'Charminar Circle',
+            'highway',
+            'Ward 49 Ghansi Bazar',
+            78.4743529,
+            17.3616161,
+          ),
+          place('Charminar mandal', 'boundary', '', 78.4872143, 17.3621963),
+          place('Old City South', 'boundary', '', 78.4872143, 17.3621963),
+          place('Ward 12', 'place', '', 78.4872143, 17.3621963),
+        ],
+      }, areas);
+      expect(
+        [for (final r in results) r.name],
+        ['District Court Buildings Complex', 'Charminar Circle'],
+      );
+      expect(results.first.area, 'RK Puram');
+    });
+
+    test('shows one of two rows that would read the same', () {
+      const here = 'Ward 122 Vivekananda Nagar Colony';
+      final results = PlaceSearch.parsePhoton({
+        'features': [
+          place('Kukatpally', 'place', here, 78.4054408, 17.4930841),
+          place('Kukatpally', 'railway', here, 78.411638, 17.4850883),
+          place(
+            'Kukatpally',
+            'railway',
+            'Ward 121 Kukatpally Housing',
+            78.411303,
+            17.485523,
+          ),
+        ],
+      }, const []);
+      expect(
+        [for (final r in results) r.area],
+        [
+          'Vivekananda Nagar Colony',
+          'Kukatpally Housing, Hyderabad',
+        ],
+      );
+    });
+
     test('returns empty for queries shorter than 3 chars', () async {
       var calls = 0;
       final client = MockClient((_) async {

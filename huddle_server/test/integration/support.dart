@@ -51,8 +51,17 @@ Future<({int placeId, Area kothaguda, Area garden, Area begumpet})> seeded(
     session,
     where: (t) => t.name.equals(name),
   ))!;
+  final made = await Place.db.insert(session, [
+    Place(name: 'Test pickup', lat: 17.4357, lng: 78.4446),
+  ], ignoreConflicts: true);
+  final place =
+      made.firstOrNull ??
+      await Place.db.findFirstRow(
+        session,
+        where: (t) => t.name.equals('Test pickup'),
+      );
   return (
-    placeId: (await Place.db.findFirstRow(session, orderBy: (t) => t.id))!.id!,
+    placeId: place!.id!,
     kothaguda: await area('Kothaguda Junction'),
     garden: await area('Botanical Garden'),
     begumpet: await area('Begumpet'),

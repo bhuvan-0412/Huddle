@@ -27,6 +27,7 @@ abstract class MyProfile
     required this.emergencyContact,
     this.verifiedEmail,
     this.emailVerifiedAt,
+    required this.womenOnlyPaused,
     required this.complete,
   });
 
@@ -40,6 +41,7 @@ abstract class MyProfile
     required String emergencyContact,
     String? verifiedEmail,
     DateTime? emailVerifiedAt,
+    required bool womenOnlyPaused,
     required bool complete,
   }) = _MyProfileImpl;
 
@@ -66,6 +68,9 @@ abstract class MyProfile
           : _is.DateTimeJsonExtension.fromJson(
               jsonSerialization['emailVerifiedAt'],
             ),
+      womenOnlyPaused: _is.BoolJsonExtension.fromJson(
+        jsonSerialization['womenOnlyPaused'],
+      ),
       complete: _is.BoolJsonExtension.fromJson(jsonSerialization['complete']),
     );
   }
@@ -88,6 +93,8 @@ abstract class MyProfile
 
   DateTime? emailVerifiedAt;
 
+  bool womenOnlyPaused;
+
   bool complete;
 
   /// Returns a shallow copy of this [MyProfile]
@@ -103,6 +110,7 @@ abstract class MyProfile
     String? emergencyContact,
     String? verifiedEmail,
     DateTime? emailVerifiedAt = const _is.$UndefinedDateTime(),
+    bool? womenOnlyPaused,
     bool? complete,
   });
   @override
@@ -118,6 +126,7 @@ abstract class MyProfile
       'emergencyContact': emergencyContact,
       if (verifiedEmail != null) 'verifiedEmail': verifiedEmail,
       if (emailVerifiedAt != null) 'emailVerifiedAt': emailVerifiedAt?.toJson(),
+      'womenOnlyPaused': womenOnlyPaused,
       'complete': complete,
     };
   }
@@ -135,6 +144,7 @@ abstract class MyProfile
       'emergencyContact': emergencyContact,
       if (verifiedEmail != null) 'verifiedEmail': verifiedEmail,
       if (emailVerifiedAt != null) 'emailVerifiedAt': emailVerifiedAt?.toJson(),
+      'womenOnlyPaused': womenOnlyPaused,
       'complete': complete,
     };
   }
@@ -158,6 +168,7 @@ class _MyProfileImpl extends MyProfile {
     required String emergencyContact,
     String? verifiedEmail,
     DateTime? emailVerifiedAt,
+    required bool womenOnlyPaused,
     required bool complete,
   }) : super._(
          phone: phone,
@@ -169,6 +180,7 @@ class _MyProfileImpl extends MyProfile {
          emergencyContact: emergencyContact,
          verifiedEmail: verifiedEmail,
          emailVerifiedAt: emailVerifiedAt,
+         womenOnlyPaused: womenOnlyPaused,
          complete: complete,
        );
 
@@ -186,6 +198,7 @@ class _MyProfileImpl extends MyProfile {
     String? emergencyContact,
     Object? verifiedEmail = _Undefined,
     DateTime? emailVerifiedAt = const _is.$UndefinedDateTime(),
+    bool? womenOnlyPaused,
     bool? complete,
   }) {
     return MyProfile(
@@ -202,6 +215,7 @@ class _MyProfileImpl extends MyProfile {
       emailVerifiedAt: emailVerifiedAt is _is.UndefinedSentinel
           ? this.emailVerifiedAt
           : emailVerifiedAt,
+      womenOnlyPaused: womenOnlyPaused ?? this.womenOnlyPaused,
       complete: complete ?? this.complete,
     );
   }

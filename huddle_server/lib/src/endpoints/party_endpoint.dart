@@ -12,6 +12,7 @@ import '../business/matching.dart';
 import '../business/party_rules.dart';
 import '../business/phrasebook.dart';
 import '../business/practice.dart';
+import '../business/seed.dart';
 import '../business/views.dart';
 import '../generated/protocol.dart';
 
@@ -34,14 +35,16 @@ class PartyEndpoint extends Endpoint {
     }
   }
 
-  String _tripToken() => const Uuid().v4();
+  Rider? _cleanRider(Rider? rider) {
+    if (rider == null) return null;
+    final name = rider.name.trim();
+    if (name.isEmpty || name.length > 30) {
+      fail("Enter the rider's name, up to 30 letters.");
+    }
+    return rider.copyWith(name: name);
+  }
 
-  /// The pickup points Huddle starts with.
-  Future<List<Place>> places(Session session) => Place.db.find(
-    session,
-    where: (t) => t.custom.equals(false),
-    orderBy: (t) => t.id,
-  );
+  String _tripToken() => const Uuid().v4();
 
   /// One pickup point, such as a group someone scanned the code of.
   Future<Place> place(Session session, int placeId) async =>
@@ -80,7 +83,7 @@ class PartyEndpoint extends Endpoint {
     var away = pickupWalkM;
     for (final p in await Place.db.find(
       session,
-      where: (t) => t.demo.equals(false) & t.group.equals(false),
+      where: (t) => t.group.equals(false) & t.name.notLike('%$retiredMark%'),
     )) {
       final distance = haversineM(lat, lng, p.lat, p.lng);
       if (distance <= away) {
@@ -98,12 +101,11 @@ class PartyEndpoint extends Endpoint {
           name: 'Near ${area.name}${n == 1 ? '' : ' ($n)'}',
           lat: snap(lat),
           lng: snap(lng),
-          custom: true,
         ),
       ], ignoreConflicts: true);
       if (made.isNotEmpty) return made.first;
     }
-    fail('Pick a pickup point from the list.');
+    fail('Choose another pickup point.');
   }
 
   /// Opens a board for many people leaving together, such as a class of 50.
@@ -121,7 +123,7 @@ class PartyEndpoint extends Endpoint {
     }
     await _nearestArea(session, lat, lng);
     final made = await Place.db.insert(session, [
-      Place(name: title, lat: lat, lng: lng, custom: true, group: true),
+      Place(name: title, lat: lat, lng: lng, group: true),
     ], ignoreConflicts: true);
     if (made.isEmpty) fail('That name is taken. Try adding the room or time.');
     return made.first;
@@ -131,11 +133,17 @@ class PartyEndpoint extends Endpoint {
       Area.db.find(session, orderBy: (t) => t.id);
 
   /// Every party forming at a pickup point.
-  Future<List<PartyView>> board(Session session, int placeId) async => [
+  /// [riding] is the gender of the person the caller is booking for, if any.
+  Future<List<PartyView>> board(
+    Session session,
+    int placeId, {
+    Gender? riding,
+  }) async => [
     for (final p in await visibleParties(
       session,
       placeId,
       await requireProfile(session),
+      riding: riding,
     ))
       p.view,
   ];
@@ -167,8 +175,12 @@ class PartyEndpoint extends Endpoint {
     required int leavesInMinutes,
     required int etaMinutes,
     required int quotedFare,
+    Rider? rider,
+    bool? practice,
   }) async {
     final me = await requireProfile(session);
+    final seat = _cleanRider(rider);
+    final pretend = practice ?? false;
     _checkEta(etaMinutes);
     _checkFare(quotedFare);
     if (leavesInMinutes < 1 || leavesInMinutes > 120) {
@@ -177,11 +189,17 @@ class PartyEndpoint extends Endpoint {
     if (etaMinutes > leavesInMinutes) {
       fail('You arrive after the party leaves. Pick a later leaving time.');
     }
-    if (!isOpenTo(womenOnly: womenOnly, gender: me.gender)) {
-      fail('Only women can start a women-only party.');
+    if (womenOnly) {
+      if (me.womenOnlyPausedAt != null) {
+        fail('Women-only is paused for you while we check a report.');
+      }
+      if (!mayUseWomenOnly(me, riding: seat?.gender)) {
+        fail('Women-only parties are for women riders.');
+      }
+      if (pretend) fail("Practice rides can't be women only.");
     }
     if (await Place.db.findById(session, placeId) == null) {
-      fail('Pick a pickup point from the list.');
+      fail('Choose another pickup point.');
     }
     final area = await _nearestArea(session, dropLat, dropLng);
     final party = await session.db.transaction((tx) async {
@@ -202,6 +220,7 @@ class PartyEndpoint extends Endpoint {
           leavesAt: _inMinutes(leavesInMinutes),
           status: PartyStatus.open,
           quotedFare: quotedFare,
+          practice: pretend,
         ),
         transaction: tx,
       );
@@ -210,6 +229,8 @@ class PartyEndpoint extends Endpoint {
         PartyMember(
           partyId: party.id!,
           profileId: me.id!,
+          riderName: seat?.name,
+          riderGender: seat?.gender,
           status: MemberStatus.joined,
           etaAt: _inMinutes(etaMinutes),
           tripToken: _tripToken(),
@@ -218,7 +239,9 @@ class PartyEndpoint extends Endpoint {
       );
       return party;
     });
-    await broadcast(session, party, PartyEventType.created, board: true);
+    // A practice ride never shows on anyone's board.
+    await broadcast(session, party, PartyEventType.created, board: !pretend);
+    if (pretend) await schedulePracticeJoin(session, party.id!);
     return partyDetail(session, party.id!, me);
   }
 
@@ -230,12 +253,14 @@ class PartyEndpoint extends Endpoint {
     required double destLng,
     required int radiusM,
     required int etaMinutes,
+    Gender? riding,
   }) async {
     final me = await requireProfile(session);
     final eta = _inMinutes(etaMinutes);
     final matches = <PartyView>[];
     final distances = <int, double>{};
-    for (final (:party, :view) in await visibleParties(session, placeId, me)) {
+    final visible = await visibleParties(session, placeId, me, riding: riding);
+    for (final (:party, :view) in visible) {
       final distance = publicDistanceM(party, destLat, destLng);
       if (isJoinable(party) &&
           view.seatsTaken < party.seats &&
@@ -255,6 +280,7 @@ class PartyEndpoint extends Endpoint {
 
   /// Joins at once, or asks the leader, depending on the party. The drop must
   /// be within [radiusM] of the caller's own destination, which is not stored.
+  /// A seat booked for someone else in a women-only party always asks first.
   Future<PartyDetail> join(
     Session session,
     int partyId, {
@@ -262,8 +288,10 @@ class PartyEndpoint extends Endpoint {
     required double destLat,
     required double destLng,
     required int radiusM,
+    Rider? rider,
   }) async {
     final me = await requireProfile(session);
+    final seat = _cleanRider(rider);
     _checkEta(etaMinutes);
     final (party, member) = await session.db.transaction((tx) async {
       await requireFree(session, me, tx);
@@ -272,7 +300,7 @@ class PartyEndpoint extends Endpoint {
       // The same answer whether hidden or gone, so women-only and practice
       // parties stay unknown to everyone else.
       if (party.practice ||
-          !isOpenTo(womenOnly: party.womenOnly, gender: me.gender)) {
+          party.womenOnly && !mayUseWomenOnly(me, riding: seat?.gender)) {
         fail('This party is no longer available.');
       }
       if (party.status == PartyStatus.full) fail('This party just filled up.');
@@ -289,7 +317,9 @@ class PartyEndpoint extends Endpoint {
       }
       if (taken.length >= party.seats) fail('This party just filled up.');
 
-      final instant = party.joinMode == JoinMode.instant;
+      final instant =
+          party.joinMode == JoinMode.instant &&
+          !(party.womenOnly && seat != null);
       if (publicDistanceM(party, destLat, destLng) > min(radiusM, maxRadiusM)) {
         fail('The drop is further from your destination than you chose.');
       }
@@ -308,6 +338,8 @@ class PartyEndpoint extends Endpoint {
         id: previous?.id,
         partyId: partyId,
         profileId: me.id!,
+        riderName: seat?.name,
+        riderGender: seat?.gender,
         status: instant ? MemberStatus.joined : MemberStatus.requested,
         etaAt: eta,
         tripToken: previous?.tripToken ?? _tripToken(),
@@ -360,10 +392,10 @@ class PartyEndpoint extends Endpoint {
       party,
       PartyEventType.joined,
       memberId: member.id,
-      message: profile.shownName,
+      message: member.seatName(profile),
       board: true,
     );
-    await postNotice(session, party, joinedNotice(profile.shownName));
+    await postNotice(session, party, joinedNotice(member.seatName(profile)));
   }
 
   Future<PartyDetail> approve(Session session, int memberId) =>
@@ -502,13 +534,13 @@ class PartyEndpoint extends Endpoint {
       party,
       cancelled ? PartyEventType.cancelled : PartyEventType.left,
       memberId: member.id,
-      message: wasRequest ? null : me.shownName,
+      message: wasRequest ? null : member.seatName(me),
       board: !wasRequest,
     );
     if (wasRequest || cancelled) return;
-    await postNotice(session, party, leftNotice(me.shownName));
+    await postNotice(session, party, leftNotice(member.seatName(me)));
     if (newLeader != null) {
-      final name = newLeader.profile!.shownName;
+      final name = newLeader.seatName(newLeader.profile!);
       await broadcast(
         session,
         party,
@@ -626,56 +658,6 @@ class PartyEndpoint extends Endpoint {
     if (party.practice && party.status == PartyStatus.going) {
       await schedulePracticeHere(session, partyId);
     }
-  }
-
-  /// Starts a Demo mode practice ride with Practice Asha and Practice Ravi.
-  Future<PartyDetail> practice(Session session, int partyId) async {
-    final me = await requireProfile(session);
-    final (party, declinedIds) = await session.db.transaction((tx) async {
-      final party = await lockParty(session, partyId, tx);
-      requireLeader(party, me);
-      if (!formingParty.contains(party.status)) {
-        fail('You can only add practice riders while gathering.');
-      }
-      final place = await Place.db.findById(
-        session,
-        party.placeId,
-        transaction: tx,
-      );
-      if (place == null || !place.demo) {
-        fail('Practice rides are only available in Demo mode.');
-      }
-      final members = await membersOf(session, partyId, transaction: tx);
-      if (members.length > 1) {
-        fail('Someone else is already in this party.');
-      }
-      final pending = await PartyMember.db.find(
-        session,
-        where: (t) =>
-            t.partyId.equals(partyId) & t.status.equals(MemberStatus.requested),
-        transaction: tx,
-      );
-      await _declineRequests(session, partyId, tx);
-      final updated = await Party.db.updateRow(
-        session,
-        party.copyWith(practice: true),
-        transaction: tx,
-      );
-      return (updated, [for (final m in pending) m.id!]);
-    });
-    // Refresh the leader's screen without closing it; drop from other boards.
-    await broadcast(session, party, PartyEventType.profileUpdated);
-    await broadcastBoard(session, party, PartyEventType.cancelled);
-    for (final memberId in declinedIds) {
-      await broadcast(
-        session,
-        party,
-        PartyEventType.declined,
-        memberId: memberId,
-      );
-    }
-    await schedulePracticeJoin(session, partyId);
-    return partyDetail(session, partyId, me);
   }
 
   /// Moves the party to Meet. When alone, the party stays open on the board
@@ -830,7 +812,7 @@ class PartyEndpoint extends Endpoint {
           transaction: tx,
         );
       }
-      return (party, member.profile!.shownName);
+      return (party, member.seatName(member.profile!));
     });
     await broadcast(
       session,
@@ -887,7 +869,7 @@ class PartyEndpoint extends Endpoint {
       for (final m in members) {
         if (m.profileId != me.id && m.status != MemberStatus.here) {
           fail(
-            "${m.profile!.shownName} hasn't checked in yet. "
+            "${m.seatName(m.profile!)} hasn't checked in yet. "
             'Wait, or go without them.',
           );
         }
@@ -987,7 +969,7 @@ class PartyEndpoint extends Endpoint {
       party,
       PartyEventType.reached,
       memberId: member.id,
-      message: me.shownName,
+      message: member.seatName(me),
     );
     if (isLast) await broadcast(session, party, PartyEventType.done);
   }

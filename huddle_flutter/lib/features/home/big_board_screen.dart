@@ -9,6 +9,7 @@ import '../../providers/board.dart';
 import '../../providers/places.dart';
 import '../../widgets/board_row.dart';
 import '../../widgets/common.dart';
+import '../../widgets/pickup_sheet.dart';
 
 /// The pickup board for a projector or a screen at the stop. Everyone in the
 /// room joins the same board by scanning the code. Also opens with `?board`.
@@ -28,9 +29,16 @@ class BigBoardScreen extends ConsumerWidget {
         body: pickup.hasError
             ? StateMessage.error(
                 pickup.error!,
-                () => ref.invalidate(placesProvider),
+                () => ref.invalidate(pickupProvider),
               )
-            : const LoadingRows(),
+            : pickup.isLoading
+            ? const LoadingRows()
+            : Center(
+                child: FilledButton(
+                  onPressed: () => showPickupSheet(context, ref),
+                  child: const Text('Choose a pickup'),
+                ),
+              ),
       );
     }
     final board = ref.watch(boardProvider(place.id!));
@@ -51,7 +59,7 @@ class BigBoardScreen extends ConsumerWidget {
       );
     } else if (parties.isEmpty) {
       rows = _BoardNote(
-        'No parties leaving yet. Scan the code and start the first one.',
+        'No parties yet. Scan to start one.',
         dark.headlineMedium!,
       );
     } else {
@@ -79,9 +87,25 @@ class BigBoardScreen extends ConsumerWidget {
                 children: [
                   Padding(
                     padding: const EdgeInsets.fromLTRB(32, 28, 32, 16),
-                    child: Text(
-                      place.name,
-                      style: dark.displaySmall!.copyWith(fontSize: 52),
+                    child: Row(
+                      children: [
+                        if (Navigator.of(context).canPop()) ...[
+                          IconButton(
+                            tooltip: 'Back',
+                            color: Colors.white,
+                            iconSize: 32,
+                            icon: const Icon(Icons.arrow_back),
+                            onPressed: () => Navigator.of(context).pop(),
+                          ),
+                          const SizedBox(width: 12),
+                        ],
+                        Expanded(
+                          child: Text(
+                            place.name,
+                            style: dark.displaySmall!.copyWith(fontSize: 52),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                   Expanded(child: rows),

@@ -12,7 +12,7 @@
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 import 'package:serverpod_client/serverpod_client.dart' as _isc;
 
-/// A pickup point, e.g. Ameerpet Metro Exit A.
+/// A pickup point. Made the first time someone leaves from there.
 abstract class Place
     implements _isc.SerializableModel, _isc.ProtocolSerialization {
   Place._({
@@ -20,20 +20,14 @@ abstract class Place
     required this.name,
     required this.lat,
     required this.lng,
-    bool? demo,
-    bool? custom,
     bool? group,
-  }) : demo = demo ?? false,
-       custom = custom ?? false,
-       group = group ?? false;
+  }) : group = group ?? false;
 
   factory Place({
     int? id,
     required String name,
     required double lat,
     required double lng,
-    bool? demo,
-    bool? custom,
     bool? group,
   }) = _PlaceImpl;
 
@@ -43,12 +37,6 @@ abstract class Place
       name: jsonSerialization['name'] as String,
       lat: (jsonSerialization['lat'] as num).toDouble(),
       lng: (jsonSerialization['lng'] as num).toDouble(),
-      demo: jsonSerialization['demo'] == null
-          ? null
-          : _isc.BoolJsonExtension.fromJson(jsonSerialization['demo']),
-      custom: jsonSerialization['custom'] == null
-          ? null
-          : _isc.BoolJsonExtension.fromJson(jsonSerialization['custom']),
       group: jsonSerialization['group'] == null
           ? null
           : _isc.BoolJsonExtension.fromJson(jsonSerialization['group']),
@@ -66,12 +54,6 @@ abstract class Place
 
   double lng;
 
-  /// The stand-in pickup point that demo mode uses.
-  bool demo;
-
-  /// Made by a rider, so it is left out of the list everyone sees.
-  bool custom;
-
   /// Many people leaving one spot, such as a classroom. Opened with its code.
   bool group;
 
@@ -83,8 +65,6 @@ abstract class Place
     String? name,
     double? lat,
     double? lng,
-    bool? demo,
-    bool? custom,
     bool? group,
   });
   @override
@@ -95,8 +75,6 @@ abstract class Place
       'name': name,
       'lat': lat,
       'lng': lng,
-      'demo': demo,
-      'custom': custom,
       'group': group,
     };
   }
@@ -109,8 +87,6 @@ abstract class Place
       'name': name,
       'lat': lat,
       'lng': lng,
-      'demo': demo,
-      'custom': custom,
       'group': group,
     };
   }
@@ -129,16 +105,12 @@ class _PlaceImpl extends Place {
     required String name,
     required double lat,
     required double lng,
-    bool? demo,
-    bool? custom,
     bool? group,
   }) : super._(
          id: id,
          name: name,
          lat: lat,
          lng: lng,
-         demo: demo,
-         custom: custom,
          group: group,
        );
 
@@ -151,8 +123,6 @@ class _PlaceImpl extends Place {
     String? name,
     double? lat,
     double? lng,
-    bool? demo,
-    bool? custom,
     bool? group,
   }) {
     return Place(
@@ -160,8 +130,6 @@ class _PlaceImpl extends Place {
       name: name ?? this.name,
       lat: lat ?? this.lat,
       lng: lng ?? this.lng,
-      demo: demo ?? this.demo,
-      custom: custom ?? this.custom,
       group: group ?? this.group,
     );
   }

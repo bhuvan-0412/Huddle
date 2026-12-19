@@ -10,6 +10,7 @@ import '../../providers/board.dart';
 import '../../providers/places.dart';
 import '../../widgets/board_row.dart';
 import '../../widgets/common.dart';
+import '../../widgets/pickup_sheet.dart';
 
 /// Opens a code for many people leaving one spot, such as a classroom.
 class NewGroupScreen extends ConsumerStatefulWidget {
@@ -30,7 +31,12 @@ class _NewGroupScreenState extends ConsumerState<NewGroupScreen> {
 
   Future<void> _create() async {
     final navigator = Navigator.of(context);
-    final from = await ref.read(pickupProvider.future);
+    var from = await ref.read(pickupProvider.future);
+    if (from == null && mounted) {
+      await showPickupSheet(context, ref);
+      from = await ref.read(pickupProvider.future);
+    }
+    if (from == null) return;
     final group = await client.party.createGroup(
       name: _name.text,
       lat: from.lat,
@@ -44,19 +50,18 @@ class _NewGroupScreenState extends ConsumerState<NewGroupScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final place = ref.watch(pickupProvider).value;
     final text = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('Group huddle')),
+      appBar: PhoneBar(title: const Text('Group huddle')),
       body: PhoneWidth(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
           children: [
-            Text('Many people leaving together?', style: text.headlineMedium),
+            Text('Leaving together?', style: text.headlineMedium),
             const SizedBox(height: 8),
             Text(
-              'Show one code to the whole class, office or event. Everyone '
-              'scans it and says where they are going. Huddle shows each '
-              'person the parties that fit, or lets them create one.',
+              'One code for a class, office or event.',
               style: text.bodyLarge,
             ),
             const SizedBox(height: 24),
@@ -68,10 +73,18 @@ class _NewGroupScreenState extends ConsumerState<NewGroupScreen> {
                 hintText: 'Classroom 204, 5 pm',
               ),
             ),
-            const SizedBox(height: 4),
-            Text(
-              'Leaving from ${ref.watch(pickupProvider).value?.name ?? ''}',
-              style: text.bodyMedium,
+            const SizedBox(height: 8),
+            Section(
+              title: 'Pickup',
+              children: [
+                TripRow(
+                  icon: Icons.trip_origin,
+                  label: 'From',
+                  value: place?.name ?? 'Choose a pickup',
+                  empty: place == null,
+                  onTap: () => showPickupSheet(context, ref),
+                ),
+              ],
             ),
             const SizedBox(height: 20),
             ActionButton(
@@ -101,7 +114,7 @@ class GroupScreen extends ConsumerWidget {
     final watching = board?.watching;
     final link = ref.watch(joinLinkProvider(group.id!)).value;
     return Scaffold(
-      appBar: AppBar(title: Text(group.name)),
+      appBar: PhoneBar(title: Text(group.name)),
       body: PhoneWidth(
         child: ListView(
           padding: const EdgeInsets.only(top: 8, bottom: 24),

@@ -7,6 +7,7 @@ import 'package:huddle_client/huddle_client.dart';
 import '../../core/material.dart';
 import '../../core/theme.dart';
 import '../../providers/party.dart';
+import '../../widgets/common.dart';
 import 'forming_view.dart';
 import 'go_view.dart';
 import 'ride_view.dart';
@@ -19,14 +20,35 @@ class PartyScreen extends ConsumerWidget {
   final PartyDetail detail;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) =>
-      switch (detail.party.status) {
-        PartyStatus.going => GoView(detail: detail),
-        PartyStatus.riding => RideView(detail: detail),
-        PartyStatus.done => SummaryView(detail: detail),
-        _ => FormingView(detail: detail),
-      };
+  Widget build(BuildContext context, WidgetRef ref) => PopScope(
+    // Going back shows the home screen. It never leaves the party.
+    canPop: false,
+    onPopInvokedWithResult: (didPop, _) {
+      if (!didPop) ref.read(awayProvider.notifier).go(true);
+    },
+    child: switch (detail.party.status) {
+      PartyStatus.going => GoView(detail: detail),
+      PartyStatus.riding => RideView(detail: detail),
+      PartyStatus.done => SummaryView(detail: detail),
+      _ => FormingView(detail: detail),
+    },
+  );
 }
+
+/// The bar on every stage, with a way home that keeps the party going.
+PhoneBar partyBar(
+  WidgetRef ref,
+  PartyDetail detail, {
+  List<Widget>? actions,
+}) => PhoneBar(
+  leading: IconButton(
+    tooltip: 'Home. Your party stays open.',
+    icon: const Icon(Icons.arrow_back),
+    onPressed: () => ref.read(awayProvider.notifier).go(true),
+  ),
+  title: Text(detail.party.dropLabel),
+  actions: actions,
+);
 
 /// Flashes and buzzes so a co-rider can spot this phone. It changes twice a
 /// second, below the rate that can trigger seizures, and holds still when the

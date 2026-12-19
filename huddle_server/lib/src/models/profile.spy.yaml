@@ -17,5 +17,8 @@ fields:
   ### Verified college or work email. Never leaves the server except to its owner.
   verifiedEmail: String?, unique
   emailVerifiedAt: DateTime?
+  ### Set when two riders say this person isn't a woman. Keeps them out of
+  ### women-only parties until the Huddle team clears it.
+  womenOnlyPausedAt: DateTime?
   ### Set once sign-up is finished.
   completedAt: DateTime?

@@ -221,7 +221,7 @@ class Field extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 24),
+      padding: const EdgeInsets.only(bottom: 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -229,6 +229,188 @@ class Field extends StatelessWidget {
           if (hint != null) Text(hint!, style: text.bodySmall),
           const SizedBox(height: 8),
           SizedBox(width: double.infinity, child: child),
+        ],
+      ),
+    );
+  }
+}
+
+/// A titled white box holding the fields that belong together.
+class Section extends StatelessWidget {
+  const Section({super.key, required this.title, required this.children});
+
+  final String title;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 20),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+          child: Text(title, style: Theme.of(context).textTheme.titleLarge),
+        ),
+        Material(
+          color: Colors.white,
+          shape: const RoundedRectangleBorder(
+            borderRadius: BorderRadius.all(Radius.circular(24)),
+            side: BorderSide(color: HuddleColors.line),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: children,
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// One line of a trip, such as From or To. Tap it to change it.
+class TripRow extends StatelessWidget {
+  const TripRow({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.onTap,
+    this.empty = false,
+    this.trailing,
+    this.error,
+  });
+
+  final IconData icon;
+  final String label;
+  final String value;
+  final VoidCallback onTap;
+
+  /// Whether [value] is a prompt rather than an answer.
+  final bool empty;
+
+  /// Replaces the arrow.
+  final Widget? trailing;
+  final String? error;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return InkWell(
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 64),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+          child: Row(
+            children: [
+              Icon(icon),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(label, style: text.bodySmall),
+                    Text(
+                      value,
+                      style: text.titleMedium!.copyWith(
+                        color: empty ? HuddleColors.muted : null,
+                      ),
+                    ),
+                    if (error != null)
+                      Text(
+                        error!,
+                        style: text.bodySmall!.copyWith(
+                          color: Theme.of(context).colorScheme.error,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              trailing ??
+                  const Padding(
+                    padding: EdgeInsets.all(8),
+                    child: Icon(Icons.chevron_right, color: HuddleColors.muted),
+                  ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// One way to appear to other riders, picked like a radio button.
+class NameChoice extends StatelessWidget {
+  const NameChoice({
+    super.key,
+    required this.title,
+    this.subtitle,
+    required this.selected,
+    required this.onTap,
+    this.child,
+  });
+
+  final String title;
+  final String? subtitle;
+  final bool selected;
+  final VoidCallback onTap;
+
+  /// Shown under the text, such as the box for the name.
+  final Widget? child;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Material(
+      color: selected ? HuddleColors.panel : Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: const BorderRadius.all(Radius.circular(20)),
+        side: BorderSide(
+          color: selected ? HuddleColors.ink : HuddleColors.edge,
+          width: selected ? 2 : 1,
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Semantics(
+            inMutuallyExclusiveGroup: true,
+            checked: selected,
+            child: InkWell(
+              onTap: onTap,
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Row(
+                  children: [
+                    Icon(
+                      selected
+                          ? Icons.radio_button_checked
+                          : Icons.radio_button_unchecked,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(title, style: text.titleMedium),
+                          if (subtitle != null)
+                            Text(subtitle!, style: text.bodySmall),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          if (child != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              child: child,
+            ),
         ],
       ),
     );
@@ -249,6 +431,36 @@ class PhoneWidth extends StatelessWidget {
       child: SizedBox(width: double.infinity, child: child),
     ),
   );
+}
+
+/// The bar at the top of a screen, lined up with the content on a laptop.
+class PhoneBar extends StatelessWidget implements PreferredSizeWidget {
+  const PhoneBar({super.key, required this.title, this.leading, this.actions});
+
+  final Widget title;
+
+  /// Replaces the usual back arrow.
+  final Widget? leading;
+  final List<Widget>? actions;
+
+  @override
+  Size get preferredSize => const Size.fromHeight(kToolbarHeight);
+
+  @override
+  Widget build(BuildContext context) => PhoneWidth(
+    child: AppBar(title: title, leading: leading, actions: actions),
+  );
+}
+
+/// Gives a dialog a way to close itself once its work is done. Does nothing if
+/// the party moved on and already closed it, because popping again would remove
+/// the screen underneath.
+VoidCallback closerOf(BuildContext context) {
+  final navigator = Navigator.of(context);
+  final route = ModalRoute.of(context)!;
+  return () {
+    if (route.isCurrent) navigator.pop();
+  };
 }
 
 void push(BuildContext context, Widget screen) => Navigator.of(

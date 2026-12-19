@@ -40,7 +40,6 @@ class _SignInScreenState extends State<SignInScreen> {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     return Scaffold(
-      backgroundColor: HuddleColors.lilac,
       body: SafeArea(
         child: PhoneWidth(
           child: ListView(
@@ -59,14 +58,13 @@ class _SignInScreenState extends State<SignInScreen> {
               ),
               const SizedBox(height: 8),
               Text(
-                'Find people leaving from your metro stop, share one auto or '
-                'cab, and split the fare equally.',
+                'Find people going your way. Split the fare.',
                 style: text.bodyLarge,
               ),
               const SizedBox(height: 32),
               TextField(
                 controller: _phone,
-                enabled: !_codeSent,
+                readOnly: _codeSent,
                 keyboardType: TextInputType.phone,
                 autofillHints: const [AutofillHints.telephoneNumberNational],
                 inputFormatters: [
@@ -85,9 +83,7 @@ class _SignInScreenState extends State<SignInScreen> {
                   keyboardType: TextInputType.number,
                   decoration: const InputDecoration(
                     labelText: 'Code',
-                    helperText:
-                        'Demo code: 1234. Real SMS codes come after the '
-                        'hackathon.',
+                    helperText: 'Demo code: 1234',
                     helperStyle: TextStyle(color: HuddleColors.ink),
                   ),
                 ),
@@ -99,12 +95,15 @@ class _SignInScreenState extends State<SignInScreen> {
               ),
               if (_codeSent)
                 TextButton(
-                  onPressed: () => setState(() => _codeSent = false),
+                  onPressed: () => setState(() {
+                    _codeSent = false;
+                    _code.clear();
+                  }),
                   child: const Text('Change number'),
                 ),
               const SizedBox(height: 24),
               Text(
-                'Other riders see a name or nickname, never your number.',
+                'Riders never see your number.',
                 style: text.bodyMedium,
               ),
             ],

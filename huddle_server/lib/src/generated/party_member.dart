@@ -14,6 +14,7 @@
 import 'dart:async' as _ida;
 import 'package:huddle_server/src/generated/protocol.dart' as _i8h64kwd;
 import 'package:serverpod/serverpod.dart' as _is;
+import 'gender.dart' as _i7sh9gcj;
 import 'member_status.dart' as _iolegqnm;
 import 'profile.dart' as _ilz0o8l0;
 
@@ -24,6 +25,8 @@ abstract class PartyMember
     required this.partyId,
     required this.profileId,
     this.profile,
+    this.riderName,
+    this.riderGender,
     required this.status,
     required this.etaAt,
     DateTime? joinedAt,
@@ -39,6 +42,8 @@ abstract class PartyMember
     required int partyId,
     required int profileId,
     _ilz0o8l0.Profile? profile,
+    String? riderName,
+    _i7sh9gcj.Gender? riderGender,
     required _iolegqnm.MemberStatus status,
     required DateTime etaAt,
     DateTime? joinedAt,
@@ -57,6 +62,12 @@ abstract class PartyMember
           ? null
           : _i8h64kwd.Protocol().deserialize<_ilz0o8l0.Profile>(
               jsonSerialization['profile'],
+            ),
+      riderName: jsonSerialization['riderName'] as String?,
+      riderGender: jsonSerialization['riderGender'] == null
+          ? null
+          : _i7sh9gcj.Gender.fromJson(
+              (jsonSerialization['riderGender'] as String),
             ),
       status: _iolegqnm.MemberStatus.fromJson(
         (jsonSerialization['status'] as String),
@@ -93,6 +104,11 @@ abstract class PartyMember
 
   _ilz0o8l0.Profile? profile;
 
+  /// Who sits in the seat, when the member booked it for someone else.
+  String? riderName;
+
+  _i7sh9gcj.Gender? riderGender;
+
   _iolegqnm.MemberStatus status;
 
   DateTime etaAt;
@@ -121,6 +137,8 @@ abstract class PartyMember
     int? partyId,
     int? profileId,
     _ilz0o8l0.Profile? profile = const _UndefinedPartyMember$profile(),
+    String? riderName,
+    _i7sh9gcj.Gender? riderGender,
     _iolegqnm.MemberStatus? status,
     DateTime? etaAt,
     DateTime? joinedAt,
@@ -137,6 +155,8 @@ abstract class PartyMember
       'partyId': partyId,
       'profileId': profileId,
       if (profile != null) 'profile': profile?.toJson(),
+      if (riderName != null) 'riderName': riderName,
+      if (riderGender != null) 'riderGender': riderGender?.toJson(),
       'status': status.toJson(),
       'etaAt': etaAt.toJson(),
       'joinedAt': joinedAt.toJson(),
@@ -193,6 +213,8 @@ class _PartyMemberImpl extends PartyMember {
     required int partyId,
     required int profileId,
     _ilz0o8l0.Profile? profile,
+    String? riderName,
+    _i7sh9gcj.Gender? riderGender,
     required _iolegqnm.MemberStatus status,
     required DateTime etaAt,
     DateTime? joinedAt,
@@ -205,6 +227,8 @@ class _PartyMemberImpl extends PartyMember {
          partyId: partyId,
          profileId: profileId,
          profile: profile,
+         riderName: riderName,
+         riderGender: riderGender,
          status: status,
          etaAt: etaAt,
          joinedAt: joinedAt,
@@ -223,6 +247,8 @@ class _PartyMemberImpl extends PartyMember {
     int? partyId,
     int? profileId,
     _ilz0o8l0.Profile? profile = const _UndefinedPartyMember$profile(),
+    Object? riderName = _Undefined,
+    Object? riderGender = _Undefined,
     _iolegqnm.MemberStatus? status,
     DateTime? etaAt,
     DateTime? joinedAt,
@@ -238,6 +264,10 @@ class _PartyMemberImpl extends PartyMember {
       profile: profile is _is.UndefinedSentinel
           ? this.profile?.copyWith()
           : profile,
+      riderName: riderName is String? ? riderName : this.riderName,
+      riderGender: riderGender is _i7sh9gcj.Gender?
+          ? riderGender
+          : this.riderGender,
       status: status ?? this.status,
       etaAt: etaAt ?? this.etaAt,
       joinedAt: joinedAt ?? this.joinedAt,
@@ -263,6 +293,18 @@ class PartyMemberUpdateTable extends _is.UpdateTable<PartyMemberTable> {
 
   _is.ColumnValue<int, int> profileId(int value) => _is.ColumnValue(
     table.profileId,
+    value,
+  );
+
+  _is.ColumnValue<String, String> riderName(String? value) => _is.ColumnValue(
+    table.riderName,
+    value,
+  );
+
+  _is.ColumnValue<_i7sh9gcj.Gender, _i7sh9gcj.Gender> riderGender(
+    _i7sh9gcj.Gender? value,
+  ) => _is.ColumnValue(
+    table.riderGender,
     value,
   );
 
@@ -318,6 +360,15 @@ class PartyMemberTable extends _is.Table<int?> {
       'profileId',
       this,
     );
+    riderName = _is.ColumnString(
+      'riderName',
+      this,
+    );
+    riderGender = _is.ColumnEnum(
+      'riderGender',
+      this,
+      _is.EnumSerialization.byName,
+    );
     status = _is.ColumnEnum(
       'status',
       this,
@@ -359,6 +410,11 @@ class PartyMemberTable extends _is.Table<int?> {
 
   _ilz0o8l0.ProfileTable? _profile;
 
+  /// Who sits in the seat, when the member booked it for someone else.
+  late final _is.ColumnString riderName;
+
+  late final _is.ColumnEnum<_i7sh9gcj.Gender> riderGender;
+
   late final _is.ColumnEnum<_iolegqnm.MemberStatus> status;
 
   late final _is.ColumnDateTime etaAt;
@@ -394,6 +450,8 @@ class PartyMemberTable extends _is.Table<int?> {
     id,
     partyId,
     profileId,
+    riderName,
+    riderGender,
     status,
     etaAt,
     joinedAt,

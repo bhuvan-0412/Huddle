@@ -23,12 +23,14 @@ import 'package:huddle_client/src/protocol/my_profile.dart' as _ixcdjwb6;
 import 'package:huddle_client/src/protocol/party_detail.dart' as _i4gvi8zs;
 import 'package:huddle_client/src/protocol/party_event.dart' as _i4ty3s5z;
 import 'package:huddle_client/src/protocol/party_view.dart' as _i8uefuli;
+import 'package:huddle_client/src/protocol/past_ride.dart' as _i0y0tj2j;
 import 'package:huddle_client/src/protocol/phrase_key.dart' as _i2ryjmix;
 import 'package:huddle_client/src/protocol/place.dart' as _ikvkyzpi;
 import 'package:huddle_client/src/protocol/place_result.dart' as _isl51gwy;
 import 'package:huddle_client/src/protocol/public_member.dart' as _iiulam8q;
 import 'package:huddle_client/src/protocol/report_reason.dart' as _i3j6y7m0;
 import 'package:huddle_client/src/protocol/ride_summary.dart' as _ilzy7hz1;
+import 'package:huddle_client/src/protocol/rider.dart' as _ivfpezei;
 import 'package:huddle_client/src/protocol/vehicle.dart' as _ifs3wc9n;
 import 'package:huddle_client/src/protocol/voice_clip.dart' as _icabvd1m;
 import 'package:serverpod_auth_core_client/serverpod_auth_core_client.dart'
@@ -128,14 +130,21 @@ class EndpointLive extends _isc.EndpointRef {
   String get name => 'live';
 
   /// The board at a pickup point, with how many people are looking at it.
-  _ida.Stream<_i4ty3s5z.PartyEvent> place(int placeId) =>
+  /// [riding] is the gender of the person the caller is booking for, if any.
+  _ida.Stream<_i4ty3s5z.PartyEvent> place(
+    int placeId, {
+    _ieswxzpo.Gender? riding,
+  }) =>
       caller.callStreamingServerEndpoint<
         _ida.Stream<_i4ty3s5z.PartyEvent>,
         _i4ty3s5z.PartyEvent
       >(
         'live',
         'place',
-        {'placeId': placeId},
+        {
+          'placeId': placeId,
+          'riding': riding,
+        },
         {},
       );
 
@@ -161,14 +170,6 @@ class EndpointParty extends _isc.EndpointRef {
 
   @override
   String get name => 'party';
-
-  /// The pickup points Huddle starts with.
-  _ida.Future<List<_ikvkyzpi.Place>> places() =>
-      caller.callServerEndpoint<List<_ikvkyzpi.Place>>(
-        'party',
-        'places',
-        {},
-      );
 
   /// One pickup point, such as a group someone scanned the code of.
   _ida.Future<_ikvkyzpi.Place> place(int placeId) =>
@@ -225,12 +226,18 @@ class EndpointParty extends _isc.EndpointRef {
       );
 
   /// Every party forming at a pickup point.
-  _ida.Future<List<_i8uefuli.PartyView>> board(int placeId) =>
-      caller.callServerEndpoint<List<_i8uefuli.PartyView>>(
-        'party',
-        'board',
-        {'placeId': placeId},
-      );
+  /// [riding] is the gender of the person the caller is booking for, if any.
+  _ida.Future<List<_i8uefuli.PartyView>> board(
+    int placeId, {
+    _ieswxzpo.Gender? riding,
+  }) => caller.callServerEndpoint<List<_i8uefuli.PartyView>>(
+    'party',
+    'board',
+    {
+      'placeId': placeId,
+      'riding': riding,
+    },
+  );
 
   /// How far from the drop to suggest travelling right now, in metres.
   _ida.Future<int> suggestedRadius() => caller.callServerEndpoint<int>(
@@ -250,6 +257,8 @@ class EndpointParty extends _isc.EndpointRef {
     required int leavesInMinutes,
     required int etaMinutes,
     required int quotedFare,
+    _ivfpezei.Rider? rider,
+    bool? practice,
   }) => caller.callServerEndpoint<_i4gvi8zs.PartyDetail>(
     'party',
     'create',
@@ -264,6 +273,8 @@ class EndpointParty extends _isc.EndpointRef {
       'leavesInMinutes': leavesInMinutes,
       'etaMinutes': etaMinutes,
       'quotedFare': quotedFare,
+      'rider': rider,
+      'practice': practice,
     },
   );
 
@@ -274,6 +285,7 @@ class EndpointParty extends _isc.EndpointRef {
     required double destLng,
     required int radiusM,
     required int etaMinutes,
+    _ieswxzpo.Gender? riding,
   }) => caller.callServerEndpoint<List<_i8uefuli.PartyView>>(
     'party',
     'search',
@@ -283,17 +295,20 @@ class EndpointParty extends _isc.EndpointRef {
       'destLng': destLng,
       'radiusM': radiusM,
       'etaMinutes': etaMinutes,
+      'riding': riding,
     },
   );
 
   /// Joins at once, or asks the leader, depending on the party. The drop must
   /// be within [radiusM] of the caller's own destination, which is not stored.
+  /// A seat booked for someone else in a women-only party always asks first.
   _ida.Future<_i4gvi8zs.PartyDetail> join(
     int partyId, {
     required int etaMinutes,
     required double destLat,
     required double destLng,
     required int radiusM,
+    _ivfpezei.Rider? rider,
   }) => caller.callServerEndpoint<_i4gvi8zs.PartyDetail>(
     'party',
     'join',
@@ -303,6 +318,7 @@ class EndpointParty extends _isc.EndpointRef {
       'destLat': destLat,
       'destLng': destLng,
       'radiusM': radiusM,
+      'rider': rider,
     },
   );
 
@@ -367,14 +383,6 @@ class EndpointParty extends _isc.EndpointRef {
       'quotedFare': quotedFare,
     },
   );
-
-  /// Starts a Demo mode practice ride with Practice Asha and Practice Ravi.
-  _ida.Future<_i4gvi8zs.PartyDetail> practice(int partyId) =>
-      caller.callServerEndpoint<_i4gvi8zs.PartyDetail>(
-        'party',
-        'practice',
-        {'partyId': partyId},
-      );
 
   /// Moves the party to Meet. When alone, the party stays open on the board
   /// so someone nearby can still join until the ride starts.
@@ -659,6 +667,14 @@ class EndpointRide extends _isc.EndpointRef {
 
   @override
   String get name => 'ride';
+
+  /// The caller's last 30 finished rides, newest first. Practice isn't kept.
+  _ida.Future<List<_i0y0tj2j.PastRide>> past() =>
+      caller.callServerEndpoint<List<_i0y0tj2j.PastRide>>(
+        'ride',
+        'past',
+        {},
+      );
 
   _ida.Future<_ilzy7hz1.RideSummary> summary(int partyId) =>
       caller.callServerEndpoint<_ilzy7hz1.RideSummary>(

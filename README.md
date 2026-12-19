@@ -10,38 +10,54 @@ Built for the hackathon track *Here, Together*, with Flutter and Serverpod.
 
 | Find a party | Meet up | Ride | Arrive |
 | --- | --- | --- | --- |
-| <img src="docs/screenshots/1-home.jpg" width="200" alt="Home screen: pickup, destination and nearby parties drawn as discs on rings, sooner ones nearer the middle"> | <img src="docs/screenshots/2-meet.jpg" width="200" alt="Meeting screen in bright yellow: look for the cab ending 0917, with everyone shown as here"> | <img src="docs/screenshots/3-ride.jpg" width="200" alt="Ride screen: a map from pickup to drop, the number plate and each person's share"> | <img src="docs/screenshots/4-saved.jpg" width="200" alt="End of the ride: you saved 133.33 rupees, pay Ravi 66.67 rupees"> |
+| <img src="docs/screenshots/1-home.jpg" width="200" alt="Home screen: a Where to box with pickup, destination and who is riding, a map, and a Women only box"> | <img src="docs/screenshots/2-meet.jpg" width="200" alt="Meeting screen in bright yellow: look for the cab ending 0917, with everyone shown as here"> | <img src="docs/screenshots/3-ride.jpg" width="200" alt="Ride screen: a map from pickup to drop, the number plate and each person's share"> | <img src="docs/screenshots/4-saved.jpg" width="200" alt="End of the ride: you saved 133.33 rupees, pay Ravi 66.67 rupees"> |
 
 ## How it works
 
-1. **Gather.** Choose where you are and where you're going. Search landmarks
-   and places on the map, adjust the drop radius with the slider or metres box,
-   and join a party that drops near you or create one.
+1. **Gather.** Home asks one question: **Where to?** Use your location or pick
+   any spot in Hyderabad, choose a drop and how far from it is fine, then join
+   a party going your way or create one.
 2. **Meet.** The leader taps **Go** (or **Go anyway** if alone, keeping the
-   party open on the board until the ride starts). Every phone in the party
-   turns the same colour so people can spot each other. Whoever finds a vehicle
+   party open on the board until the ride starts). The party gets one shared
+   colour. Hold your phone up as a solid colour, a slow blink, a name sign or
+   dancing faces to spot each other. Whoever finds a vehicle
    adds the last 4 digits of its number plate for everyone to see.
 3. **Ride.** See the route, talk to the driver in their language, and share a
    live trip page with someone you trust.
 4. **Destination.** See what you saved and who to pay, then tap
    **I've reached**.
 
+**Home**, **Rides** (your current party and past rides) and **Profile** are
+always one tap away. The back arrow always goes home without leaving your party, and tapping a
+finished step looks back at it.
+
+### Women-only parties and booking for someone else
+
+- Women see a **Women only** box above the other parties, and can create one
+  from there. Nobody else is shown these parties.
+- **Riding** says who the seat is for: **Me**, or a friend or family member by
+  name and gender. What counts is the person riding, so a man can book a seat
+  for his mother.
+- A booked seat shows **Booked by** the account's name, and a women-only party's
+  leader always has to accept it.
+- Riders can report **Not a woman**. After two different riders do, that account
+  can't use women-only parties until someone reviews it.
+
 ### Trying it alone (Practice ride)
 
-In **Demo mode**, a solo leader in Gather can tap **Add practice riders**. Two
-pretend riders (**Practice Asha** and **Practice Ravi**) join, check in, and
-arrive on a timed schedule using Serverpod future calls. Practice rides are
+Tap **Profile**, then **Try a practice ride**, from any pickup. Two pretend
+riders (**Practice Asha** and **Practice Ravi**) join, check in, and arrive on a
+timed schedule using Serverpod future calls. Practice rides are
 hidden from other users, excluded from history counts, and show a banner on
 every step.
 
 ### Profile and verification
 
-Your profile is split into **Anonymous profile** (nickname preview, switch
-between nickname and real name), **Private details** (name, phone, gender,
-language), **Verification**, **Safety** (emergency contact and blocked
-people), and **Account** (sign out).
+At sign-up you choose whether riders see your name or a nickname. Your profile
+is split into **Shown to riders** (name or nickname), **Private** (phone, gender,
+language), **Safety** (emergency contact and blocked people), **Verification**,
+and **More** (practice ride and sign out).
 
-- **Phone** shows **Demo sign-in** while SMS isn't enabled.
 - **College or work email** verifies non-free domains with a 6-digit code
   (in development/test without an email sender, use demo code **123456**).
   Other riders see only the **Email verified** badge, never your address.
@@ -56,7 +72,6 @@ back.
 
 - **Groups:** a class or team scans one QR code, and each person picks a
   destination and how far from it they can be dropped.
-- **Women-only parties**, which nobody else can see.
 - **Find:** makes a co-rider's phone flash and buzz.
 - **Report and block**, plus a record of no-shows and unpaid rides.
 - **English, Hindi and Telugu** phrases for chat and for the driver.
@@ -117,7 +132,8 @@ serverpod start
 ```
 
 Open http://localhost:8082 and sign in with any 10-digit Indian mobile number
-(starting with 6 to 9) and the demo code **1234**. The pickup points and landmarks are already there.
+(starting with 6 to 9) and the demo code **1234**. Landmarks are already there.
+Pickups are made from wherever people leave.
 
 After pulling new code, run `serverpod run flutter_build` again.
 
@@ -126,14 +142,14 @@ After pulling new code, run `serverpod run flutter_build` again.
 1. Open http://localhost:8082 in one browser and http://127.0.0.1:8082 in
    another. They sign in separately.
 2. Sign in with a different number in each.
-3. Tap **From** and choose **Demo mode** in both.
+3. Tap **From** in both and choose the same spot.
 4. Create a party in one, and find and join it in the other.
 5. For a whole class, tap **Group**, name it and show the code. Phones on the same
    Wi-Fi scan it, pick a destination and distance, and tap **Enter**. Browsers
    share location only over HTTPS or on this computer, so on those phones people
    pick their place on the map.
 
-Opening `http://localhost:8082/?board=1` shows the live board for a big screen.
+Opening `http://localhost:8082/?board=1` and choosing a pickup shows the live board for a big screen.
 Add `&at=1` to choose a stop by its number.
 
 ## Live translation (optional)
@@ -183,7 +199,9 @@ From `huddle_server`:
   `lib/src/endpoints/phone_auth_endpoint.dart`.
 - Reports are saved in the `report` table, but nobody is alerted and there is no
   screen to review them.
-- Gender is self-declared, so women-only parties are not verified.
+- Gender is self-declared, for the account holder and for anyone they book for,
+  so women-only parties are not verified. A paused account is cleared by hand:
+  set `womenOnlyPausedAt` to null in the `profile` table.
 - Ask native speakers to check the Hindi and Telugu in
   `lib/src/business/phrasebook.dart`.
 - The map uses OpenStreetMap's public tiles, which are not meant for heavy use.

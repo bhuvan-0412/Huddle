@@ -15,7 +15,7 @@ import 'package:huddle_client/src/protocol/area.dart' as _il63qw8w;
 import 'package:huddle_client/src/protocol/blocked_person.dart' as _ie7vx9xh;
 import 'package:huddle_client/src/protocol/chat_line.dart' as _ivch49qd;
 import 'package:huddle_client/src/protocol/party_view.dart' as _i8uefuli;
-import 'package:huddle_client/src/protocol/place.dart' as _ikvkyzpi;
+import 'package:huddle_client/src/protocol/past_ride.dart' as _i0y0tj2j;
 import 'package:huddle_client/src/protocol/place_result.dart' as _isl51gwy;
 import 'package:serverpod_auth_core_client/serverpod_auth_core_client.dart'
     as _iacc;
@@ -36,12 +36,14 @@ import 'party_event.dart' as _ilu0bj9y;
 import 'party_event_type.dart' as _io7ul7gt;
 import 'party_status.dart' as _id7m5phg;
 import 'party_view.dart' as _i7nzwjxs;
+import 'past_ride.dart' as _ir6z9mnx;
 import 'phrase_key.dart' as _if49zlpt;
 import 'place.dart' as _isaqapjx;
 import 'place_result.dart' as _i0zpfmve;
 import 'public_member.dart' as _ir5lqezt;
 import 'report_reason.dart' as _ijgj7dn0;
 import 'ride_summary.dart' as _isdt0dzf;
+import 'rider.dart' as _ip9hsy4o;
 import 'vehicle.dart' as _imszitsy;
 import 'voice_clip.dart' as _ijzso130;
 export 'app_language.dart';
@@ -58,12 +60,14 @@ export 'party_event.dart';
 export 'party_event_type.dart';
 export 'party_status.dart';
 export 'party_view.dart';
+export 'past_ride.dart';
 export 'phrase_key.dart';
 export 'place.dart';
 export 'place_result.dart';
 export 'public_member.dart';
 export 'report_reason.dart';
 export 'ride_summary.dart';
+export 'rider.dart';
 export 'vehicle.dart';
 export 'voice_clip.dart';
 export 'client.dart';
@@ -95,12 +99,14 @@ class Protocol extends _isc.SerializationManager
           _isc.getType<_io7ul7gt.PartyEventType>,
           _isc.getType<_id7m5phg.PartyStatus>,
           _isc.getType<_i7nzwjxs.PartyView>,
+          _isc.getType<_ir6z9mnx.PastRide>,
           _isc.getType<_if49zlpt.PhraseKey>,
           _isc.getType<_isaqapjx.Place>,
           _isc.getType<_i0zpfmve.PlaceResult>,
           _isc.getType<_ir5lqezt.PublicMember>,
           _isc.getType<_ijgj7dn0.ReportReason>,
           _isc.getType<_isdt0dzf.RideSummary>,
+          _isc.getType<_ip9hsy4o.Rider>,
           _isc.getType<_imszitsy.VehicleType>,
           _isc.getType<_ijzso130.VoiceClip>,
           _isc.getType<_ih6qz9bo.AppLanguage?>,
@@ -117,20 +123,22 @@ class Protocol extends _isc.SerializationManager
           _isc.getType<_io7ul7gt.PartyEventType?>,
           _isc.getType<_id7m5phg.PartyStatus?>,
           _isc.getType<_i7nzwjxs.PartyView?>,
+          _isc.getType<_ir6z9mnx.PastRide?>,
           _isc.getType<_if49zlpt.PhraseKey?>,
           _isc.getType<_isaqapjx.Place?>,
           _isc.getType<_i0zpfmve.PlaceResult?>,
           _isc.getType<_ir5lqezt.PublicMember?>,
           _isc.getType<_ijgj7dn0.ReportReason?>,
           _isc.getType<_isdt0dzf.RideSummary?>,
+          _isc.getType<_ip9hsy4o.Rider?>,
           _isc.getType<_imszitsy.VehicleType?>,
           _isc.getType<_ijzso130.VoiceClip?>,
           _isc.getType<List<_ir5lqezt.PublicMember>>,
           _isc.getType<List<_ivch49qd.ChatLine>>,
           _isc.getType<List<String>>,
-          _isc.getType<List<_ikvkyzpi.Place>>,
           _isc.getType<List<_il63qw8w.Area>>,
           _isc.getType<List<_i8uefuli.PartyView>>,
+          _isc.getType<List<_i0y0tj2j.PastRide>>,
           _isc.getType<List<_ie7vx9xh.BlockedPerson>>,
           _isc.getType<List<_isl51gwy.PlaceResult>>,
         ],
@@ -153,12 +161,14 @@ class Protocol extends _isc.SerializationManager
           'PartyEventType',
           'PartyStatus',
           'PartyView',
+          'PastRide',
           'PhraseKey',
           'Place',
           'PlaceResult',
           'PublicMember',
           'ReportReason',
           'RideSummary',
+          'Rider',
           'VehicleType',
           'VoiceClip',
         ],
@@ -230,6 +240,9 @@ class Protocol extends _isc.SerializationManager
     if (t == _i7nzwjxs.PartyView) {
       return _i7nzwjxs.PartyView.fromJson(data) as T;
     }
+    if (t == _ir6z9mnx.PastRide) {
+      return _ir6z9mnx.PastRide.fromJson(data) as T;
+    }
     if (t == _if49zlpt.PhraseKey) {
       return _if49zlpt.PhraseKey.fromJson(data) as T;
     }
@@ -247,6 +260,9 @@ class Protocol extends _isc.SerializationManager
     }
     if (t == _isdt0dzf.RideSummary) {
       return _isdt0dzf.RideSummary.fromJson(data) as T;
+    }
+    if (t == _ip9hsy4o.Rider) {
+      return _ip9hsy4o.Rider.fromJson(data) as T;
     }
     if (t == _imszitsy.VehicleType) {
       return _imszitsy.VehicleType.fromJson(data) as T;
@@ -299,6 +315,9 @@ class Protocol extends _isc.SerializationManager
     if (t == _isc.getType<_i7nzwjxs.PartyView?>()) {
       return (data != null ? _i7nzwjxs.PartyView.fromJson(data) : null) as T;
     }
+    if (t == _isc.getType<_ir6z9mnx.PastRide?>()) {
+      return (data != null ? _ir6z9mnx.PastRide.fromJson(data) : null) as T;
+    }
     if (t == _isc.getType<_if49zlpt.PhraseKey?>()) {
       return (data != null ? _if49zlpt.PhraseKey.fromJson(data) : null) as T;
     }
@@ -316,6 +335,9 @@ class Protocol extends _isc.SerializationManager
     }
     if (t == _isc.getType<_isdt0dzf.RideSummary?>()) {
       return (data != null ? _isdt0dzf.RideSummary.fromJson(data) : null) as T;
+    }
+    if (t == _isc.getType<_ip9hsy4o.Rider?>()) {
+      return (data != null ? _ip9hsy4o.Rider.fromJson(data) : null) as T;
     }
     if (t == _isc.getType<_imszitsy.VehicleType?>()) {
       return (data != null ? _imszitsy.VehicleType.fromJson(data) : null) as T;
@@ -338,10 +360,6 @@ class Protocol extends _isc.SerializationManager
     if (t == List<String>) {
       return (data as List).map((e) => deserialize<String>(e)).toList() as T;
     }
-    if (t == List<_ikvkyzpi.Place>) {
-      return (data as List).map((e) => deserialize<_ikvkyzpi.Place>(e)).toList()
-          as T;
-    }
     if (t == List<_il63qw8w.Area>) {
       return (data as List).map((e) => deserialize<_il63qw8w.Area>(e)).toList()
           as T;
@@ -349,6 +367,12 @@ class Protocol extends _isc.SerializationManager
     if (t == List<_i8uefuli.PartyView>) {
       return (data as List)
               .map((e) => deserialize<_i8uefuli.PartyView>(e))
+              .toList()
+          as T;
+    }
+    if (t == List<_i0y0tj2j.PastRide>) {
+      return (data as List)
+              .map((e) => deserialize<_i0y0tj2j.PastRide>(e))
               .toList()
           as T;
     }
@@ -393,12 +417,14 @@ class Protocol extends _isc.SerializationManager
       _io7ul7gt.PartyEventType => 'PartyEventType',
       _id7m5phg.PartyStatus => 'PartyStatus',
       _i7nzwjxs.PartyView => 'PartyView',
+      _ir6z9mnx.PastRide => 'PastRide',
       _if49zlpt.PhraseKey => 'PhraseKey',
       _isaqapjx.Place => 'Place',
       _i0zpfmve.PlaceResult => 'PlaceResult',
       _ir5lqezt.PublicMember => 'PublicMember',
       _ijgj7dn0.ReportReason => 'ReportReason',
       _isdt0dzf.RideSummary => 'RideSummary',
+      _ip9hsy4o.Rider => 'Rider',
       _imszitsy.VehicleType => 'VehicleType',
       _ijzso130.VoiceClip => 'VoiceClip',
       _ => null,
@@ -443,6 +469,8 @@ class Protocol extends _isc.SerializationManager
         return 'PartyStatus';
       case _i7nzwjxs.PartyView():
         return 'PartyView';
+      case _ir6z9mnx.PastRide():
+        return 'PastRide';
       case _if49zlpt.PhraseKey():
         return 'PhraseKey';
       case _isaqapjx.Place():
@@ -455,6 +483,8 @@ class Protocol extends _isc.SerializationManager
         return 'ReportReason';
       case _isdt0dzf.RideSummary():
         return 'RideSummary';
+      case _ip9hsy4o.Rider():
+        return 'Rider';
       case _imszitsy.VehicleType():
         return 'VehicleType';
       case _ijzso130.VoiceClip():
@@ -523,6 +553,9 @@ class Protocol extends _isc.SerializationManager
     if (dataClassName == 'PartyView') {
       return deserialize<_i7nzwjxs.PartyView>(data['data']);
     }
+    if (dataClassName == 'PastRide') {
+      return deserialize<_ir6z9mnx.PastRide>(data['data']);
+    }
     if (dataClassName == 'PhraseKey') {
       return deserialize<_if49zlpt.PhraseKey>(data['data']);
     }
@@ -540,6 +573,9 @@ class Protocol extends _isc.SerializationManager
     }
     if (dataClassName == 'RideSummary') {
       return deserialize<_isdt0dzf.RideSummary>(data['data']);
+    }
+    if (dataClassName == 'Rider') {
+      return deserialize<_ip9hsy4o.Rider>(data['data']);
     }
     if (dataClassName == 'VehicleType') {
       return deserialize<_imszitsy.VehicleType>(data['data']);

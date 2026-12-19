@@ -7,6 +7,7 @@ import '../../core/material.dart';
 import '../../providers/board.dart';
 import '../../providers/party.dart';
 import '../../providers/places.dart';
+import '../../providers/rider.dart';
 import '../../widgets/board_row.dart';
 import '../../widgets/common.dart';
 import '../../widgets/rings.dart';
@@ -26,16 +27,59 @@ final matchesProvider = FutureProvider.autoDispose
         destLng: search.to.lng,
         radiusM: search.radiusM,
         etaMinutes: search.etaMinutes,
+        riding: ref.watch(ridingProvider),
       );
     });
 
-/// The parties that fit, or a way to create the first one.
+/// The parties that fit, or a way to create the first one. Women-only ones
+/// have their own box.
 class Matches extends ConsumerWidget {
   const Matches({super.key, required this.search});
 
   final Search search;
 
-  Future<void> _join(WidgetRef ref, PartyView party) async {
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final matches = ref.watch(matchesProvider(search));
+    final parties = matches.value?.where((p) => !p.womenOnly).toList();
+    if (parties == null) {
+      return matches.hasError
+          ? StateMessage.error(
+              matches.error!,
+              () => ref.invalidate(matchesProvider(search)),
+            )
+          : const LoadingRows(count: 2);
+    }
+    if (parties.isEmpty) {
+      return const StateMessage(
+        title: 'No match yet',
+        body: 'Try a bigger drop distance, or create one.',
+      );
+    }
+    return PartyRings(
+      parties: parties,
+      scale: () => distanceScale(search.radiusM),
+      hint: 'Middle drops closest',
+      topLine: (p) => rupees(_share(p)),
+      bottomLine: (p) => '${minutesUntil(p.leavesAt)} min',
+      row: (party) =>
+          MatchRow(key: ValueKey(party.id), party: party, search: search),
+    );
+  }
+}
+
+/// What each person pays once this rider is in.
+int _share(PartyView party) =>
+    (party.quotedFare / (party.seatsTaken + 1)).ceil();
+
+/// One party that fits, with the button that joins it.
+class MatchRow extends ConsumerWidget {
+  const MatchRow({super.key, required this.party, required this.search});
+
+  final PartyView party;
+  final Search search;
+
+  Future<void> _join(WidgetRef ref) async {
     final notifier = ref.read(partyProvider.notifier);
     notifier.open(
       await client.party.join(
@@ -44,55 +88,31 @@ class Matches extends ConsumerWidget {
         destLat: search.to.lat,
         destLng: search.to.lng,
         radiusM: search.radiusM,
+        rider: ref.read(riderProvider),
       ),
     );
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) =>
-      switch (ref.watch(matchesProvider(search))) {
-        AsyncValue(value: final parties?) when parties.isEmpty =>
-          const StateMessage(
-            title: 'No party fits yet',
-            body:
-                'New ones appear here by themselves. You could allow more '
-                'distance, or create your own.',
-          ),
-        AsyncValue(value: final parties?) => PartyRings(
-          parties: parties,
-          scale: () => distanceScale(search.radiusM),
-          hint: 'Nearer the middle drops you closer',
-          topLine: (p) => rupees(_share(p)),
-          bottomLine: (p) => '${minutesUntil(p.leavesAt)} min',
-          row: (party) => BoardRow(
-            key: ValueKey(party.id),
-            party: party,
-            detail: _detail(party),
-            trailing: ActionButton(
-              label: party.joinMode == JoinMode.instant ? 'Join' : 'Ask',
-              onPressed: () => _join(ref, party),
+  Widget build(BuildContext context, WidgetRef ref) {
+    final asks =
+        party.joinMode == JoinMode.approve ||
+        (party.womenOnly && ref.watch(riderProvider) != null);
+    return BoardRow(
+      party: party,
+      detail: [
+        party.dropDistanceM == 0
+            ? 'Right at your stop'
+            : '${metres(party.dropDistanceM ?? 0)} from your stop',
+        '${vehicleName(party.vehicle)}, ${rupees(_share(party))} each',
+      ].join('\n'),
+      // Seats show instead while this person is already in a party.
+      trailing: ref.watch(partyProvider).value != null
+          ? null
+          : ActionButton(
+              label: asks ? 'Ask' : 'Join',
+              onPressed: () => _join(ref),
             ),
-          ),
-        ),
-        AsyncValue(:final error?) => StateMessage.error(
-          error,
-          () => ref.invalidate(matchesProvider(search)),
-        ),
-        _ => const LoadingRows(count: 2),
-      };
-
-  /// What each person pays once this rider is in.
-  int _share(PartyView party) =>
-      (party.quotedFare / (party.seatsTaken + 1)).ceil();
-
-  String _detail(PartyView party) {
-    final place = search.to.name ?? search.to.landmark?.name ?? 'your pin';
-    return [
-      party.dropDistanceM == 0
-          ? 'Right by $place'
-          : 'About ${metres(party.dropDistanceM ?? 0)} from $place',
-      '${vehicleName(party.vehicle)}, about ${rupees(_share(party))} each with '
-          'you${party.womenOnly ? ', women only' : ''}',
-    ].join('\n');
+    );
   }
 }

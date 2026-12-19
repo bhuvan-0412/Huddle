@@ -103,8 +103,12 @@ String emailCodeSecret(Session session, {String? runMode}) {
   fail("Email checks aren't switched on yet.");
 }
 
+/// Lets a test see what a live server does. It can only turn demo codes off.
+bool demoCodesOffForTest = false;
+
 /// True only in `development` and `test` run modes.
 bool isDemoRunMode(Session session, {String? runMode}) {
+  if (demoCodesOffForTest) return false;
   final mode = runMode ?? session.serverpod.runMode;
   return mode == 'development' || mode == 'test';
 }

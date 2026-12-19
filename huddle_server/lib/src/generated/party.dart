@@ -178,7 +178,7 @@ abstract class Party implements _is.TableRow<int?>, _is.ProtocolSerialization {
   /// the ride starts.
   bool openAtMeet;
 
-  /// True for a Demo mode practice ride with pretend co-riders.
+  /// True for a practice ride with pretend co-riders.
   bool practice;
 
   /// The quoted fare in whole rupees, split equally. Members accept it by
@@ -681,7 +681,7 @@ class PartyTable extends _is.Table<int?> {
   /// the ride starts.
   late final _is.ColumnBool openAtMeet;
 
-  /// True for a Demo mode practice ride with pretend co-riders.
+  /// True for a practice ride with pretend co-riders.
   late final _is.ColumnBool practice;
 
   /// The quoted fare in whole rupees, split equally. Members accept it by

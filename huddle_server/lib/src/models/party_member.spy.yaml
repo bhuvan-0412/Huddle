@@ -4,6 +4,9 @@ table: party_member
 fields:
   partyId: int, relation(parent=party, onDelete=Cascade)
   profile: Profile?, relation(onDelete=Cascade)
+  ### Who sits in the seat, when the member booked it for someone else.
+  riderName: String?
+  riderGender: Gender?
   status: MemberStatus
   etaAt: DateTime
   joinedAt: DateTime, default=now

@@ -25,6 +25,12 @@ double haversineM(double lat1, double lng1, double lat2, double lng2) {
 bool isOpenTo({required bool womenOnly, required Gender? gender}) =>
     !womenOnly || gender == Gender.female;
 
+/// Whether [me] may use women-only parties, for themselves or for a rider of
+/// gender [riding].
+bool mayUseWomenOnly(Profile me, {Gender? riding}) =>
+    me.womenOnlyPausedAt == null &&
+    isOpenTo(womenOnly: true, gender: riding ?? me.gender);
+
 /// Equal share in rupees, rounded up to the paisa so the leader is never short.
 double equalShare(int fare, int people) => (fare * 100 / people).ceil() / 100;
 

@@ -8,7 +8,6 @@ live:
   - place:
   - party:
 party:
-  - places:
   - place:
   - appAddress:
   - pickupAt:
@@ -25,7 +24,6 @@ party:
   - wait:
   - updateEta:
   - updateFare:
-  - practice:
   - go:
   - imHere:
   - find:
@@ -54,6 +52,7 @@ profile:
   - verifyEmailCode:
   - removeEmail:
 ride:
+  - past:
   - summary:
 safety:
   - block:

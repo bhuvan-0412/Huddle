@@ -50,6 +50,10 @@ class SafetyEndpoint extends Endpoint {
     final me = await requireProfile(session);
     final other = await _metMember(session, me, memberId);
     if (note.length > 1000) fail('Keep the details under 1000 characters.');
+    if (reason == ReportReason.notAWoman) {
+      final party = await Party.db.findById(session, other.partyId);
+      if (!party!.womenOnly) fail('That reason is for women-only parties.');
+    }
     await Report.db.insertRow(
       session,
       Report(
@@ -61,6 +65,25 @@ class SafetyEndpoint extends Endpoint {
       ),
     );
     await _block(session, me, other);
+    if (reason == ReportReason.notAWoman) {
+      await _pauseWomenOnly(session, other.profileId);
+    }
+  }
+
+  /// Two different riders are enough to stop someone using women-only parties.
+  Future<void> _pauseWomenOnly(Session session, int profileId) async {
+    final reports = await Report.db.find(
+      session,
+      where: (t) =>
+          t.reportedId.equals(profileId) &
+          t.reason.equals(ReportReason.notAWoman),
+    );
+    if ({for (final r in reports) r.reporterId}.length < 2) return;
+    await Profile.db.updateWhere(
+      session,
+      where: (t) => t.id.equals(profileId) & t.womenOnlyPausedAt.equals(null),
+      columnValues: (t) => [t.womenOnlyPausedAt(DateTime.now().toUtc())],
+    );
   }
 
   Future<List<BlockedPerson>> blocked(Session session) async {

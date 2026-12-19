@@ -15,7 +15,7 @@ import 'package:huddle_server/src/generated/area.dart' as _ile2cpjd;
 import 'package:huddle_server/src/generated/blocked_person.dart' as _ia8gwblm;
 import 'package:huddle_server/src/generated/chat_line.dart' as _itzafl68;
 import 'package:huddle_server/src/generated/party_view.dart' as _iav107ak;
-import 'package:huddle_server/src/generated/place.dart' as _iiwhk6q1;
+import 'package:huddle_server/src/generated/past_ride.dart' as _ipb57cmy;
 import 'package:huddle_server/src/generated/place_result.dart' as _i47rvw56;
 import 'package:serverpod/protocol.dart' as _isp;
 import 'package:serverpod/serverpod.dart' as _is;
@@ -44,6 +44,7 @@ import 'party_event_type.dart' as _io7ul7gt;
 import 'party_member.dart' as _io7jnc5o;
 import 'party_status.dart' as _id7m5phg;
 import 'party_view.dart' as _i7nzwjxs;
+import 'past_ride.dart' as _ir6z9mnx;
 import 'phrase_key.dart' as _if49zlpt;
 import 'place.dart' as _isaqapjx;
 import 'place_result.dart' as _i0zpfmve;
@@ -52,6 +53,7 @@ import 'public_member.dart' as _ir5lqezt;
 import 'report.dart' as _i2t8i3ij;
 import 'report_reason.dart' as _ijgj7dn0;
 import 'ride_summary.dart' as _isdt0dzf;
+import 'rider.dart' as _ip9hsy4o;
 import 'vehicle.dart' as _imszitsy;
 import 'voice_clip.dart' as _ijzso130;
 export 'app_language.dart';
@@ -73,6 +75,7 @@ export 'party_event_type.dart';
 export 'party_member.dart';
 export 'party_status.dart';
 export 'party_view.dart';
+export 'past_ride.dart';
 export 'phrase_key.dart';
 export 'place.dart';
 export 'place_result.dart';
@@ -81,6 +84,7 @@ export 'public_member.dart';
 export 'report.dart';
 export 'report_reason.dart';
 export 'ride_summary.dart';
+export 'rider.dart';
 export 'vehicle.dart';
 export 'voice_clip.dart';
 
@@ -117,6 +121,7 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_io7jnc5o.PartyMember>,
           _is.getType<_id7m5phg.PartyStatus>,
           _is.getType<_i7nzwjxs.PartyView>,
+          _is.getType<_ir6z9mnx.PastRide>,
           _is.getType<_if49zlpt.PhraseKey>,
           _is.getType<_isaqapjx.Place>,
           _is.getType<_i0zpfmve.PlaceResult>,
@@ -125,6 +130,7 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_i2t8i3ij.Report>,
           _is.getType<_ijgj7dn0.ReportReason>,
           _is.getType<_isdt0dzf.RideSummary>,
+          _is.getType<_ip9hsy4o.Rider>,
           _is.getType<_imszitsy.VehicleType>,
           _is.getType<_ijzso130.VoiceClip>,
           _is.getType<_ih6qz9bo.AppLanguage?>,
@@ -147,6 +153,7 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_io7jnc5o.PartyMember?>,
           _is.getType<_id7m5phg.PartyStatus?>,
           _is.getType<_i7nzwjxs.PartyView?>,
+          _is.getType<_ir6z9mnx.PastRide?>,
           _is.getType<_if49zlpt.PhraseKey?>,
           _is.getType<_isaqapjx.Place?>,
           _is.getType<_i0zpfmve.PlaceResult?>,
@@ -155,15 +162,16 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_i2t8i3ij.Report?>,
           _is.getType<_ijgj7dn0.ReportReason?>,
           _is.getType<_isdt0dzf.RideSummary?>,
+          _is.getType<_ip9hsy4o.Rider?>,
           _is.getType<_imszitsy.VehicleType?>,
           _is.getType<_ijzso130.VoiceClip?>,
           _is.getType<Map<String, String>>,
           _is.getType<List<_ir5lqezt.PublicMember>>,
           _is.getType<List<_itzafl68.ChatLine>>,
           _is.getType<List<String>>,
-          _is.getType<List<_iiwhk6q1.Place>>,
           _is.getType<List<_ile2cpjd.Area>>,
           _is.getType<List<_iav107ak.PartyView>>,
+          _is.getType<List<_ipb57cmy.PastRide>>,
           _is.getType<List<_ia8gwblm.BlockedPerson>>,
           _is.getType<List<_i47rvw56.PlaceResult>>,
         ],
@@ -193,6 +201,7 @@ class Protocol extends _is.DatabaseSerializationManager
           'PartyMember',
           'PartyStatus',
           'PartyView',
+          'PastRide',
           'PhraseKey',
           'Place',
           'PlaceResult',
@@ -201,6 +210,7 @@ class Protocol extends _is.DatabaseSerializationManager
           'Report',
           'ReportReason',
           'RideSummary',
+          'Rider',
           'VehicleType',
           'VoiceClip',
         ],
@@ -733,6 +743,18 @@ class Protocol extends _is.DatabaseSerializationManager
           dartType: 'int',
         ),
         _isp.ColumnDefinition(
+          name: 'riderName',
+          columnType: _isp.ColumnType.text,
+          isNullable: true,
+          dartType: 'String?',
+        ),
+        _isp.ColumnDefinition(
+          name: 'riderGender',
+          columnType: _isp.ColumnType.text,
+          isNullable: true,
+          dartType: 'protocol:Gender?',
+        ),
+        _isp.ColumnDefinition(
           name: 'status',
           columnType: _isp.ColumnType.text,
           isNullable: false,
@@ -882,20 +904,6 @@ class Protocol extends _is.DatabaseSerializationManager
           dartType: 'double',
         ),
         _isp.ColumnDefinition(
-          name: 'demo',
-          columnType: _isp.ColumnType.boolean,
-          isNullable: false,
-          dartType: 'bool',
-          columnDefault: 'false',
-        ),
-        _isp.ColumnDefinition(
-          name: 'custom',
-          columnType: _isp.ColumnType.boolean,
-          isNullable: false,
-          dartType: 'bool',
-          columnDefault: 'false',
-        ),
-        _isp.ColumnDefinition(
           name: 'group',
           columnType: _isp.ColumnType.boolean,
           isNullable: false,
@@ -1000,6 +1008,12 @@ class Protocol extends _is.DatabaseSerializationManager
         ),
         _isp.ColumnDefinition(
           name: 'emailVerifiedAt',
+          columnType: _isp.ColumnType.timestampWithoutTimeZone,
+          isNullable: true,
+          dartType: 'DateTime?',
+        ),
+        _isp.ColumnDefinition(
+          name: 'womenOnlyPausedAt',
           columnType: _isp.ColumnType.timestampWithoutTimeZone,
           isNullable: true,
           dartType: 'DateTime?',
@@ -1240,6 +1254,9 @@ class Protocol extends _is.DatabaseSerializationManager
     if (t == _i7nzwjxs.PartyView) {
       return _i7nzwjxs.PartyView.fromJson(data) as T;
     }
+    if (t == _ir6z9mnx.PastRide) {
+      return _ir6z9mnx.PastRide.fromJson(data) as T;
+    }
     if (t == _if49zlpt.PhraseKey) {
       return _if49zlpt.PhraseKey.fromJson(data) as T;
     }
@@ -1263,6 +1280,9 @@ class Protocol extends _is.DatabaseSerializationManager
     }
     if (t == _isdt0dzf.RideSummary) {
       return _isdt0dzf.RideSummary.fromJson(data) as T;
+    }
+    if (t == _ip9hsy4o.Rider) {
+      return _ip9hsy4o.Rider.fromJson(data) as T;
     }
     if (t == _imszitsy.VehicleType) {
       return _imszitsy.VehicleType.fromJson(data) as T;
@@ -1336,6 +1356,9 @@ class Protocol extends _is.DatabaseSerializationManager
     if (t == _is.getType<_i7nzwjxs.PartyView?>()) {
       return (data != null ? _i7nzwjxs.PartyView.fromJson(data) : null) as T;
     }
+    if (t == _is.getType<_ir6z9mnx.PastRide?>()) {
+      return (data != null ? _ir6z9mnx.PastRide.fromJson(data) : null) as T;
+    }
     if (t == _is.getType<_if49zlpt.PhraseKey?>()) {
       return (data != null ? _if49zlpt.PhraseKey.fromJson(data) : null) as T;
     }
@@ -1359,6 +1382,9 @@ class Protocol extends _is.DatabaseSerializationManager
     }
     if (t == _is.getType<_isdt0dzf.RideSummary?>()) {
       return (data != null ? _isdt0dzf.RideSummary.fromJson(data) : null) as T;
+    }
+    if (t == _is.getType<_ip9hsy4o.Rider?>()) {
+      return (data != null ? _ip9hsy4o.Rider.fromJson(data) : null) as T;
     }
     if (t == _is.getType<_imszitsy.VehicleType?>()) {
       return (data != null ? _imszitsy.VehicleType.fromJson(data) : null) as T;
@@ -1387,10 +1413,6 @@ class Protocol extends _is.DatabaseSerializationManager
     if (t == List<String>) {
       return (data as List).map((e) => deserialize<String>(e)).toList() as T;
     }
-    if (t == List<_iiwhk6q1.Place>) {
-      return (data as List).map((e) => deserialize<_iiwhk6q1.Place>(e)).toList()
-          as T;
-    }
     if (t == List<_ile2cpjd.Area>) {
       return (data as List).map((e) => deserialize<_ile2cpjd.Area>(e)).toList()
           as T;
@@ -1398,6 +1420,12 @@ class Protocol extends _is.DatabaseSerializationManager
     if (t == List<_iav107ak.PartyView>) {
       return (data as List)
               .map((e) => deserialize<_iav107ak.PartyView>(e))
+              .toList()
+          as T;
+    }
+    if (t == List<_ipb57cmy.PastRide>) {
+      return (data as List)
+              .map((e) => deserialize<_ipb57cmy.PastRide>(e))
               .toList()
           as T;
     }
@@ -1449,6 +1477,7 @@ class Protocol extends _is.DatabaseSerializationManager
       _io7jnc5o.PartyMember => 'PartyMember',
       _id7m5phg.PartyStatus => 'PartyStatus',
       _i7nzwjxs.PartyView => 'PartyView',
+      _ir6z9mnx.PastRide => 'PastRide',
       _if49zlpt.PhraseKey => 'PhraseKey',
       _isaqapjx.Place => 'Place',
       _i0zpfmve.PlaceResult => 'PlaceResult',
@@ -1457,6 +1486,7 @@ class Protocol extends _is.DatabaseSerializationManager
       _i2t8i3ij.Report => 'Report',
       _ijgj7dn0.ReportReason => 'ReportReason',
       _isdt0dzf.RideSummary => 'RideSummary',
+      _ip9hsy4o.Rider => 'Rider',
       _imszitsy.VehicleType => 'VehicleType',
       _ijzso130.VoiceClip => 'VoiceClip',
       _ => null,
@@ -1513,6 +1543,8 @@ class Protocol extends _is.DatabaseSerializationManager
         return 'PartyStatus';
       case _i7nzwjxs.PartyView():
         return 'PartyView';
+      case _ir6z9mnx.PastRide():
+        return 'PastRide';
       case _if49zlpt.PhraseKey():
         return 'PhraseKey';
       case _isaqapjx.Place():
@@ -1529,6 +1561,8 @@ class Protocol extends _is.DatabaseSerializationManager
         return 'ReportReason';
       case _isdt0dzf.RideSummary():
         return 'RideSummary';
+      case _ip9hsy4o.Rider():
+        return 'Rider';
       case _imszitsy.VehicleType():
         return 'VehicleType';
       case _ijzso130.VoiceClip():
@@ -1621,6 +1655,9 @@ class Protocol extends _is.DatabaseSerializationManager
     if (dataClassName == 'PartyView') {
       return deserialize<_i7nzwjxs.PartyView>(data['data']);
     }
+    if (dataClassName == 'PastRide') {
+      return deserialize<_ir6z9mnx.PastRide>(data['data']);
+    }
     if (dataClassName == 'PhraseKey') {
       return deserialize<_if49zlpt.PhraseKey>(data['data']);
     }
@@ -1644,6 +1681,9 @@ class Protocol extends _is.DatabaseSerializationManager
     }
     if (dataClassName == 'RideSummary') {
       return deserialize<_isdt0dzf.RideSummary>(data['data']);
+    }
+    if (dataClassName == 'Rider') {
+      return deserialize<_ip9hsy4o.Rider>(data['data']);
     }
     if (dataClassName == 'VehicleType') {
       return deserialize<_imszitsy.VehicleType>(data['data']);

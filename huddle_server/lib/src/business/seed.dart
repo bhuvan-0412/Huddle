@@ -2,19 +2,10 @@ import 'package:serverpod/serverpod.dart';
 
 import '../generated/protocol.dart';
 
-/// Pickup points and drop landmarks. Coordinates are approximate, from
+/// Landmarks that name drops and pickups. Coordinates are approximate, from
 /// OpenStreetMap where it has the place. Rows that already exist are kept.
 Future<void> seedPlaces(Session session) async {
-  await Place.db.insert(session, [
-    Place(name: 'Ameerpet Metro Exit A', lat: 17.4357, lng: 78.4446),
-    Place(name: 'Ameerpet Metro Exit B', lat: 17.4353, lng: 78.4451),
-    Place(
-      name: 'Ameerpet Metro (demo)',
-      lat: 17.4355,
-      lng: 78.4448,
-      demo: true,
-    ),
-  ], ignoreConflicts: true);
+  await _retireOldPickups(session);
 
   Area a(String locality, String name, double lat, double lng) =>
       Area(locality: locality, name: name, lat: lat, lng: lng);
@@ -41,6 +32,7 @@ Future<void> seedPlaces(Session session) async {
     a('Kukatpally', 'Moosapet', 17.4685, 78.4207),
     a('Begumpet', 'Begumpet', 17.4462, 78.4630),
     a('Begumpet', 'Prakash Nagar', 17.4442, 78.4711),
+    a('Ameerpet', 'Ameerpet', 17.4374, 78.4487),
     a('Yousufguda', 'Yousufguda', 17.4387, 78.4280),
     a('Borabanda', 'Borabanda', 17.4591, 78.4079),
     a('Sanath Nagar', 'Sanath Nagar', 17.4569, 78.4435),
@@ -65,4 +57,36 @@ Future<void> seedPlaces(Session session) async {
     a('Attapur', 'Attapur', 17.3670, 78.4290),
     a('Shamshabad', 'Shamshabad Airport', 17.2403, 78.4294),
   ], ignoreConflicts: true);
+}
+
+/// Ends the name of a pickup that only past rides still use. No new ride is
+/// matched to one.
+const retiredMark = '(old ';
+
+/// Huddle used to start with these three pickups. Unused ones are deleted.
+/// Ones that past rides point at get an ordinary name instead.
+Future<void> _retireOldPickups(Session session) async {
+  final old = await Place.db.find(
+    session,
+    where: (t) => t.name.inSet({
+      'Ameerpet Metro Exit A',
+      'Ameerpet Metro Exit B',
+      'Ameerpet Metro (demo)',
+    }),
+    orderBy: (t) => t.id,
+  );
+  for (final place in old) {
+    final rides = await Party.db.count(
+      session,
+      where: (t) => t.placeId.equals(place.id!),
+    );
+    if (rides == 0) {
+      await Place.db.deleteRow(session, place);
+    } else {
+      await Place.db.updateRow(
+        session,
+        place.copyWith(name: 'Near Ameerpet $retiredMark${place.id})'),
+      );
+    }
+  }
 }

@@ -12,7 +12,7 @@ class ChatScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Party chat')),
+    appBar: PhoneBar(title: const Text('Party chat')),
     body: PhoneWidth(
       child: ChatPanel(
         partyId: party.id,

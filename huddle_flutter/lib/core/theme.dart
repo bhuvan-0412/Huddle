@@ -68,6 +68,8 @@ ThemeData huddleTheme() {
   return base.copyWith(
     textTheme: text,
     scaffoldBackgroundColor: HuddleColors.ground,
+    iconTheme: const IconThemeData(color: HuddleColors.ink),
+    hoverColor: HuddleColors.ink.withValues(alpha: 0.05),
     appBarTheme: AppBarTheme(
       backgroundColor: HuddleColors.ground,
       foregroundColor: HuddleColors.ink,
@@ -79,6 +81,8 @@ ThemeData huddleTheme() {
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
+        disabledBackgroundColor: HuddleColors.line,
+        disabledForegroundColor: HuddleColors.muted,
         minimumSize: size,
         shape: shape,
         textStyle: text.labelLarge,
@@ -125,6 +129,7 @@ ThemeData huddleTheme() {
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: Colors.white,
+      hoverColor: Colors.transparent,
       labelStyle: text.bodyMedium,
       hintStyle: text.bodyMedium?.copyWith(color: HuddleColors.muted),
       helperStyle: text.bodySmall,
@@ -167,6 +172,19 @@ ThemeData huddleTheme() {
       space: 1,
       thickness: 1,
     ),
+    navigationBarTheme: NavigationBarThemeData(
+      backgroundColor: Colors.white,
+      surfaceTintColor: Colors.transparent,
+      indicatorColor: HuddleColors.lilac,
+      height: 68,
+      iconTheme: const WidgetStatePropertyAll(
+        IconThemeData(color: HuddleColors.ink),
+      ),
+      labelTextStyle: WidgetStatePropertyAll(text.labelMedium),
+    ),
+    bottomSheetTheme: const BottomSheetThemeData(
+      constraints: BoxConstraints(maxWidth: 560),
+    ),
     dialogTheme: DialogThemeData(titleTextStyle: text.titleLarge),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
@@ -179,8 +197,9 @@ ThemeData huddleTheme() {
   );
 }
 
-/// The colour a whole party shares once the leader taps Go. It is always named
-/// on screen too, so it works without telling colours apart.
+/// The colour a whole party shares at Meet, filling the screen only while
+/// someone holds their phone up. It is always named on screen
+/// too, so it works without telling colours apart.
 typedef GoColor = ({String name, Color color, Color on});
 
 const goPalette = <GoColor>[

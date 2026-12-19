@@ -5,6 +5,7 @@ import 'package:huddle_client/huddle_client.dart';
 
 import '../client.dart';
 import 'live.dart';
+import 'rider.dart';
 import 'session.dart';
 
 /// A one-off message for the person, shown as a snack bar.
@@ -27,6 +28,17 @@ class LookedFor extends Notifier<String?> {
   String? build() => null;
 
   void by(String? name) => state = name;
+}
+
+/// Whether someone in a party is looking at the home screen instead. Any new
+/// stage brings them back.
+final awayProvider = NotifierProvider<Away, bool>(Away.new);
+
+class Away extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void go(bool away) => state = away;
 }
 
 /// The party this person is in, kept up to date by its live channel.
@@ -71,6 +83,7 @@ class PartyNotifier extends AsyncNotifier<PartyDetail?> {
   /// Shows a party the person just started, joined or changed.
   void open(PartyDetail party) {
     _reload++;
+    ref.read(riderProvider.notifier).set(null);
     state = AsyncData(party);
     _listenTo(party.party.id);
   }

@@ -19,6 +19,7 @@ abstract class PublicMember
   PublicMember._({
     required this.id,
     required this.shownName,
+    this.bookedBy,
     required this.status,
     required this.etaAt,
     required this.isLeader,
@@ -36,6 +37,7 @@ abstract class PublicMember
   factory PublicMember({
     required int id,
     required String shownName,
+    String? bookedBy,
     required _iolegqnm.MemberStatus status,
     required DateTime etaAt,
     required bool isLeader,
@@ -53,6 +55,7 @@ abstract class PublicMember
     return PublicMember(
       id: jsonSerialization['id'] as int,
       shownName: jsonSerialization['shownName'] as String,
+      bookedBy: jsonSerialization['bookedBy'] as String?,
       status: _iolegqnm.MemberStatus.fromJson(
         (jsonSerialization['status'] as String),
       ),
@@ -78,6 +81,9 @@ abstract class PublicMember
   int id;
 
   String shownName;
+
+  /// Who booked the seat, when it is for someone else.
+  String? bookedBy;
 
   _iolegqnm.MemberStatus status;
 
@@ -114,6 +120,7 @@ abstract class PublicMember
   PublicMember copyWith({
     int? id,
     String? shownName,
+    String? bookedBy,
     _iolegqnm.MemberStatus? status,
     DateTime? etaAt,
     bool? isLeader,
@@ -132,6 +139,7 @@ abstract class PublicMember
       '__className__': 'PublicMember',
       'id': id,
       'shownName': shownName,
+      if (bookedBy != null) 'bookedBy': bookedBy,
       'status': status.toJson(),
       'etaAt': etaAt.toJson(),
       'isLeader': isLeader,
@@ -152,6 +160,7 @@ abstract class PublicMember
       '__className__': 'PublicMember',
       'id': id,
       'shownName': shownName,
+      if (bookedBy != null) 'bookedBy': bookedBy,
       'status': status.toJson(),
       'etaAt': etaAt.toJson(),
       'isLeader': isLeader,
@@ -172,10 +181,13 @@ abstract class PublicMember
   }
 }
 
+class _Undefined {}
+
 class _PublicMemberImpl extends PublicMember {
   _PublicMemberImpl({
     required int id,
     required String shownName,
+    String? bookedBy,
     required _iolegqnm.MemberStatus status,
     required DateTime etaAt,
     required bool isLeader,
@@ -190,6 +202,7 @@ class _PublicMemberImpl extends PublicMember {
   }) : super._(
          id: id,
          shownName: shownName,
+         bookedBy: bookedBy,
          status: status,
          etaAt: etaAt,
          isLeader: isLeader,
@@ -210,6 +223,7 @@ class _PublicMemberImpl extends PublicMember {
   PublicMember copyWith({
     int? id,
     String? shownName,
+    Object? bookedBy = _Undefined,
     _iolegqnm.MemberStatus? status,
     DateTime? etaAt,
     bool? isLeader,
@@ -225,6 +239,7 @@ class _PublicMemberImpl extends PublicMember {
     return PublicMember(
       id: id ?? this.id,
       shownName: shownName ?? this.shownName,
+      bookedBy: bookedBy is String? ? bookedBy : this.bookedBy,
       status: status ?? this.status,
       etaAt: etaAt ?? this.etaAt,
       isLeader: isLeader ?? this.isLeader,

@@ -433,10 +433,9 @@ class RingsPainter extends CustomPainter {
 /// Who has reached the pickup: people who are here stand inside the ring,
 /// everyone else is still outside it.
 class MeetRings extends StatelessWidget {
-  const MeetRings({super.key, required this.detail, required this.go});
+  const MeetRings({super.key, required this.detail});
 
   final PartyDetail detail;
-  final GoColor go;
 
   @override
   Widget build(BuildContext context) {
@@ -469,13 +468,17 @@ class MeetRings extends StatelessWidget {
                     child: CustomPaint(
                       painter: RingsPainter(
                         radii: [outer, inner + disc / 2 - 4],
-                        line: go.on,
+                        line: HuddleColors.ink,
                         fills: const [],
                       ),
                     ),
                   ),
                   Center(
-                    child: Icon(Icons.location_on, size: 52, color: go.on),
+                    child: Icon(
+                      Icons.location_on,
+                      size: 52,
+                      color: HuddleColors.ink,
+                    ),
                   ),
                   for (final (i, m) in members.indexed)
                     _member(
@@ -522,9 +525,9 @@ class MeetRings extends StatelessWidget {
       alignment: Alignment.center,
       decoration: BoxDecoration(
         // Solid once here, only an outline until then.
-        color: here ? go.on : go.color,
+        color: here ? HuddleColors.ink : Colors.white,
         shape: BoxShape.circle,
-        border: Border.all(color: go.on, width: 3),
+        border: Border.all(color: HuddleColors.ink, width: 3),
       ),
       child: FittedBox(
         fit: BoxFit.scaleDown,
@@ -533,12 +536,14 @@ class MeetRings extends StatelessWidget {
           children: [
             Text(
               _ringName(m),
-              style: text.labelLarge!.copyWith(color: here ? go.color : go.on),
+              style: text.labelLarge!.copyWith(
+                color: here ? Colors.white : HuddleColors.ink,
+              ),
             ),
             Text(
               here ? 'here' : 'coming',
               style: text.labelMedium!.copyWith(
-                color: here ? go.color : go.on,
+                color: here ? Colors.white : HuddleColors.ink,
                 height: 1,
               ),
             ),
@@ -566,7 +571,7 @@ class HuddleMark extends StatelessWidget {
               painter: RingsPainter(
                 radii: [size / 2 - 2],
                 line: HuddleColors.ink,
-                fills: const [HuddleColors.ground],
+                fills: const [HuddleColors.lilac],
               ),
             ),
           ),
@@ -598,13 +603,11 @@ class ClosedRing extends StatelessWidget {
     required this.members,
     required this.top,
     required this.amount,
-    required this.go,
   });
 
   final List<PublicMember> members;
   final String top;
   final String amount;
-  final GoColor go;
 
   @override
   Widget build(BuildContext context) {
@@ -631,7 +634,7 @@ class ClosedRing extends StatelessWidget {
                   children: [
                     Positioned.fill(
                       child: CustomPaint(
-                        painter: _Closing(radius, t, go.color),
+                        painter: _Closing(radius, t),
                       ),
                     ),
                     Center(
@@ -643,12 +646,11 @@ class ClosedRing extends StatelessWidget {
                             children: [
                               Text(
                                 top,
-                                style: text.titleLarge!.copyWith(color: go.on),
+                                style: text.titleLarge,
                               ),
                               Text(
                                 amount,
                                 style: text.displaySmall!.copyWith(
-                                  color: go.on,
                                   fontSize: 60,
                                   height: 1,
                                 ),
@@ -720,16 +722,15 @@ String _ringName(PublicMember m) {
 }
 
 class _Closing extends CustomPainter {
-  const _Closing(this.radius, this.t, this.fill);
+  const _Closing(this.radius, this.t);
 
   final double radius;
   final double t;
-  final Color fill;
 
   @override
   void paint(Canvas canvas, Size size) {
     final centre = size.center(Offset.zero);
-    canvas.drawCircle(centre, radius, Paint()..color = fill);
+    canvas.drawCircle(centre, radius, Paint()..color = HuddleColors.lilac);
     canvas.drawArc(
       Rect.fromCircle(center: centre, radius: radius),
       -math.pi / 2,

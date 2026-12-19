@@ -78,6 +78,65 @@ void main() {
         );
       });
 
+      test('a live server refuses email checks and the demo code', () async {
+        final a = await signUp(sessionBuilder, 'LiveMode');
+        // A code asked for in demo mode must not work on a live server either.
+        await endpoints.profile.requestEmailCode(a.as, 'live@iiit.ac.in');
+        demoCodesOffForTest = true;
+        addTearDown(() => demoCodesOffForTest = false);
+        final refused = throwsA(
+          isA<HuddleException>().having(
+            (e) => e.message,
+            'message',
+            "Email checks aren't switched on yet.",
+          ),
+        );
+        await expectLater(
+          endpoints.profile.requestEmailCode(a.as, 'live@iiit.ac.in'),
+          refused,
+        );
+        await expectLater(
+          endpoints.profile.verifyEmailCode(a.as, 'live@iiit.ac.in', '123456'),
+          refused,
+        );
+      });
+
+      test('practice riders who join after Go stay at Meet', () async {
+        final s = await seeded(sessionBuilder);
+        final a = await signUp(sessionBuilder, 'EarlyGo');
+        final id = (await endpoints.party.create(
+          a.as,
+          placeId: s.placeId,
+          practice: true,
+          dropLat: s.kothaguda.lat,
+          dropLng: s.kothaguda.lng,
+          vehicle: VehicleType.auto,
+          joinMode: JoinMode.instant,
+          womenOnly: false,
+          showExactDrop: true,
+          leavesInMinutes: 10,
+          etaMinutes: 0,
+          quotedFare: 180,
+        )).party.id;
+        await endpoints.party.go(a.as, id);
+        final session = sessionBuilder.build();
+        for (final step in [
+          PracticeStep.joinAsha,
+          PracticeStep.joinRavi,
+        ]) {
+          await advancePractice(session, id, step);
+          final now = await endpoints.party.get(a.as, id);
+          expect(now.party.status, PartyStatus.going);
+        }
+        await advancePractice(session, id, PracticeStep.hereAsha);
+        await advancePractice(session, id, PracticeStep.hereRavi);
+        await endpoints.party.startRide(a.as, id);
+        await endpoints.party.finish(a.as, id);
+        final done = await endpoints.party.get(a.as, id);
+        expect(done.party.status, PartyStatus.done);
+        expect(done.members, hasLength(3));
+      });
+
       test('E3: demo run mode check returns false in production', () {
         expect(
           isDemoRunMode(sessionBuilder.build(), runMode: 'production'),
@@ -93,14 +152,11 @@ void main() {
         'E4: fare change in practice ride resets check-ins and riders re-check in',
         () async {
           final s = await seeded(sessionBuilder);
-          final demo = await Place.db.findFirstRow(
-            sessionBuilder.build(),
-            where: (t) => t.demo.equals(true),
-          );
           final a = await signUp(sessionBuilder, 'FareLead');
           final party = await endpoints.party.create(
             a.as,
-            placeId: demo!.id!,
+            placeId: s.placeId,
+            practice: true,
             dropLat: s.kothaguda.lat,
             dropLng: s.kothaguda.lng,
             vehicle: VehicleType.auto,
@@ -111,7 +167,6 @@ void main() {
             etaMinutes: 0,
             quotedFare: 180,
           );
-          await endpoints.party.practice(a.as, party.party.id);
           final session = sessionBuilder.build();
           await advancePractice(session, party.party.id, PracticeStep.joinAsha);
           await advancePractice(session, party.party.id, PracticeStep.joinRavi);

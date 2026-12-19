@@ -6,9 +6,11 @@ import '../../client.dart';
 import '../../core/format.dart';
 import '../../core/material.dart';
 import '../../core/theme.dart';
+import '../../providers/party.dart';
 import '../../providers/session.dart';
 import '../../widgets/common.dart';
 import '../../widgets/email_verified_badge.dart';
+import '../start/start_screen.dart';
 import 'edit_pages.dart';
 
 final _profilePreviewProvider = FutureProvider.autoDispose<PublicMember>((ref) {
@@ -16,15 +18,15 @@ final _profilePreviewProvider = FutureProvider.autoDispose<PublicMember>((ref) {
   return client.profile.preview();
 });
 
-/// Profile hub organised in clear sections: anonymous profile, private details,
-/// verification, safety, and account.
+/// Profile hub organised in clear sections: what riders see, private
+/// details, safety, verification, and more.
 class ProfileHubScreen extends ConsumerWidget {
   const ProfileHubScreen({super.key});
 
   String _genderLabel(Gender? g) => switch (g) {
     Gender.female => 'Female',
     Gender.male => 'Male',
-    Gender.other => 'Other or prefer not to say',
+    Gender.other => 'Other',
     null => 'Not set',
   };
 
@@ -33,7 +35,7 @@ class ProfileHubScreen extends ConsumerWidget {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Sign out?'),
-        content: const Text('You can sign back in with your phone number.'),
+        content: const Text('Sign back in with your number anytime.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
@@ -58,115 +60,53 @@ class ProfileHubScreen extends ConsumerWidget {
     final previewAsync = ref.watch(_profilePreviewProvider);
     final blockedCount = ref.watch(blockedProvider).value?.length;
     return Scaffold(
-      appBar: AppBar(title: const Text('Your profile')),
+      appBar: PhoneBar(title: const Text('Profile')),
       body: PhoneWidth(
         child: switch (profileAsync) {
           AsyncValue(value: final profile?) => ListView(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
             children: [
-              const _SectionHeader(
-                title: 'Anonymous profile',
-                subtitle: 'What other riders see.',
-              ),
               _PreviewCard(
                 profile: profile,
                 preview: previewAsync.value,
               ),
+              const _SectionHeader(title: 'Shown to riders'),
               _HubGroup(
                 children: [
+                  _HubRow(
+                    title: 'Show me as',
+                    value: profile.showUsername ? 'Nickname' : 'My name',
+                    onTap: () => push(context, ShownNamePage(profile: profile)),
+                  ),
                   _HubRow(
                     title: 'Nickname',
                     value: profile.username,
-                    onTap: () => push(
-                      context,
-                      NicknamePage(profile: profile),
-                    ),
+                    onTap: () => push(context, NicknamePage(profile: profile)),
                   ),
-                  _HubRow(
-                    title: 'Show to others',
-                    value: profile.showUsername
-                        ? 'Nickname (${profile.username})'
-                        : 'My real name (${profile.displayName})',
-                    onTap: () => push(
-                      context,
-                      ShownNamePage(profile: profile),
-                    ),
-                  ),
-                ],
-              ),
-              const _SectionHeader(
-                title: 'Private details',
-                subtitle: 'Only you see this.',
-              ),
-              _HubGroup(
-                children: [
                   _HubRow(
                     title: 'Name',
                     value: profile.displayName.isEmpty
-                        ? 'Not added'
+                        ? 'Add'
                         : profile.displayName,
-                    subtitle: profile.showUsername
-                        ? 'Only you see this'
-                        : 'Shown to your party',
-                    onTap: () => push(
-                      context,
-                      RealNamePage(profile: profile),
-                    ),
-                  ),
-                  _HubRow(
-                    title: 'Phone',
-                    value: profile.phone,
-                    onTap: null,
-                  ),
-                  _HubRow(
-                    title: 'Gender',
-                    value: _genderLabel(profile.gender),
-                    subtitle:
-                        'Never shown. It decides who sees women-only parties.',
-                    onTap: () => push(
-                      context,
-                      GenderPage(profile: profile),
-                    ),
-                  ),
-                  _HubRow(
-                    title: 'Language',
-                    value: profile.language == null
-                        ? 'English'
-                        : languageName(profile.language!),
-                    onTap: () => push(
-                      context,
-                      LanguagePage(profile: profile),
-                    ),
+                    subtitle: profile.showUsername ? 'Hidden' : null,
+                    onTap: () => push(context, RealNamePage(profile: profile)),
                   ),
                 ],
               ),
-              const _SectionHeader(title: 'Verification'),
+              const _SectionHeader(title: 'Private'),
               _HubGroup(
                 children: [
+                  _HubRow(title: 'Phone', value: profile.phone, onTap: null),
                   _HubRow(
-                    title: 'Phone',
-                    value: profile.phone,
-                    subtitle: 'Demo sign-in',
-                    onTap: null,
+                    title: 'Gender',
+                    value: _genderLabel(profile.gender),
+                    subtitle: 'For women-only parties',
+                    onTap: () => push(context, GenderPage(profile: profile)),
                   ),
                   _HubRow(
-                    title: 'College or work email',
-                    value: profile.verifiedEmail != null
-                        ? 'Email verified'
-                        : 'Add',
-                    subtitle: profile.verifiedEmail,
-                    onTap: () => push(
-                      context,
-                      EmailVerificationPage(profile: profile),
-                    ),
-                  ),
-                  const _HubRow(
-                    title: 'Government ID',
-                    value: 'Coming later',
-                    subtitle:
-                        'Huddle will use an approved service and will never '
-                        'keep a photo or your ID number.',
-                    onTap: null,
+                    title: 'Language',
+                    value: languageName(profile.language ?? AppLanguage.en),
+                    onTap: () => push(context, LanguagePage(profile: profile)),
                   ),
                 ],
               ),
@@ -176,9 +116,8 @@ class ProfileHubScreen extends ConsumerWidget {
                   _HubRow(
                     title: 'Emergency contact',
                     value: profile.emergencyContact.isEmpty
-                        ? 'Not set'
+                        ? 'Add'
                         : profile.emergencyContact,
-                    subtitle: 'You can text them your trip in one tap.',
                     onTap: () => push(
                       context,
                       EmergencyContactPage(profile: profile),
@@ -186,18 +125,41 @@ class ProfileHubScreen extends ConsumerWidget {
                   ),
                   _HubRow(
                     title: 'Blocked people',
-                    value: blockedCount == null
-                        ? 'View'
-                        : blockedCount == 0
-                        ? 'None'
-                        : '$blockedCount blocked',
+                    value: blockedCount == null ? '' : '$blockedCount',
                     onTap: () => push(context, const BlockedPeoplePage()),
                   ),
                 ],
               ),
-              const _SectionHeader(title: 'Account'),
+              const _SectionHeader(title: 'Verification'),
               _HubGroup(
                 children: [
+                  _HubRow(
+                    title: 'College or work email',
+                    value: profile.verifiedEmail == null ? 'Add' : 'Verified',
+                    subtitle: profile.verifiedEmail,
+                    onTap: () => push(
+                      context,
+                      EmailVerificationPage(profile: profile),
+                    ),
+                  ),
+                  const _HubRow(
+                    title: 'Government ID',
+                    value: 'Coming later',
+                    onTap: null,
+                  ),
+                ],
+              ),
+              const _SectionHeader(title: 'More'),
+              _HubGroup(
+                children: [
+                  _HubRow(
+                    title: 'Try a practice ride',
+                    value: '',
+                    subtitle: 'With two pretend riders',
+                    onTap: () => ref.read(partyProvider).value == null
+                        ? push(context, const StartScreen(practice: true))
+                        : showMessage(context, 'Finish your party first.'),
+                  ),
                   _HubRow(
                     title: 'Sign out',
                     value: '',
@@ -264,27 +226,16 @@ class _PreviewCard extends StatelessWidget {
 }
 
 class _SectionHeader extends StatelessWidget {
-  const _SectionHeader({required this.title, this.subtitle});
+  const _SectionHeader({required this.title});
 
   final String title;
-  final String? subtitle;
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     return Padding(
       padding: const EdgeInsets.fromLTRB(4, 20, 4, 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(title, style: text.titleMedium),
-          if (subtitle != null)
-            Text(
-              subtitle!,
-              style: text.bodySmall!.copyWith(color: HuddleColors.muted),
-            ),
-        ],
-      ),
+      child: Text(title, style: text.titleMedium),
     );
   }
 }

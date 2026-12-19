@@ -119,7 +119,10 @@ Future<void> advancePractice(
         ),
         transaction: tx,
       );
-      final updated = seatedMembers.length + 1 >= party.seats
+      // A party at Meet stays there. Only a gathering one becomes full.
+      final updated =
+          formingParty.contains(party.status) &&
+              seatedMembers.length + 1 >= party.seats
           ? await Party.db.updateRow(
               session,
               party.copyWith(status: PartyStatus.full),
@@ -145,7 +148,7 @@ Future<void> advancePractice(
       await _schedule(session, partyId, [
         (
           isAsha ? PracticeStep.hereAsha : PracticeStep.hereRavi,
-          isAsha ? const Duration(seconds: 3) : const Duration(seconds: 6),
+          const Duration(seconds: 3),
         ),
       ]);
     }

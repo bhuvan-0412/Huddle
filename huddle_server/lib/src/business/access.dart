@@ -26,3 +26,8 @@ Future<Profile> requireProfile(Session session) async {
 extension ShownName on Profile {
   String get shownName => showUsername ? username : displayName;
 }
+
+extension SeatName on PartyMember {
+  /// The person in the seat, who may not be the one who booked it.
+  String seatName(Profile booker) => riderName ?? booker.shownName;
+}

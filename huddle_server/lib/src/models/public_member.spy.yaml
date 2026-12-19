@@ -3,6 +3,8 @@ class: PublicMember
 fields:
   id: int
   shownName: String
+  ### Who booked the seat, when it is for someone else.
+  bookedBy: String?
   status: MemberStatus
   etaAt: DateTime
   isLeader: bool

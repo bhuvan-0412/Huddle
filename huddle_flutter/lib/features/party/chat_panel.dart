@@ -58,9 +58,7 @@ class _ChatPanelState extends ConsumerState<ChatPanel> {
       return const SingleChildScrollView(
         child: StateMessage(
           title: 'Say hello',
-          body:
-              'Everyone in the party reads this chat. Quick replies reach each '
-              'person in their own language.',
+          body: 'Quick replies are translated for everyone.',
         ),
       );
     }

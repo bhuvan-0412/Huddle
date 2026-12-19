@@ -133,7 +133,7 @@ void main() {
       test('women-only parties are hidden from and closed to others', () async {
         await expectLater(
           post(leader, womenOnly: true),
-          failsWith('Only women'),
+          failsWith('for women riders'),
         );
         final id = (await post(sana, womenOnly: true)).party.id;
         final board = await endpoints.party.board(ravi.as, spots.placeId);
@@ -602,7 +602,7 @@ void main() {
 
     test('signed-out callers are refused', () async {
       await expectLater(
-        endpoints.party.places(base),
+        endpoints.party.areas(base),
         throwsA(isA<ServerpodUnauthenticatedException>()),
       );
     });
@@ -617,8 +617,6 @@ void main() {
       expect(b.id, a.id);
       expect(a.name, startsWith('Near '));
       expect(spots.placeId, isNot(a.id));
-      final listed = await endpoints.party.places(sana.as);
-      expect(listed.map((p) => p.id), isNot(contains(a.id)));
     });
 
     test('a pickup outside Hyderabad is refused', () async {

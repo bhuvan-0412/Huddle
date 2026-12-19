@@ -51,7 +51,7 @@ class _EditScaffold extends StatelessWidget {
       if (leave && context.mounted) Navigator.of(context).pop();
     },
     child: Scaffold(
-      appBar: AppBar(title: Text(title)),
+      appBar: PhoneBar(title: Text(title)),
       body: PhoneWidth(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
@@ -91,7 +91,7 @@ class _NicknamePageState extends ConsumerState<NicknamePage> {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('Nickname')),
+      appBar: PhoneBar(title: const Text('Nickname')),
       body: PhoneWidth(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
@@ -99,8 +99,7 @@ class _NicknamePageState extends ConsumerState<NicknamePage> {
             Text(_current, style: text.headlineMedium),
             const SizedBox(height: 8),
             Text(
-              'Changing your nickname keeps your same ride track record. '
-              'You cannot change it while in a party.',
+              'Your ride record stays the same.',
               style: text.bodyMedium,
             ),
             if (_error != null) ...[
@@ -173,35 +172,37 @@ class _ShownNamePageState extends ConsumerState<ShownNamePage> {
     title: 'Show to others',
     dirty: _dirty,
     children: [
-      SegmentedButton(
-        showSelectedIcon: false,
-        segments: [
-          ButtonSegment(value: true, label: Text(widget.profile.username)),
-          const ButtonSegment(value: false, label: Text('My real name')),
-        ],
-        selected: {_showUsername},
-        onSelectionChanged: (s) => setState(() {
-          _showUsername = s.first;
+      NameChoice(
+        title: 'My name',
+        subtitle: 'Easier to spot you.',
+        selected: !_showUsername,
+        onTap: () => setState(() {
+          _showUsername = false;
+          _error = null;
+        }),
+        child: _showUsername
+            ? null
+            : TextField(
+                controller: _name,
+                textCapitalization: TextCapitalization.words,
+                onChanged: (_) => setState(() => _error = null),
+                decoration: InputDecoration(
+                  labelText: 'Your name',
+                  errorText: _error,
+                ),
+              ),
+      ),
+      const SizedBox(height: 10),
+      NameChoice(
+        title: 'Nickname: ${widget.profile.username}',
+        subtitle: 'Hides your real name.',
+        selected: _showUsername,
+        onTap: () => setState(() {
+          _showUsername = true;
           _error = null;
         }),
       ),
-      const SizedBox(height: 12),
-      if (!_showUsername) ...[
-        Text(
-          'Everyone in your party will see it.',
-          style: Theme.of(context).textTheme.bodySmall,
-        ),
-        const SizedBox(height: 12),
-        TextField(
-          controller: _name,
-          textCapitalization: TextCapitalization.words,
-          onChanged: (_) => setState(() => _error = null),
-          decoration: InputDecoration(
-            labelText: 'Real name',
-            errorText: _error,
-          ),
-        ),
-      ] else if (_error != null)
+      if (_showUsername && _error != null)
         Text(
           _error!,
           style: Theme.of(context).textTheme.bodySmall!.copyWith(
@@ -304,7 +305,7 @@ class _GenderPageState extends ConsumerState<GenderPage> {
     dirty: _dirty,
     children: [
       Text(
-        'Never shown. It decides who sees women-only parties.',
+        'Private. Used for women-only parties.',
         style: Theme.of(context).textTheme.bodyMedium,
       ),
       const SizedBox(height: 16),
@@ -315,7 +316,7 @@ class _GenderPageState extends ConsumerState<GenderPage> {
           for (final (value, label) in const [
             (Gender.female, 'Female'),
             (Gender.male, 'Male'),
-            (Gender.other, 'Other or prefer not to say'),
+            (Gender.other, 'Other'),
           ])
             ChoiceChip(
               label: Text(label),
@@ -451,7 +452,7 @@ class _EmergencyContactPageState extends ConsumerState<EmergencyContactPage> {
     dirty: _dirty,
     children: [
       Text(
-        'You can text them your trip in one tap. Only you see this number.',
+        'Private. Text them your trip in one tap.',
         style: Theme.of(context).textTheme.bodyMedium,
       ),
       const SizedBox(height: 16),
@@ -476,7 +477,7 @@ class BlockedPeoplePage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => Scaffold(
-    appBar: AppBar(title: const Text('Blocked people')),
+    appBar: PhoneBar(title: const Text('Blocked people')),
     body: PhoneWidth(
       child: switch (ref.watch(blockedProvider)) {
         AsyncValue(value: final people?) when people.isEmpty =>
@@ -621,8 +622,7 @@ class _EmailVerificationPageState extends ConsumerState<EmailVerificationPage> {
       dirty: _dirty,
       children: [
         Text(
-          'An email verified badge does not prove identity or gender. Your '
-          'address is never shown to other riders.',
+          'Riders see a badge, never your address.',
           style: text.bodyMedium,
         ),
         const SizedBox(height: 16),

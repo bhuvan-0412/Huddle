@@ -10,4 +10,5 @@ fields:
   emergencyContact: String
   verifiedEmail: String?
   emailVerifiedAt: DateTime?
+  womenOnlyPaused: bool
   complete: bool

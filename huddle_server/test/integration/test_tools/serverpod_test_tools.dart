@@ -12,6 +12,7 @@
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 import 'dart:async' as _ida;
+import 'dart:convert' as _idc;
 import 'dart:io' as _idi;
 import 'dart:typed_data' as _idt;
 import 'package:huddle_server/src/generated/app_language.dart' as _i75hq9yn;
@@ -27,12 +28,14 @@ import 'package:huddle_server/src/generated/my_profile.dart' as _iq4za4hq;
 import 'package:huddle_server/src/generated/party_detail.dart' as _ih8x0zhp;
 import 'package:huddle_server/src/generated/party_event.dart' as _i9pg0ibm;
 import 'package:huddle_server/src/generated/party_view.dart' as _iav107ak;
+import 'package:huddle_server/src/generated/past_ride.dart' as _ipb57cmy;
 import 'package:huddle_server/src/generated/phrase_key.dart' as _iyug6zr9;
 import 'package:huddle_server/src/generated/place.dart' as _iiwhk6q1;
 import 'package:huddle_server/src/generated/place_result.dart' as _i47rvw56;
 import 'package:huddle_server/src/generated/public_member.dart' as _i8so0emr;
 import 'package:huddle_server/src/generated/report_reason.dart' as _isi1rgqn;
 import 'package:huddle_server/src/generated/ride_summary.dart' as _i462gp1q;
+import 'package:huddle_server/src/generated/rider.dart' as _i10vmwr4;
 import 'package:huddle_server/src/generated/vehicle.dart' as _iveo10t4;
 import 'package:huddle_server/src/generated/voice_clip.dart' as _i7l49uwq;
 import 'package:serverpod/serverpod.dart' as _is;
@@ -410,8 +413,9 @@ class _LiveEndpoint {
 
   _ida.Stream<_i9pg0ibm.PartyEvent> place(
     _ist.TestSessionBuilder sessionBuilder,
-    int placeId,
-  ) {
+    int placeId, {
+    _i7r9j00r.Gender? riding,
+  }) {
     var _localTestStreamManager =
         _ist.TestStreamManager<_i9pg0ibm.PartyEvent>();
     _ist.callStreamFunctionAndHandleExceptions(
@@ -426,7 +430,12 @@ class _LiveEndpoint {
               createSessionCallback: (_) => _localUniqueSession,
               endpointPath: 'live',
               methodName: 'place',
-              arguments: {'placeId': placeId},
+              arguments: {
+                'placeId': placeId,
+                'riding': _idc.jsonDecode(
+                  _is.SerializationManager.encode(riding),
+                ),
+              },
               requestedInputStreams: [],
               serializationManager: _serializationManager,
             );
@@ -484,36 +493,6 @@ class _PartyEndpoint {
   final _is.EndpointDispatch _endpointDispatch;
 
   final _is.SerializationManager _serializationManager;
-
-  _ida.Future<List<_iiwhk6q1.Place>> places(
-    _ist.TestSessionBuilder sessionBuilder,
-  ) async {
-    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
-      var _localUniqueSession =
-          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
-            endpoint: 'party',
-            method: 'places',
-          );
-      try {
-        var _localCallContext = await _endpointDispatch.getMethodCallContext(
-          createSessionCallback: (_) => _localUniqueSession,
-          endpointPath: 'party',
-          methodName: 'places',
-          parameters: _ist.testObjectToJson({}),
-          serializationManager: _serializationManager,
-        );
-        var _localReturnValue =
-            await (_localCallContext.method.call(
-                  _localUniqueSession,
-                  _localCallContext.arguments,
-                )
-                as _ida.Future<List<_iiwhk6q1.Place>>);
-        return _localReturnValue;
-      } finally {
-        await _localUniqueSession.close();
-      }
-    });
-  }
 
   _ida.Future<_iiwhk6q1.Place> place(
     _ist.TestSessionBuilder sessionBuilder,
@@ -678,8 +657,9 @@ class _PartyEndpoint {
 
   _ida.Future<List<_iav107ak.PartyView>> board(
     _ist.TestSessionBuilder sessionBuilder,
-    int placeId,
-  ) async {
+    int placeId, {
+    _i7r9j00r.Gender? riding,
+  }) async {
     return _ist.callAwaitableFunctionAndHandleExceptions(() async {
       var _localUniqueSession =
           (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
@@ -691,7 +671,10 @@ class _PartyEndpoint {
           createSessionCallback: (_) => _localUniqueSession,
           endpointPath: 'party',
           methodName: 'board',
-          parameters: _ist.testObjectToJson({'placeId': placeId}),
+          parameters: _ist.testObjectToJson({
+            'placeId': placeId,
+            'riding': riding,
+          }),
           serializationManager: _serializationManager,
         );
         var _localReturnValue =
@@ -749,6 +732,8 @@ class _PartyEndpoint {
     required int leavesInMinutes,
     required int etaMinutes,
     required int quotedFare,
+    _i10vmwr4.Rider? rider,
+    bool? practice,
   }) async {
     return _ist.callAwaitableFunctionAndHandleExceptions(() async {
       var _localUniqueSession =
@@ -772,6 +757,8 @@ class _PartyEndpoint {
             'leavesInMinutes': leavesInMinutes,
             'etaMinutes': etaMinutes,
             'quotedFare': quotedFare,
+            'rider': rider,
+            'practice': practice,
           }),
           serializationManager: _serializationManager,
         );
@@ -795,6 +782,7 @@ class _PartyEndpoint {
     required double destLng,
     required int radiusM,
     required int etaMinutes,
+    _i7r9j00r.Gender? riding,
   }) async {
     return _ist.callAwaitableFunctionAndHandleExceptions(() async {
       var _localUniqueSession =
@@ -813,6 +801,7 @@ class _PartyEndpoint {
             'destLng': destLng,
             'radiusM': radiusM,
             'etaMinutes': etaMinutes,
+            'riding': riding,
           }),
           serializationManager: _serializationManager,
         );
@@ -836,6 +825,7 @@ class _PartyEndpoint {
     required double destLat,
     required double destLng,
     required int radiusM,
+    _i10vmwr4.Rider? rider,
   }) async {
     return _ist.callAwaitableFunctionAndHandleExceptions(() async {
       var _localUniqueSession =
@@ -854,6 +844,7 @@ class _PartyEndpoint {
             'destLat': destLat,
             'destLng': destLng,
             'radiusM': radiusM,
+            'rider': rider,
           }),
           serializationManager: _serializationManager,
         );
@@ -1061,37 +1052,6 @@ class _PartyEndpoint {
                   _localCallContext.arguments,
                 )
                 as _ida.Future<void>);
-        return _localReturnValue;
-      } finally {
-        await _localUniqueSession.close();
-      }
-    });
-  }
-
-  _ida.Future<_ih8x0zhp.PartyDetail> practice(
-    _ist.TestSessionBuilder sessionBuilder,
-    int partyId,
-  ) async {
-    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
-      var _localUniqueSession =
-          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
-            endpoint: 'party',
-            method: 'practice',
-          );
-      try {
-        var _localCallContext = await _endpointDispatch.getMethodCallContext(
-          createSessionCallback: (_) => _localUniqueSession,
-          endpointPath: 'party',
-          methodName: 'practice',
-          parameters: _ist.testObjectToJson({'partyId': partyId}),
-          serializationManager: _serializationManager,
-        );
-        var _localReturnValue =
-            await (_localCallContext.method.call(
-                  _localUniqueSession,
-                  _localCallContext.arguments,
-                )
-                as _ida.Future<_ih8x0zhp.PartyDetail>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
@@ -1943,6 +1903,36 @@ class _RideEndpoint {
   final _is.EndpointDispatch _endpointDispatch;
 
   final _is.SerializationManager _serializationManager;
+
+  _ida.Future<List<_ipb57cmy.PastRide>> past(
+    _ist.TestSessionBuilder sessionBuilder,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'ride',
+            method: 'past',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'ride',
+          methodName: 'past',
+          parameters: _ist.testObjectToJson({}),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<List<_ipb57cmy.PastRide>>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
 
   _ida.Future<_i462gp1q.RideSummary> summary(
     _ist.TestSessionBuilder sessionBuilder,

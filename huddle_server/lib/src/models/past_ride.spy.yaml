@@ -1,0 +1,12 @@
+### One finished ride in the caller's own history.
+class: PastRide
+fields:
+  partyId: int
+  from: String
+  to: String
+  endedAt: DateTime
+  people: int
+  ### The caller's own share, in rupees.
+  share: double
+  ### Set when the ride was booked for someone else.
+  riderName: String?

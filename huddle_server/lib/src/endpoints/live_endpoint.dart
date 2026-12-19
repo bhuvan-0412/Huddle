@@ -3,6 +3,7 @@ import 'package:serverpod/serverpod.dart';
 
 import '../business/access.dart';
 import '../business/live.dart';
+import '../business/matching.dart';
 import '../business/party_rules.dart';
 import '../generated/protocol.dart';
 
@@ -18,13 +19,18 @@ class LiveEndpoint extends Endpoint {
   static final _watching = <int, Map<int, int>>{};
 
   /// The board at a pickup point, with how many people are looking at it.
-  Stream<PartyEvent> place(Session session, int placeId) async* {
+  /// [riding] is the gender of the person the caller is booking for, if any.
+  Stream<PartyEvent> place(
+    Session session,
+    int placeId, {
+    Gender? riding,
+  }) async* {
     final me = await requireProfile(session);
     final events = StreamGroup.merge([
       session.messages.createStream<PartyEvent>(
         placeChannel(placeId, womenOnly: false),
       ),
-      if (me.gender == Gender.female)
+      if (mayUseWomenOnly(me, riding: riding))
         session.messages.createStream<PartyEvent>(
           placeChannel(placeId, womenOnly: true),
         ),

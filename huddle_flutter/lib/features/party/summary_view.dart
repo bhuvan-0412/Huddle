@@ -12,7 +12,9 @@ import '../../widgets/email_verified_badge.dart';
 import '../../widgets/journey_bar.dart';
 import '../../widgets/rings.dart';
 import 'chat_screen.dart';
+import 'look_back_screen.dart';
 import 'member_row.dart';
+import 'party_screen.dart';
 import 'ride_view.dart';
 import 'vehicle_card.dart';
 
@@ -33,6 +35,7 @@ class SummaryView extends ConsumerWidget {
     final solo = detail.members.length < 2;
     final dismiss = ref.read(partyProvider.notifier).dismiss;
     return Scaffold(
+      appBar: partyBar(ref, detail),
       bottomNavigationBar: BottomActions(
         children: [
           if (reached)
@@ -44,9 +47,12 @@ class SummaryView extends ConsumerWidget {
       body: SafeArea(
         child: PhoneWidth(
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
             children: [
-              const JourneyBar(step: JourneyStep.destination),
+              JourneyBar(
+                step: JourneyStep.destination,
+                onLookBack: (s) => lookBack(context, detail, s),
+              ),
               if (party.practice) ...[
                 const SizedBox(height: 12),
                 const PracticeBanner(),
@@ -77,8 +83,7 @@ class SummaryView extends ConsumerWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Cash or any payment app, at the drop. Huddle never handles '
-                  'the money.',
+                  'Pay by cash or any app.',
                   style: text.bodyMedium,
                 ),
                 const SizedBox(height: 20),
@@ -91,8 +96,7 @@ class SummaryView extends ConsumerWidget {
                 if (payer.isMe &&
                     detail.members.any((m) => !m.isMe && !m.practice))
                   Text(
-                    'Marking someone unpaid shows on their track record. You '
-                    'can undo it here.',
+                    'Unpaid shows on their record. You can undo it.',
                     style: text.bodySmall,
                   ),
                 for (final m in detail.members)
@@ -125,8 +129,7 @@ class SummaryView extends ConsumerWidget {
               const SizedBox(height: 16),
               if (!reached) ...[
                 Text(
-                  "Tap I've reached once you're at your own destination, not "
-                  'just at the drop. Your shared trip stays live until then.',
+                  "Tap I've reached at your own stop. It ends your shared trip.",
                   style: text.bodySmall,
                 ),
                 ActionButton(
@@ -176,7 +179,7 @@ class _SoloSummary extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            'Solo rides do not change your shared ride count.',
+            'Solo rides don\u2019t count as shared.',
             style: text.bodySmall,
           ),
         ],
@@ -203,7 +206,6 @@ class _Saved extends StatelessWidget {
           members: detail.members,
           top: 'You saved',
           amount: saved,
-          go: goPalette[(detail.colorIndex ?? 0) % goPalette.length],
         ),
         const SizedBox(height: 12),
         Text(

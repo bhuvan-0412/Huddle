@@ -4,12 +4,58 @@ import '../business/access.dart';
 import '../business/errors.dart';
 import '../business/matching.dart';
 import '../business/party_rules.dart';
+import '../business/views.dart';
 import '../generated/protocol.dart';
 
 /// The ride summary everyone gets together.
 class RideEndpoint extends Endpoint {
   @override
   bool get requireLogin => true;
+
+  /// The caller's last 30 finished rides, newest first. Practice isn't kept.
+  Future<List<PastRide>> past(Session session) async {
+    final me = await requireProfile(session);
+    final mine = {
+      for (final m in await PartyMember.db.find(
+        session,
+        where: (t) => t.profileId.equals(me.id!) & t.status.inSet(seated),
+      ))
+        m.partyId: m,
+    };
+    if (mine.isEmpty) return [];
+    final parties = await Party.db.find(
+      session,
+      where: (t) =>
+          t.id.inSet(mine.keys.toSet()) &
+          t.status.equals(PartyStatus.done) &
+          t.startedAt.notEquals(null) &
+          t.practice.equals(false),
+      orderBy: (t) => t.doneAt.desc(),
+      limit: 30,
+      include: Party.include(place: Place.include(), area: Area.include()),
+    );
+    final riders = parties.isEmpty
+        ? <PartyMember>[]
+        : await PartyMember.db.find(
+            session,
+            where: (t) =>
+                t.partyId.inSet({for (final p in parties) p.id!}) &
+                t.status.inSet(seated),
+          );
+    return [
+      for (final p in parties)
+        if (riders.where((m) => m.partyId == p.id).length case final people)
+          PastRide(
+            partyId: p.id!,
+            from: p.place!.name,
+            to: dropName(p),
+            endedAt: p.doneAt ?? p.leavesAt,
+            people: people,
+            share: equalShare(p.quotedFare, people),
+            riderName: mine[p.id]!.riderName,
+          ),
+    ];
+  }
 
   Future<RideSummary> summary(Session session, int partyId) async {
     final me = await requireProfile(session);

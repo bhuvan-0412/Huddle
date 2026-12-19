@@ -3,12 +3,12 @@ import '../core/theme.dart';
 
 /// The four parts of a shared ride, the same on every screen.
 enum JourneyStep {
-  gather('Gather', 'Wait here while people join and agree on the drop.'),
-  meet('Meet', 'Phones turn the same colour so you can spot each other.'),
-  ride('Ride', 'Track the trip, talk to the driver and share your trip link.'),
+  gather('Gather', 'People join your party.'),
+  meet('Meet', 'Find each other at the pickup.'),
+  ride('Ride', 'Share your trip and talk to the driver.'),
   destination(
     'Destination',
-    'See who to pay, then tap I\'ve reached once you arrive.',
+    'See who to pay.',
   );
 
   const JourneyStep(this.label, this.summary);
@@ -17,19 +17,14 @@ enum JourneyStep {
   final String summary;
 }
 
-/// Shows how far along the ride is. Tapping opens a read-only preview of all
-/// four steps.
+/// Shows how far along the ride is. Tapping a finished step looks back at it.
+/// Tapping any other explains all four.
 class JourneyBar extends StatelessWidget {
-  const JourneyBar({
-    super.key,
-    required this.step,
-    this.color = HuddleColors.ink,
-  });
+  const JourneyBar({super.key, required this.step, this.onLookBack});
 
   final JourneyStep step;
 
-  /// Line and text colour, for a coloured screen.
-  final Color color;
+  final ValueChanged<JourneyStep>? onLookBack;
 
   void _showSteps(BuildContext context) {
     final text = Theme.of(context).textTheme;
@@ -94,58 +89,63 @@ class JourneyBar extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme.labelMedium!;
+  Widget build(BuildContext context) => Row(
+    spacing: 6,
+    children: [
+      for (final s in JourneyStep.values)
+        Expanded(
+          // "Destination" is longer, so give it more width rather than
+          // shrinking its label at 320 px.
+          flex: s == JourneyStep.destination ? 14 : 10,
+          child: _step(context, s),
+        ),
+    ],
+  );
+
+  Widget _step(BuildContext context, JourneyStep s) {
+    final done = s.index < step.index;
+    final back = done ? onLookBack : null;
+    final state = s == step
+        ? ', now'
+        : done
+        ? ', done'
+        : '';
     return Semantics(
       button: true,
       label:
-          'Step ${step.index + 1} of ${JourneyStep.values.length}: '
-          '${step.label}. Tap to see all steps.',
+          '${s.label}, step ${s.index + 1} of ${JourneyStep.values.length}'
+          '$state. '
+          '${back != null ? 'Tap to look back.' : 'Tap to see all steps.'}',
       excludeSemantics: true,
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
-        onTap: () => _showSteps(context),
+        onTap: () => back != null ? back(s) : _showSteps(context),
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6),
-          child: Row(
-            spacing: 6,
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          child: Column(
             children: [
-              for (final s in JourneyStep.values)
-                Expanded(
-                  // "Destination" is longer, so give it more width rather than
-                  // shrinking its label at 320 px.
-                  flex: s == JourneyStep.destination ? 14 : 10,
-                  child: Column(
-                    children: [
-                      Container(
-                        height: s == step ? 8 : 4,
-                        margin: EdgeInsets.symmetric(
-                          vertical: s == step ? 0 : 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: s.index <= step.index
-                              ? color
-                              : color.withValues(alpha: 0.3),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        s.label,
-                        maxLines: 1,
-                        overflow: TextOverflow.visible,
-                        softWrap: false,
-                        textAlign: TextAlign.center,
-                        style: text.copyWith(
-                          color: color,
-                          fontWeight: s == step
-                              ? FontWeight.w800
-                              : FontWeight.w400,
-                        ),
-                      ),
-                    ],
-                  ),
+              Container(
+                height: s == step ? 8 : 4,
+                margin: EdgeInsets.symmetric(vertical: s == step ? 0 : 2),
+                decoration: BoxDecoration(
+                  color: s.index <= step.index
+                      ? HuddleColors.ink
+                      : HuddleColors.ink.withValues(alpha: 0.3),
+                  borderRadius: BorderRadius.circular(8),
                 ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                s.label,
+                maxLines: 1,
+                overflow: TextOverflow.visible,
+                softWrap: false,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                  fontWeight: s == step ? FontWeight.w800 : FontWeight.w400,
+                  decoration: back != null ? TextDecoration.underline : null,
+                ),
+              ),
             ],
           ),
         ),

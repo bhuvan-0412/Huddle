@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:huddle_client/huddle_client.dart';
 
 import '../../client.dart';
@@ -10,22 +11,25 @@ import '../home/route_map.dart';
 import '../voice/driver_screen.dart';
 import 'chat_screen.dart';
 import 'fare_line.dart';
+import 'look_back_screen.dart';
 import 'member_row.dart';
+import 'party_screen.dart';
 import 'ride_links.dart';
 import 'vehicle_card.dart';
 
 /// On the way: the route, the driver, the trip link, then the drop.
-class RideView extends StatelessWidget {
+class RideView extends ConsumerWidget {
   const RideView({super.key, required this.detail});
 
   final PartyDetail detail;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final text = Theme.of(context).textTheme;
     final party = detail.party;
     final leader = detail.me.isLeader;
     return Scaffold(
+      appBar: partyBar(ref, detail),
       bottomNavigationBar: leader
           ? BottomActions(
               children: [
@@ -39,9 +43,12 @@ class RideView extends StatelessWidget {
       body: SafeArea(
         child: PhoneWidth(
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
             children: [
-              const JourneyBar(step: JourneyStep.ride),
+              JourneyBar(
+                step: JourneyStep.ride,
+                onLookBack: (s) => lookBack(context, detail, s),
+              ),
               if (party.practice) ...[
                 const SizedBox(height: 12),
                 const PracticeBanner(),
@@ -62,6 +69,7 @@ class RideView extends StatelessWidget {
                       lat: party.dropLat!,
                       lng: party.dropLng!,
                       name: party.dropLabel,
+                      origin: null,
                     ),
                     radiusM: 0,
                     me: null,
@@ -116,10 +124,8 @@ class RideView extends StatelessWidget {
               const SizedBox(height: 16),
               Text(
                 leader
-                    ? "Tap We're at the drop when you get there. Everyone then "
-                          'sees who to pay.'
-                    : '${party.leaderName} ends the ride at the drop. Then you '
-                          'see who pays whom.',
+                    ? 'End the ride at the drop to see who to pay.'
+                    : '${party.leaderName} ends the ride at the drop.',
                 style: text.bodySmall,
               ),
               const SizedBox(height: 12),

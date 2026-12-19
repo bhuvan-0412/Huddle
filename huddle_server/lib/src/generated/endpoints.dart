@@ -17,6 +17,7 @@ import 'package:huddle_server/src/generated/gender.dart' as _i7r9j00r;
 import 'package:huddle_server/src/generated/join_mode.dart' as _im7vvlju;
 import 'package:huddle_server/src/generated/phrase_key.dart' as _iyug6zr9;
 import 'package:huddle_server/src/generated/report_reason.dart' as _isi1rgqn;
+import 'package:huddle_server/src/generated/rider.dart' as _i10vmwr4;
 import 'package:huddle_server/src/generated/vehicle.dart' as _iveo10t4;
 import 'package:serverpod/serverpod.dart' as _is;
 import 'package:serverpod_auth_core_server/serverpod_auth_core_server.dart'
@@ -205,6 +206,11 @@ class Endpoints extends _is.EndpointDispatch {
               type: _is.getType<int>(),
               nullable: false,
             ),
+            'riding': _is.ParameterDescription(
+              name: 'riding',
+              type: _is.getType<_i7r9j00r.Gender?>(),
+              nullable: true,
+            ),
           },
           streamParams: {},
           returnType: _is.MethodStreamReturnType.streamType,
@@ -216,6 +222,7 @@ class Endpoints extends _is.EndpointDispatch {
               ) => (endpoints['live'] as _ixgr9pqx.LiveEndpoint).place(
                 session,
                 params['placeId'],
+                riding: params['riding'],
               ),
         ),
         'party': _is.MethodStreamConnector(
@@ -245,17 +252,6 @@ class Endpoints extends _is.EndpointDispatch {
       name: 'party',
       endpoint: endpoints['party']!,
       methodConnectors: {
-        'places': _is.MethodConnector(
-          name: 'places',
-          params: {},
-          call:
-              (
-                _is.Session session,
-                Map<String, dynamic> params,
-              ) async => (endpoints['party'] as _itnph8yg.PartyEndpoint).places(
-                session,
-              ),
-        ),
         'place': _is.MethodConnector(
           name: 'place',
           params: {
@@ -359,6 +355,11 @@ class Endpoints extends _is.EndpointDispatch {
               type: _is.getType<int>(),
               nullable: false,
             ),
+            'riding': _is.ParameterDescription(
+              name: 'riding',
+              type: _is.getType<_i7r9j00r.Gender?>(),
+              nullable: true,
+            ),
           },
           call:
               (
@@ -367,6 +368,7 @@ class Endpoints extends _is.EndpointDispatch {
               ) async => (endpoints['party'] as _itnph8yg.PartyEndpoint).board(
                 session,
                 params['placeId'],
+                riding: params['riding'],
               ),
         ),
         'suggestedRadius': _is.MethodConnector(
@@ -432,6 +434,16 @@ class Endpoints extends _is.EndpointDispatch {
               type: _is.getType<int>(),
               nullable: false,
             ),
+            'rider': _is.ParameterDescription(
+              name: 'rider',
+              type: _is.getType<_i10vmwr4.Rider?>(),
+              nullable: true,
+            ),
+            'practice': _is.ParameterDescription(
+              name: 'practice',
+              type: _is.getType<bool?>(),
+              nullable: true,
+            ),
           },
           call:
               (
@@ -449,6 +461,8 @@ class Endpoints extends _is.EndpointDispatch {
                 leavesInMinutes: params['leavesInMinutes'],
                 etaMinutes: params['etaMinutes'],
                 quotedFare: params['quotedFare'],
+                rider: params['rider'],
+                practice: params['practice'],
               ),
         ),
         'search': _is.MethodConnector(
@@ -479,6 +493,11 @@ class Endpoints extends _is.EndpointDispatch {
               type: _is.getType<int>(),
               nullable: false,
             ),
+            'riding': _is.ParameterDescription(
+              name: 'riding',
+              type: _is.getType<_i7r9j00r.Gender?>(),
+              nullable: true,
+            ),
           },
           call:
               (
@@ -491,6 +510,7 @@ class Endpoints extends _is.EndpointDispatch {
                 destLng: params['destLng'],
                 radiusM: params['radiusM'],
                 etaMinutes: params['etaMinutes'],
+                riding: params['riding'],
               ),
         ),
         'join': _is.MethodConnector(
@@ -521,6 +541,11 @@ class Endpoints extends _is.EndpointDispatch {
               type: _is.getType<int>(),
               nullable: false,
             ),
+            'rider': _is.ParameterDescription(
+              name: 'rider',
+              type: _is.getType<_i10vmwr4.Rider?>(),
+              nullable: true,
+            ),
           },
           call:
               (
@@ -533,6 +558,7 @@ class Endpoints extends _is.EndpointDispatch {
                 destLat: params['destLat'],
                 destLng: params['destLng'],
                 radiusM: params['radiusM'],
+                rider: params['rider'],
               ),
         ),
         'approve': _is.MethodConnector(
@@ -663,25 +689,6 @@ class Endpoints extends _is.EndpointDispatch {
                     session,
                     params['partyId'],
                     params['quotedFare'],
-                  ),
-        ),
-        'practice': _is.MethodConnector(
-          name: 'practice',
-          params: {
-            'partyId': _is.ParameterDescription(
-              name: 'partyId',
-              type: _is.getType<int>(),
-              nullable: false,
-            ),
-          },
-          call:
-              (
-                _is.Session session,
-                Map<String, dynamic> params,
-              ) async =>
-                  (endpoints['party'] as _itnph8yg.PartyEndpoint).practice(
-                    session,
-                    params['partyId'],
                   ),
         ),
         'go': _is.MethodConnector(
@@ -1199,6 +1206,16 @@ class Endpoints extends _is.EndpointDispatch {
       name: 'ride',
       endpoint: endpoints['ride']!,
       methodConnectors: {
+        'past': _is.MethodConnector(
+          name: 'past',
+          params: {},
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['ride'] as _irslfrr6.RideEndpoint).past(session),
+        ),
         'summary': _is.MethodConnector(
           name: 'summary',
           params: {

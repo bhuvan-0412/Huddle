@@ -8,7 +8,7 @@ import 'core/theme.dart';
 import 'features/auth/profile_screen.dart';
 import 'features/auth/sign_in_screen.dart';
 import 'features/home/big_board_screen.dart';
-import 'features/home/home_screen.dart';
+import 'features/home/shell.dart';
 import 'features/party/party_screen.dart';
 import 'providers/party.dart';
 import 'providers/session.dart';
@@ -69,7 +69,10 @@ class Gate extends ConsumerWidget {
     void backToStart() =>
         Navigator.of(context).popUntil((route) => route.isFirst);
     ref.listen(signedInProvider, (_, _) => backToStart());
-    ref.listen(partyProvider.select(_stage), (_, _) => backToStart());
+    ref.listen(partyProvider.select(_stage), (_, _) {
+      backToStart();
+      ref.read(awayProvider.notifier).go(false);
+    });
 
     if (!ref.watch(signedInProvider)) return const SignInScreen();
     return switch (ref.watch(profileProvider)) {
@@ -80,8 +83,9 @@ class Gate extends ConsumerWidget {
           when Uri.base.queryParameters.containsKey('board') =>
         const BigBoardScreen(),
       AsyncValue(hasValue: true) => switch (ref.watch(partyProvider)) {
-        AsyncValue(value: final party?) => PartyScreen(detail: party),
-        AsyncValue(hasValue: true) => const HomeScreen(),
+        AsyncValue(value: final party?) when !ref.watch(awayProvider) =>
+          PartyScreen(detail: party),
+        AsyncValue(hasValue: true) => const Shell(),
         AsyncValue(:final error?) => _Problem(
           error,
           () => ref.invalidate(partyProvider),

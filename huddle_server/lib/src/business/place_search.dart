@@ -124,7 +124,8 @@ class PlaceSearch {
         props['name'] ?? props['street'] ?? props['district'],
       );
       if (name.isEmpty) continue;
-      if (_isAdminArea(name)) continue;
+      // Charminar the monument is a place to go. Charminar mandal is not.
+      if (props['osm_key'] == 'boundary' || _isAdminArea(name)) continue;
 
       final district = _stripWard(
         _clean(props['district'] ?? props['suburb'] ?? props['neighbourhood']),
@@ -143,7 +144,11 @@ class PlaceSearch {
       final duplicate = out.any(
         (existing) =>
             existing.name.toLowerCase() == name.toLowerCase() &&
-            haversineM(existing.lat, existing.lng, lat, lng) < 80,
+            haversineM(existing.lat, existing.lng, lat, lng) <
+                // Two rows that read the same can't be told apart.
+                (existing.area.split(',').first == area.split(',').first
+                    ? 1500
+                    : 80),
       );
       if (duplicate) continue;
 
@@ -153,7 +158,7 @@ class PlaceSearch {
   }
 
   static bool _isAdminArea(String name) => RegExp(
-    r'\b(mandal|tehsil|taluk|taluka|district|division|circle|ward\s+\d+)\b',
+    r'(^ward\s+\d+$|\b(mandal|tehsil|taluka?)$)',
     caseSensitive: false,
   ).hasMatch(name);
 

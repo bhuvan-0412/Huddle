@@ -29,28 +29,23 @@ class EmailVerifiedBadge extends StatelessWidget {
   }
 }
 
-/// Quiet banner displayed on every step of a Demo mode practice ride.
+/// Quiet banner displayed on every step of a practice ride.
 class PracticeBanner extends StatelessWidget {
-  const PracticeBanner({super.key, this.color});
-
-  final Color? color;
+  const PracticeBanner({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final fg = color ?? HuddleColors.ink;
-    final bg = color == null
-        ? HuddleColors.panel
-        : color!.withValues(alpha: 0.14);
+    const fg = HuddleColors.ink;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
-        color: bg,
+        color: HuddleColors.panel,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: fg.withValues(alpha: 0.35)),
       ),
       child: Row(
         children: [
-          Icon(Icons.science_outlined, size: 18, color: fg),
+          const Icon(Icons.science_outlined, size: 18, color: fg),
           const SizedBox(width: 10),
           Expanded(
             child: Text(

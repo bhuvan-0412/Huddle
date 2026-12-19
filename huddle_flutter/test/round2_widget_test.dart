@@ -14,6 +14,11 @@ import 'package:huddle/providers/places.dart';
 import 'package:huddle/providers/session.dart';
 import 'package:huddle_client/huddle_client.dart';
 
+class _SignedIn extends SignedIn {
+  @override
+  bool build() => true;
+}
+
 void main() {
   final kothaguda = Area(
     id: 1,
@@ -34,8 +39,6 @@ void main() {
     name: 'Hitech City Metro',
     lat: 17.4483,
     lng: 78.3741,
-    custom: false,
-    demo: false,
     group: false,
   );
   final profile = MyProfile(
@@ -46,12 +49,13 @@ void main() {
     gender: Gender.female,
     language: AppLanguage.en,
     emergencyContact: '+919111111111',
+    womenOnlyPaused: false,
     complete: true,
   );
 
   baseOverrides({Spot? dest}) => [
+    signedInProvider.overrideWith(_SignedIn.new),
     pickupProvider.overrideWith((_) async => pickup),
-    placesProvider.overrideWith((_) async => [pickup]),
     areasProvider.overrideWith((_) async => [kothaguda, charminar]),
     suggestedRadiusProvider.overrideWith((_) async => 1000),
     boardProvider(1).overrideWith(() => _FakeBoardNotifier(1)),
@@ -71,6 +75,7 @@ void main() {
               lat: kothaguda.lat,
               lng: kothaguda.lng,
               name: kothaguda.name,
+              origin: null,
             ),
           ),
           child: MaterialApp(theme: huddleTheme(), home: const HomeScreen()),
@@ -97,6 +102,7 @@ void main() {
               lat: kothaguda.lat,
               lng: kothaguda.lng,
               name: kothaguda.name,
+              origin: null,
             ),
           ),
           child: MaterialApp(theme: huddleTheme(), home: const HomeScreen()),
@@ -124,6 +130,7 @@ void main() {
               lat: kothaguda.lat,
               lng: kothaguda.lng,
               name: kothaguda.name,
+              origin: null,
             ),
           ),
           child: MaterialApp(theme: huddleTheme(), home: const HomeScreen()),
@@ -201,6 +208,7 @@ void main() {
               lat: kothaguda.lat,
               lng: kothaguda.lng,
               name: kothaguda.name,
+              origin: null,
             ),
           ),
           child: MediaQuery(
@@ -295,6 +303,7 @@ class _FakeProfileNotifier extends ProfileNotifier {
     gender: Gender.female,
     language: AppLanguage.en,
     emergencyContact: '+919111111111',
+    womenOnlyPaused: false,
     complete: true,
   );
 }

@@ -9,15 +9,26 @@ import '../../core/material.dart';
 import '../../core/theme.dart';
 import '../../providers/party.dart';
 import '../../providers/places.dart';
-import '../../providers/session.dart';
+import '../../providers/rider.dart';
 import '../../widgets/common.dart';
 import '../../widgets/pickup_sheet.dart';
+import '../../widgets/rider_sheet.dart';
 import '../find/pin_map_screen.dart';
 
-/// Posts a party, organised into three groups: Where, When and how, and Who
-/// can join, with a live summary pinned above Create party.
+/// Posts a party in four short boxes: Where, Who, When, and Ride, with a live
+/// summary pinned above the button.
 class StartScreen extends ConsumerStatefulWidget {
-  const StartScreen({super.key});
+  const StartScreen({
+    super.key,
+    this.womenOnly = false,
+    this.practice = false,
+  });
+
+  /// Starts with Women only switched on.
+  final bool womenOnly;
+
+  /// Two pretend riders join, and nobody else sees it.
+  final bool practice;
 
   @override
   ConsumerState<StartScreen> createState() => _StartScreenState();
@@ -32,10 +43,11 @@ class _StartScreenState extends ConsumerState<StartScreen> {
   bool _showExactDrop = false;
   VehicleType _vehicle = VehicleType.auto;
   JoinMode _joinMode = JoinMode.instant;
-  bool _womenOnly = false;
+  late bool _womenOnly = widget.womenOnly;
   int _leaves = 10;
   int _eta = 0;
 
+  String? _pickupError;
   String? _dropError;
   String? _fareError;
   String? _submitError;
@@ -50,9 +62,7 @@ class _StartScreenState extends ConsumerState<StartScreen> {
     final pin = await Navigator.of(context).push<Spot>(
       MaterialPageRoute(
         builder: (_) => PinMapScreen(
-          note:
-              'Only your party sees this exact point, unless you show it to '
-              'everyone.',
+          note: 'Only your party sees this spot.',
           start: _to,
         ),
       ),
@@ -81,18 +91,16 @@ class _StartScreenState extends ConsumerState<StartScreen> {
     final to = _to;
     final place = ref.read(pickupProvider).value;
     final fare = int.tryParse(_fare.text);
-    final dropErr = (to == null || place == null)
-        ? 'Choose where the ride drops you.'
-        : null;
-    final fareErr = (fare == null || fare < 1)
-        ? 'Enter the quoted fare.'
-        : null;
+    final pickupErr = place == null ? 'Choose a pickup.' : null;
+    final dropErr = to == null ? 'Choose a drop.' : null;
+    final fareErr = (fare == null || fare < 1) ? 'Enter the fare.' : null;
     setState(() {
+      _pickupError = pickupErr;
       _dropError = dropErr;
       _fareError = fareErr;
       _submitError = null;
     });
-    if (dropErr != null) {
+    if (pickupErr != null || dropErr != null) {
       _scrollTo(_dropKey);
       return;
     }
@@ -109,22 +117,23 @@ class _StartScreenState extends ConsumerState<StartScreen> {
           dropLng: to.lng,
           vehicle: _vehicle,
           joinMode: _joinMode,
-          womenOnly: _womenOnly,
+          womenOnly: _womenOnly && ref.read(womenOnlyProvider).allowed,
+          rider: widget.practice ? null : ref.read(riderProvider),
+          practice: widget.practice,
           showExactDrop: _showExactDrop,
           quotedFare: fare!,
           leavesInMinutes: _leaves,
           etaMinutes: _eta,
         ),
       );
-      if (mounted) Navigator.of(context).pop();
+      // The app closes this page itself when the party opens.
     } catch (error) {
       if (mounted) setState(() => _submitError = messageOf(error));
     }
   }
 
   String _hiddenAreaLabel(List<Area> areas) {
-    final to = _to;
-    if (to == null) return 'area';
+    final to = _to!;
     if (to.landmark != null) return to.landmark!.locality;
     if (areas.isEmpty) return 'Hyderabad';
     const dist = Distance();
@@ -158,234 +167,200 @@ class _StartScreenState extends ConsumerState<StartScreen> {
     final errorColor = Theme.of(context).colorScheme.error;
     final place = ref.watch(pickupProvider).value;
     final areas = ref.watch(areasProvider).value ?? const [];
-    final isWoman = ref.watch(profileProvider).value?.gender == Gender.female;
+    final mayWomenOnly =
+        ref.watch(womenOnlyProvider).allowed && !widget.practice;
     final seats = seatsOf(_vehicle);
     final fare = int.tryParse(_fare.text);
     final shareText = fare != null && fare >= 1
-        ? '${rupees((fare * 100 / seats).ceil() / 100)} each if all $seats '
-              'seats fill.'
-        : 'What Uber, Ola, Rapido or an auto asks for the whole ride. '
-              'It is split equally, and you can change it later.';
+        ? '${rupees((fare * 100 / seats).ceil() / 100)} each if full.'
+        : 'For the whole ride. Split equally.';
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Create a party')),
+      appBar: PhoneBar(
+        title: Text(
+          widget.practice
+              ? 'Practice ride'
+              : _womenOnly && mayWomenOnly
+              ? 'Women-only party'
+              : 'Create a party',
+        ),
+      ),
       body: PhoneWidth(
-        child: ListView(
+        // Not lazy, so an error can always scroll its box back into view.
+        child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-          children: [
-            _GroupTitle('Where'),
-            Material(
-              color: Colors.white,
-              shape: const RoundedRectangleBorder(
-                borderRadius: BorderRadius.all(Radius.circular(18)),
-                side: BorderSide(color: HuddleColors.edge),
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: InkWell(
-                onTap: () => showPickupSheet(context, ref),
-                child: Padding(
-                  padding: const EdgeInsets.all(14),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.directions_walk),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text('From', style: text.bodySmall),
-                            Text(place?.name ?? '', style: text.titleMedium),
-                          ],
-                        ),
-                      ),
-                      Text('Change', style: text.labelMedium),
-                    ],
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Section(
+                key: _dropKey,
+                title: 'Where',
+                children: [
+                  TripRow(
+                    icon: Icons.trip_origin,
+                    label: 'From',
+                    value: place?.name ?? 'Choose a pickup',
+                    empty: place == null,
+                    error: place == null ? _pickupError : null,
+                    onTap: () => showPickupSheet(context, ref),
                   ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
-            Container(
-              key: _dropKey,
-              child: Field(
-                label: 'Drop at',
-                hint: 'One drop for everyone, with no stops on the way.',
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Material(
-                      color: Colors.white,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: const BorderRadius.all(
-                          Radius.circular(18),
-                        ),
-                        side: BorderSide(
-                          color: _dropError != null
-                              ? errorColor
-                              : HuddleColors.edge,
-                        ),
-                      ),
-                      clipBehavior: Clip.antiAlias,
-                      child: InkWell(
-                        onTap: _pickDrop,
-                        child: Padding(
-                          padding: const EdgeInsets.all(14),
-                          child: Row(
-                            children: [
-                              const Icon(Icons.flag_outlined),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Text(
-                                  _to == null
-                                      ? 'Search or pin on the map'
-                                      : _to!.name ??
-                                            _to!.landmark?.name ??
-                                            'Your pin on the map',
-                                  style: _to == null
-                                      ? text.bodyLarge!.copyWith(
-                                          color: HuddleColors.muted,
-                                        )
-                                      : text.titleMedium,
-                                ),
-                              ),
-                              const Icon(Icons.chevron_right),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                    if (_dropError != null) ...[
-                      const SizedBox(height: 6),
-                      Text(
-                        _dropError!,
-                        style: text.bodySmall!.copyWith(color: errorColor),
-                      ),
-                    ],
+                  const Divider(indent: 54),
+                  TripRow(
+                    icon: Icons.flag,
+                    label: 'Drop',
+                    value: _to == null
+                        ? 'Search or pin a place'
+                        : _to!.name ??
+                              _to!.landmark?.name ??
+                              'Your pin on the map',
+                    empty: _to == null,
+                    error: _dropError,
+                    onTap: _pickDrop,
+                  ),
+                  if (!widget.practice) ...[
+                    const Divider(indent: 54),
                     SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: const Text('Show exact drop point'),
+                      title: const Text('Show exact drop'),
                       subtitle: Text(
                         _showExactDrop
-                            ? 'Everyone at this pickup can see it.'
-                            : 'Others see "${_hiddenAreaLabel(areas)} area" '
-                                  "and a rounded distance until they're in "
-                                  'your party.',
+                            ? 'Everyone nearby can see it.'
+                            : _to == null
+                            ? 'Others see only the area.'
+                            : 'Others see "${_hiddenAreaLabel(areas)} area".',
                       ),
                       value: _showExactDrop,
                       onChanged: (v) => setState(() => _showExactDrop = v),
                     ),
                   ],
-                ),
-              ),
-            ),
-            const _GroupTitle('When and how'),
-            Field(
-              label: 'Leave in',
-              child: MinutesPicker(
-                options: const [5, 10, 15, 20, 30],
-                exact: true,
-                value: _leaves,
-                onChanged: (m) => setState(() {
-                  _leaves = m;
-                  if (_eta > m) _eta = m;
-                }),
-              ),
-            ),
-            Field(
-              label: "I'll be there in",
-              hint: 'Your own estimate. You can post from the metro.',
-              child: MinutesPicker(
-                options: [
-                  for (final m in const [0, 5, 10, 15, 20, 30])
-                    if (m <= _leaves) m,
                 ],
-                value: _eta,
-                onChanged: (m) => setState(() => _eta = m),
               ),
-            ),
-            Field(
-              label: 'Vehicle',
-              child: SizedBox(
-                width: double.infinity,
-                child: SegmentedButton(
-                  showSelectedIcon: false,
-                  segments: [
-                    for (final v in VehicleType.values)
-                      ButtonSegment(
-                        value: v,
-                        label: Text('${vehicleName(v)} (${seatsOf(v)})'),
+              if (!widget.practice)
+                Section(
+                  title: 'Who',
+                  children: [
+                    const RiderRow(),
+                    const Divider(),
+                    _Inset(
+                      Field(
+                        label: 'Joining',
+                        child: SegmentedButton(
+                          showSelectedIcon: false,
+                          segments: const [
+                            ButtonSegment(
+                              value: JoinMode.instant,
+                              label: Text('Anyone who fits'),
+                            ),
+                            ButtonSegment(
+                              value: JoinMode.approve,
+                              label: Text('I approve each'),
+                            ),
+                          ],
+                          selected: {_joinMode},
+                          onSelectionChanged: (s) =>
+                              setState(() => _joinMode = s.first),
+                        ),
                       ),
-                  ],
-                  selected: {_vehicle},
-                  onSelectionChanged: (s) => setState(() => _vehicle = s.first),
-                ),
-              ),
-            ),
-            Container(
-              key: _fareKey,
-              child: Field(
-                label: 'Quoted fare',
-                hint: shareText,
-                child: TextField(
-                  controller: _fare,
-                  keyboardType: TextInputType.number,
-                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                  onChanged: (_) => setState(() {
-                    _fareError = null;
-                    _submitError = null;
-                  }),
-                  decoration: InputDecoration(
-                    labelText: 'Fare',
-                    prefixText: '₹ ',
-                    errorText: _fareError,
-                  ),
-                ),
-              ),
-            ),
-            const _GroupTitle('Who can join'),
-            Field(
-              label: 'Joining',
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  SegmentedButton(
-                    showSelectedIcon: false,
-                    segments: const [
-                      ButtonSegment(
-                        value: JoinMode.instant,
-                        label: Text('Anyone who fits'),
-                      ),
-                      ButtonSegment(
-                        value: JoinMode.approve,
-                        label: Text('I approve each'),
+                    ),
+                    if (mayWomenOnly) ...[
+                      const Divider(),
+                      SwitchListTile(
+                        title: const Text('Women only'),
+                        subtitle: const Text('Only women can ride.'),
+                        value: _womenOnly,
+                        onChanged: (v) => setState(() => _womenOnly = v),
                       ),
                     ],
-                    selected: {_joinMode},
-                    onSelectionChanged: (s) =>
-                        setState(() => _joinMode = s.first),
-                  ),
-                  if (isWoman)
-                    SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: const Text('Women only'),
-                      subtitle: const Text(
-                        'Hidden from everyone else. Gender is self-declared '
-                        'for now.',
+                  ],
+                ),
+              Section(
+                title: 'When',
+                children: [
+                  _Inset(
+                    Field(
+                      label: 'Leave in',
+                      child: MinutesPicker(
+                        options: const [5, 10, 15, 20, 30],
+                        exact: true,
+                        value: _leaves,
+                        onChanged: (m) => setState(() {
+                          _leaves = m;
+                          if (_eta > m) _eta = m;
+                        }),
                       ),
-                      value: _womenOnly,
-                      onChanged: (v) => setState(() => _womenOnly = v),
                     ),
+                  ),
+                  const Divider(),
+                  _Inset(
+                    Field(
+                      label: "I'll be there in",
+                      child: MinutesPicker(
+                        options: [
+                          for (final m in const [0, 5, 10, 15, 20, 30])
+                            if (m <= _leaves) m,
+                        ],
+                        value: _eta,
+                        onChanged: (m) => setState(() => _eta = m),
+                      ),
+                    ),
+                  ),
                 ],
               ),
-            ),
-            if (_submitError != null) ...[
-              const SizedBox(height: 8),
-              Text(
-                _submitError!,
-                style: text.bodySmall!.copyWith(color: errorColor),
+              Section(
+                title: 'Ride',
+                children: [
+                  _Inset(
+                    Field(
+                      label: 'Vehicle',
+                      child: SegmentedButton(
+                        showSelectedIcon: false,
+                        segments: [
+                          for (final v in VehicleType.values)
+                            ButtonSegment(
+                              value: v,
+                              label: Text('${vehicleName(v)} (${seatsOf(v)})'),
+                            ),
+                        ],
+                        selected: {_vehicle},
+                        onSelectionChanged: (s) =>
+                            setState(() => _vehicle = s.first),
+                      ),
+                    ),
+                  ),
+                  const Divider(),
+                  _Inset(
+                    key: _fareKey,
+                    Field(
+                      label: 'Quoted fare',
+                      hint: shareText,
+                      child: TextField(
+                        controller: _fare,
+                        keyboardType: TextInputType.number,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                        ],
+                        onChanged: (_) => setState(() {
+                          _fareError = null;
+                          _submitError = null;
+                        }),
+                        decoration: InputDecoration(
+                          labelText: 'Fare',
+                          prefixText: '₹ ',
+                          errorText: _fareError,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
+              if (_submitError != null) ...[
+                const SizedBox(height: 8),
+                Text(
+                  _submitError!,
+                  style: text.bodySmall!.copyWith(color: errorColor),
+                ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
       bottomNavigationBar: SafeArea(
@@ -395,21 +370,30 @@ class _StartScreenState extends ConsumerState<StartScreen> {
             color: HuddleColors.ground,
             border: Border(top: BorderSide(color: HuddleColors.edge)),
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                _summaryLine(),
-                style: text.bodySmall!.copyWith(
-                  color: HuddleColors.ink,
-                  fontWeight: FontWeight.w600,
-                ),
-                textAlign: TextAlign.center,
+          child: Center(
+            heightFactor: 1,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 520),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    _summaryLine(),
+                    style: text.bodySmall!.copyWith(
+                      color: HuddleColors.ink,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 8),
+                  ActionButton(
+                    label: widget.practice ? 'Start practice' : 'Create party',
+                    onPressed: _post,
+                  ),
+                ],
               ),
-              const SizedBox(height: 8),
-              ActionButton(label: 'Create party', onPressed: _post),
-            ],
+            ),
           ),
         ),
       ),
@@ -417,14 +401,13 @@ class _StartScreenState extends ConsumerState<StartScreen> {
   }
 }
 
-class _GroupTitle extends StatelessWidget {
-  const _GroupTitle(this.title);
+/// Room around a field inside a [Section]. The field brings its own bottom.
+class _Inset extends StatelessWidget {
+  const _Inset(this.child, {super.key});
 
-  final String title;
+  final Widget child;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(2, 16, 2, 10),
-    child: Text(title, style: Theme.of(context).textTheme.titleLarge),
-  );
+  Widget build(BuildContext context) =>
+      Padding(padding: const EdgeInsets.fromLTRB(16, 14, 16, 0), child: child);
 }

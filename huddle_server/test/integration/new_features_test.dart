@@ -15,6 +15,7 @@ void main() {
       bool womenOnly = false,
       VehicleType vehicle = VehicleType.auto,
       int fare = 180,
+      bool? practice,
     }) => endpoints.party.create(
       as,
       placeId: placeId,
@@ -27,6 +28,7 @@ void main() {
       leavesInMinutes: 10,
       etaMinutes: 0,
       quotedFare: fare,
+      practice: practice,
     );
 
     group('Solo start (Part 1)', () {
@@ -172,56 +174,24 @@ void main() {
     });
 
     group('Practice ride (Part 2)', () {
-      Future<int> demoPlaceId() async {
-        await seeded(sessionBuilder);
-        final demo = await Place.db.findFirstRow(
-          sessionBuilder.build(),
-          where: (t) => t.demo.equals(true),
-        );
-        return demo!.id!;
-      }
-
-      test('refused at normal pickup and for non-leader', () async {
-        final s = await seeded(sessionBuilder);
-        final a = await signUp(sessionBuilder, 'P1');
-        final b = await signUp(sessionBuilder, 'P2');
-
-        final normal = await createParty(
-          a.as,
-          placeId: s.placeId,
-          drop: s.kothaguda,
-        );
-        await expectLater(
-          endpoints.party.practice(a.as, normal.party.id),
-          throwsA(isA<HuddleException>()),
-        );
-        await expectLater(
-          endpoints.party.practice(b.as, normal.party.id),
-          throwsA(isA<HuddleException>()),
-        );
-      });
-
       test(
         'full practice ride via step function, hidden from others, no history',
         () async {
           final s = await seeded(sessionBuilder);
-          final demoId = await demoPlaceId();
           final a = await signUp(sessionBuilder, 'Practiser');
           final other = await signUp(sessionBuilder, 'Stranger');
 
           final created = await createParty(
             a.as,
-            placeId: demoId,
+            placeId: s.placeId,
             drop: s.kothaguda,
+            practice: true,
           );
-          final started = await endpoints.party.practice(
-            a.as,
-            created.party.id,
-          );
-          expect(started.party.practice, isTrue);
+          expect(created.party.practice, isTrue);
 
           // Hidden from others' board and join refuses it.
-          expect(await endpoints.party.board(other.as, demoId), isEmpty);
+          final board = await endpoints.party.board(other.as, s.placeId);
+          expect(board.map((p) => p.id), isNot(contains(created.party.id)));
           await expectLater(
             endpoints.party.join(
               other.as,
@@ -281,7 +251,7 @@ void main() {
           // No history added from practice rides.
           final next = await createParty(
             a.as,
-            placeId: demoId,
+            placeId: s.placeId,
             drop: s.kothaguda,
           );
           expect(next.me.rides, 0);
@@ -290,15 +260,14 @@ void main() {
 
       test('leader leaving cancels practice party', () async {
         final s = await seeded(sessionBuilder);
-        final demoId = await demoPlaceId();
         final a = await signUp(sessionBuilder, 'Leaver');
 
         final created = await createParty(
           a.as,
-          placeId: demoId,
+          placeId: s.placeId,
           drop: s.kothaguda,
+          practice: true,
         );
-        await endpoints.party.practice(a.as, created.party.id);
         await advancePractice(
           sessionBuilder.build(),
           created.party.id,

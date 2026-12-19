@@ -31,6 +31,7 @@ abstract class Profile
     bool? practice,
     this.verifiedEmail,
     this.emailVerifiedAt,
+    this.womenOnlyPausedAt,
     this.completedAt,
   }) : displayName = displayName ?? '',
        showUsername = showUsername ?? true,
@@ -50,6 +51,7 @@ abstract class Profile
     bool? practice,
     String? verifiedEmail,
     DateTime? emailVerifiedAt,
+    DateTime? womenOnlyPausedAt,
     DateTime? completedAt,
   }) = _ProfileImpl;
 
@@ -82,6 +84,11 @@ abstract class Profile
           ? null
           : _is.DateTimeJsonExtension.fromJson(
               jsonSerialization['emailVerifiedAt'],
+            ),
+      womenOnlyPausedAt: jsonSerialization['womenOnlyPausedAt'] == null
+          ? null
+          : _is.DateTimeJsonExtension.fromJson(
+              jsonSerialization['womenOnlyPausedAt'],
             ),
       completedAt: jsonSerialization['completedAt'] == null
           ? null
@@ -123,6 +130,10 @@ abstract class Profile
 
   DateTime? emailVerifiedAt;
 
+  /// Set when two riders say this person isn't a woman. Keeps them out of
+  /// women-only parties until the Huddle team clears it.
+  DateTime? womenOnlyPausedAt;
+
   /// Set once sign-up is finished.
   DateTime? completedAt;
 
@@ -145,6 +156,7 @@ abstract class Profile
     bool? practice,
     String? verifiedEmail,
     DateTime? emailVerifiedAt = const _is.$UndefinedDateTime(),
+    DateTime? womenOnlyPausedAt = const _is.$UndefinedDateTime(),
     DateTime? completedAt = const _is.$UndefinedDateTime(),
   });
   @override
@@ -163,6 +175,8 @@ abstract class Profile
       'practice': practice,
       if (verifiedEmail != null) 'verifiedEmail': verifiedEmail,
       if (emailVerifiedAt != null) 'emailVerifiedAt': emailVerifiedAt?.toJson(),
+      if (womenOnlyPausedAt != null)
+        'womenOnlyPausedAt': womenOnlyPausedAt?.toJson(),
       if (completedAt != null) 'completedAt': completedAt?.toJson(),
     };
   }
@@ -216,6 +230,7 @@ class _ProfileImpl extends Profile {
     bool? practice,
     String? verifiedEmail,
     DateTime? emailVerifiedAt,
+    DateTime? womenOnlyPausedAt,
     DateTime? completedAt,
   }) : super._(
          id: id,
@@ -230,6 +245,7 @@ class _ProfileImpl extends Profile {
          practice: practice,
          verifiedEmail: verifiedEmail,
          emailVerifiedAt: emailVerifiedAt,
+         womenOnlyPausedAt: womenOnlyPausedAt,
          completedAt: completedAt,
        );
 
@@ -250,6 +266,7 @@ class _ProfileImpl extends Profile {
     bool? practice,
     Object? verifiedEmail = _Undefined,
     DateTime? emailVerifiedAt = const _is.$UndefinedDateTime(),
+    DateTime? womenOnlyPausedAt = const _is.$UndefinedDateTime(),
     DateTime? completedAt = const _is.$UndefinedDateTime(),
   }) {
     return Profile(
@@ -269,6 +286,9 @@ class _ProfileImpl extends Profile {
       emailVerifiedAt: emailVerifiedAt is _is.UndefinedSentinel
           ? this.emailVerifiedAt
           : emailVerifiedAt,
+      womenOnlyPausedAt: womenOnlyPausedAt is _is.UndefinedSentinel
+          ? this.womenOnlyPausedAt
+          : womenOnlyPausedAt,
       completedAt: completedAt is _is.UndefinedSentinel
           ? this.completedAt
           : completedAt,
@@ -343,6 +363,12 @@ class ProfileUpdateTable extends _is.UpdateTable<ProfileTable> {
         value,
       );
 
+  _is.ColumnValue<DateTime, DateTime> womenOnlyPausedAt(DateTime? value) =>
+      _is.ColumnValue(
+        table.womenOnlyPausedAt,
+        value,
+      );
+
   _is.ColumnValue<DateTime, DateTime> completedAt(DateTime? value) =>
       _is.ColumnValue(
         table.completedAt,
@@ -403,6 +429,10 @@ class ProfileTable extends _is.Table<int?> {
       'emailVerifiedAt',
       this,
     );
+    womenOnlyPausedAt = _is.ColumnDateTime(
+      'womenOnlyPausedAt',
+      this,
+    );
     completedAt = _is.ColumnDateTime(
       'completedAt',
       this,
@@ -436,6 +466,10 @@ class ProfileTable extends _is.Table<int?> {
 
   late final _is.ColumnDateTime emailVerifiedAt;
 
+  /// Set when two riders say this person isn't a woman. Keeps them out of
+  /// women-only parties until the Huddle team clears it.
+  late final _is.ColumnDateTime womenOnlyPausedAt;
+
   /// Set once sign-up is finished.
   late final _is.ColumnDateTime completedAt;
 
@@ -453,6 +487,7 @@ class ProfileTable extends _is.Table<int?> {
     practice,
     verifiedEmail,
     emailVerifiedAt,
+    womenOnlyPausedAt,
     completedAt,
   ];
 }

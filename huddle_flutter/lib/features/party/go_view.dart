@@ -12,12 +12,14 @@ import '../../widgets/rings.dart';
 import '../voice/driver_screen.dart';
 import 'chat_screen.dart';
 import 'fare_line.dart';
+import 'look_back_screen.dart';
 import 'member_row.dart';
 import 'party_screen.dart';
 import 'ride_links.dart';
+import 'spot_screen.dart';
 import 'vehicle_card.dart';
 
-/// Every member's phone turns the same colour so they can find each other.
+/// Finding each other at the pickup, checking in and getting the vehicle.
 class GoView extends ConsumerWidget {
   const GoView({super.key, required this.detail});
 
@@ -28,36 +30,40 @@ class GoView extends ConsumerWidget {
     final party = detail.party;
     final me = detail.me;
     final area = party.area;
-    final go = goPalette[(detail.colorIndex ?? 0) % goPalette.length];
-    final text = Theme.of(
-      context,
-    ).textTheme.apply(bodyColor: go.on, displayColor: go.on);
+    final text = Theme.of(context).textTheme;
     final share = detail.share;
     final here = me.status == MemberStatus.here;
     final alone = detail.members.length < 2;
+    // Only the leader can keep it there, and a practice ride never is.
+    final onBoard = me.isLeader && party.openAtMeet && !party.practice;
     final missing = [
       for (final m in detail.members)
         if (!m.isLeader && m.status != MemberStatus.here) m.shownName,
     ];
-    final solid = FilledButton.styleFrom(
-      backgroundColor: go.on,
-      foregroundColor: go.on == Colors.white ? HuddleColors.ink : Colors.white,
-      disabledBackgroundColor: go.on.withValues(alpha: 0.25),
-      disabledForegroundColor: go.on,
-    );
-    final outline = OutlinedButton.styleFrom(
-      foregroundColor: go.on,
-      side: BorderSide(color: go.on),
-    );
     return Scaffold(
-      backgroundColor: go.color,
+      appBar: partyBar(
+        ref,
+        detail,
+        actions: [
+          TextButton(
+            onPressed: () async {
+              try {
+                await confirmLeave(context, ref, detail);
+              } catch (error) {
+                if (context.mounted) showMessage(context, messageOf(error));
+              }
+            },
+            child: const Text('Leave'),
+          ),
+          const SizedBox(width: 8),
+        ],
+      ),
       bottomNavigationBar: BottomActions(
         children: [
-          if (me.isLeader && party.openAtMeet)
+          if (onBoard)
             ActionButton(
               label: 'Wait 3 min',
               outlined: true,
-              style: outline,
               onPressed: () => client.party.wait(party.id, 3),
             ),
           if (me.isLeader)
@@ -67,7 +73,6 @@ class GoView extends ConsumerWidget {
                   : missing.isEmpty
                   ? "We're all in, start"
                   : 'Waiting for ${missing.join(' and ')}',
-              style: solid,
               onPressed: missing.isEmpty
                   ? () => client.party.startRide(party.id)
                   : null,
@@ -78,7 +83,6 @@ class GoView extends ConsumerWidget {
                   ? "You're checked in"
                   : "I'm here, and ${rupees(share)} is fine",
               icon: here ? Icons.check : null,
-              style: solid,
               onPressed: here ? null : () => client.party.imHere(party.id),
             ),
         ],
@@ -86,20 +90,23 @@ class GoView extends ConsumerWidget {
       body: SafeArea(
         child: PhoneWidth(
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
             children: [
-              JourneyBar(step: JourneyStep.meet, color: go.on),
+              JourneyBar(
+                step: JourneyStep.meet,
+                onLookBack: (s) => lookBack(context, detail, s),
+              ),
               if (party.practice) ...[
                 const SizedBox(height: 12),
-                PracticeBanner(color: go.on),
+                const PracticeBanner(),
               ],
               const SizedBox(height: 20),
               Text(
-                'Meet at ${party.place.name}',
+                'Meet ${atPlace(party.place.name)}',
                 style: text.displaySmall,
               ),
               const SizedBox(height: 8),
-              if (party.openAtMeet) ...[
+              if (onBoard) ...[
                 Ticking(
                   builder: (_) {
                     final expired =
@@ -124,8 +131,7 @@ class GoView extends ConsumerWidget {
               Text(
                 alone
                     ? 'Nobody has joined yet. You can still start.'
-                    : 'Hold your phone up and look for ${go.name.toLowerCase()} '
-                          'screens.',
+                    : 'Find your party at the pickup.',
                 style: text.titleMedium,
               ),
               const SizedBox(height: 16),
@@ -135,20 +141,17 @@ class GoView extends ConsumerWidget {
                 const SizedBox(height: 16),
               ],
               if (!alone) ...[
-                MeetRings(detail: detail, go: go),
+                MeetRings(detail: detail),
                 const SizedBox(height: 16),
               ],
+              _SpotCard(detail: detail),
+              const SizedBox(height: 16),
               for (final r in detail.requests) ...[
-                RequestRow(
-                  key: ValueKey(r.id),
-                  member: r,
-                  color: go.on,
-                  background: go.on.withValues(alpha: 0.12),
-                ),
+                RequestRow(key: ValueKey(r.id), member: r),
                 const SizedBox(height: 8),
               ],
               Text('Then to ${party.dropLabel}', style: text.titleLarge),
-              FareLine(detail: detail, color: go.on),
+              FareLine(detail: detail),
               const SizedBox(height: 16),
               if (detail.ridePlate == null) ...[
                 VehicleCard(detail: detail),
@@ -158,7 +161,6 @@ class GoView extends ConsumerWidget {
                 MemberRow(
                   key: ValueKey(m.id),
                   member: m,
-                  color: go.on,
                   status: m.isLeader
                       ? 'Here'
                       : m.status == MemberStatus.here
@@ -169,7 +171,6 @@ class GoView extends ConsumerWidget {
                       ActionButton(
                         label: 'Find',
                         outlined: true,
-                        style: outline,
                         onPressed: () async {
                           await client.party.find(party.id, m.id);
                           if (context.mounted) {
@@ -187,7 +188,6 @@ class GoView extends ConsumerWidget {
                 for (final m in detail.members)
                   if (!m.isLeader && m.status != MemberStatus.here)
                     TextButton(
-                      style: TextButton.styleFrom(foregroundColor: go.on),
                       onPressed: () => _confirmLeaveBehind(context, m),
                       child: Text('Go without ${m.shownName}'),
                     ),
@@ -198,28 +198,19 @@ class GoView extends ConsumerWidget {
                 runSpacing: 8,
                 children: [
                   OutlinedButton.icon(
-                    style: outline,
                     onPressed: () => push(context, ChatScreen(party: party)),
                     icon: const Icon(Icons.chat_outlined),
                     label: const Text('Chat'),
                   ),
                   OutlinedButton.icon(
-                    style: outline,
                     onPressed: () => push(context, DriverScreen(area: area)),
                     icon: const Icon(Icons.translate),
                     label: const Text('Talk to driver'),
                   ),
                   OutlinedButton.icon(
-                    style: outline,
                     onPressed: () => showShareTrip(context, party.id),
                     icon: const Icon(Icons.shield_outlined),
                     label: const Text('Share trip'),
-                  ),
-                  ActionButton(
-                    label: 'Leave party',
-                    outlined: true,
-                    style: outline,
-                    onPressed: () => confirmLeave(context, ref, detail),
                   ),
                 ],
               ),
@@ -236,8 +227,7 @@ class GoView extends ConsumerWidget {
         builder: (context) => AlertDialog(
           title: Text('Go without ${m.shownName}?'),
           content: const Text(
-            'The share is split between fewer people. If the leaving time and '
-            'their arrival time have both passed, it counts as a no-show.',
+            'Your shares go up. If they are late, it counts as a no-show.',
           ),
           actions: [
             TextButton(
@@ -247,12 +237,77 @@ class GoView extends ConsumerWidget {
             ActionButton(
               label: 'Go without them',
               onPressed: () async {
-                final navigator = Navigator.of(context);
+                final close = closerOf(context);
                 await client.party.leaveBehind(m.id);
-                navigator.pop();
+                close();
               },
             ),
           ],
         ),
       );
+}
+
+/// The ways to hold the phone up, named after the colour the party shares.
+class _SpotCard extends StatelessWidget {
+  const _SpotCard({required this.detail});
+
+  final PartyDetail detail;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final go = goColorOf(detail);
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: HuddleColors.panel,
+        borderRadius: BorderRadius.circular(28),
+        border: Border.all(color: HuddleColors.edge),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 28,
+                height: 28,
+                decoration: BoxDecoration(
+                  color: go.color,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: HuddleColors.ink, width: 2),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  'Your party colour is ${go.name.toLowerCase()}',
+                  style: text.titleMedium,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Pick one and hold your phone up.',
+            style: text.bodyMedium,
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final m in SpotMode.values)
+                ActionChip(
+                  avatar: Icon(m.icon, size: 18, color: HuddleColors.ink),
+                  label: Text(m.label),
+                  onPressed: () =>
+                      push(context, SpotScreen(detail: detail, mode: m)),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 }

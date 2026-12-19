@@ -18,6 +18,7 @@ MyProfile myProfileView(Profile p) => MyProfile(
   emergencyContact: p.emergencyContact,
   verifiedEmail: p.verifiedEmail,
   emailVerifiedAt: p.emailVerifiedAt,
+  womenOnlyPaused: p.womenOnlyPausedAt != null,
   complete: p.completedAt != null,
 );
 
@@ -28,7 +29,8 @@ PublicMember _publicMember(
   Map<int, History> histories,
 ) => PublicMember(
   id: m.id!,
-  shownName: m.profile!.shownName,
+  shownName: m.seatName(m.profile!),
+  bookedBy: m.riderName == null ? null : m.profile!.shownName,
   status: m.status,
   etaAt: m.etaAt,
   isLeader: m.profileId == party.leaderId,
@@ -39,7 +41,8 @@ PublicMember _publicMember(
   unpaidRides: histories[m.profileId]?.unpaid ?? 0,
   unpaidHere: m.unpaid,
   practice: m.profile!.practice,
-  emailVerified: m.profile!.verifiedEmail != null,
+  // The badge belongs to whoever booked, not to the person in the seat.
+  emailVerified: m.riderName == null && m.profile!.verifiedEmail != null,
 );
 
 PartyView _partyView(
@@ -49,8 +52,7 @@ PartyView _partyView(
 }) {
   final leader = seatedMembers
       .where((m) => m.profileId == party.leaderId)
-      .firstOrNull
-      ?.profile;
+      .firstOrNull;
   return PartyView(
     id: party.id!,
     place: party.place!,
@@ -67,8 +69,9 @@ PartyView _partyView(
     status: party.status,
     openAtMeet: party.openAtMeet,
     practice: party.practice,
-    leaderName: leader?.shownName ?? '',
-    leaderEmailVerified: leader?.verifiedEmail != null,
+    leaderName: leader?.seatName(leader.profile!) ?? '',
+    leaderEmailVerified:
+        leader?.riderName == null && leader?.profile!.verifiedEmail != null,
     quotedFare: party.quotedFare,
   );
 }
@@ -85,8 +88,9 @@ String dropName(Party party) {
 Future<List<({Party party, PartyView view})>> visibleParties(
   Session session,
   int placeId,
-  Profile viewer,
-) async {
+  Profile viewer, {
+  Gender? riding,
+}) async {
   final since = DateTime.now().toUtc().subtract(const Duration(minutes: 5));
   final parties = await Party.db.find(
     session,
@@ -110,7 +114,7 @@ Future<List<({Party party, PartyView view})>> visibleParties(
   final blocked = await blockedWith(session, viewer.id!);
   final result = <({Party party, PartyView view})>[];
   for (final party in parties) {
-    if (!isOpenTo(womenOnly: party.womenOnly, gender: viewer.gender)) continue;
+    if (party.womenOnly && !mayUseWomenOnly(viewer, riding: riding)) continue;
     final inside = [
       for (final m in members)
         if (m.partyId == party.id) m,

@@ -13,27 +13,21 @@
 import 'dart:async' as _ida;
 import 'package:serverpod/serverpod.dart' as _is;
 
-/// A pickup point, e.g. Ameerpet Metro Exit A.
+/// A pickup point. Made the first time someone leaves from there.
 abstract class Place implements _is.TableRow<int?>, _is.ProtocolSerialization {
   Place._({
     this.id,
     required this.name,
     required this.lat,
     required this.lng,
-    bool? demo,
-    bool? custom,
     bool? group,
-  }) : demo = demo ?? false,
-       custom = custom ?? false,
-       group = group ?? false;
+  }) : group = group ?? false;
 
   factory Place({
     int? id,
     required String name,
     required double lat,
     required double lng,
-    bool? demo,
-    bool? custom,
     bool? group,
   }) = _PlaceImpl;
 
@@ -43,12 +37,6 @@ abstract class Place implements _is.TableRow<int?>, _is.ProtocolSerialization {
       name: jsonSerialization['name'] as String,
       lat: (jsonSerialization['lat'] as num).toDouble(),
       lng: (jsonSerialization['lng'] as num).toDouble(),
-      demo: jsonSerialization['demo'] == null
-          ? null
-          : _is.BoolJsonExtension.fromJson(jsonSerialization['demo']),
-      custom: jsonSerialization['custom'] == null
-          ? null
-          : _is.BoolJsonExtension.fromJson(jsonSerialization['custom']),
       group: jsonSerialization['group'] == null
           ? null
           : _is.BoolJsonExtension.fromJson(jsonSerialization['group']),
@@ -68,12 +56,6 @@ abstract class Place implements _is.TableRow<int?>, _is.ProtocolSerialization {
 
   double lng;
 
-  /// The stand-in pickup point that demo mode uses.
-  bool demo;
-
-  /// Made by a rider, so it is left out of the list everyone sees.
-  bool custom;
-
   /// Many people leaving one spot, such as a classroom. Opened with its code.
   bool group;
 
@@ -88,8 +70,6 @@ abstract class Place implements _is.TableRow<int?>, _is.ProtocolSerialization {
     String? name,
     double? lat,
     double? lng,
-    bool? demo,
-    bool? custom,
     bool? group,
   });
   @override
@@ -100,8 +80,6 @@ abstract class Place implements _is.TableRow<int?>, _is.ProtocolSerialization {
       'name': name,
       'lat': lat,
       'lng': lng,
-      'demo': demo,
-      'custom': custom,
       'group': group,
     };
   }
@@ -114,8 +92,6 @@ abstract class Place implements _is.TableRow<int?>, _is.ProtocolSerialization {
       'name': name,
       'lat': lat,
       'lng': lng,
-      'demo': demo,
-      'custom': custom,
       'group': group,
     };
   }
@@ -156,16 +132,12 @@ class _PlaceImpl extends Place {
     required String name,
     required double lat,
     required double lng,
-    bool? demo,
-    bool? custom,
     bool? group,
   }) : super._(
          id: id,
          name: name,
          lat: lat,
          lng: lng,
-         demo: demo,
-         custom: custom,
          group: group,
        );
 
@@ -178,8 +150,6 @@ class _PlaceImpl extends Place {
     String? name,
     double? lat,
     double? lng,
-    bool? demo,
-    bool? custom,
     bool? group,
   }) {
     return Place(
@@ -187,8 +157,6 @@ class _PlaceImpl extends Place {
       name: name ?? this.name,
       lat: lat ?? this.lat,
       lng: lng ?? this.lng,
-      demo: demo ?? this.demo,
-      custom: custom ?? this.custom,
       group: group ?? this.group,
     );
   }
@@ -209,16 +177,6 @@ class PlaceUpdateTable extends _is.UpdateTable<PlaceTable> {
 
   _is.ColumnValue<double, double> lng(double value) => _is.ColumnValue(
     table.lng,
-    value,
-  );
-
-  _is.ColumnValue<bool, bool> demo(bool value) => _is.ColumnValue(
-    table.demo,
-    value,
-  );
-
-  _is.ColumnValue<bool, bool> custom(bool value) => _is.ColumnValue(
-    table.custom,
     value,
   );
 
@@ -243,16 +201,6 @@ class PlaceTable extends _is.Table<int?> {
       'lng',
       this,
     );
-    demo = _is.ColumnBool(
-      'demo',
-      this,
-      hasDefault: true,
-    );
-    custom = _is.ColumnBool(
-      'custom',
-      this,
-      hasDefault: true,
-    );
     group = _is.ColumnBool(
       'group',
       this,
@@ -268,12 +216,6 @@ class PlaceTable extends _is.Table<int?> {
 
   late final _is.ColumnDouble lng;
 
-  /// The stand-in pickup point that demo mode uses.
-  late final _is.ColumnBool demo;
-
-  /// Made by a rider, so it is left out of the list everyone sees.
-  late final _is.ColumnBool custom;
-
   /// Many people leaving one spot, such as a classroom. Opened with its code.
   late final _is.ColumnBool group;
 
@@ -283,8 +225,6 @@ class PlaceTable extends _is.Table<int?> {
     name,
     lat,
     lng,
-    demo,
-    custom,
     group,
   ];
 }

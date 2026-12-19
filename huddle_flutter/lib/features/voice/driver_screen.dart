@@ -82,9 +82,7 @@ class _DriverScreenState extends ConsumerState<DriverScreen> {
       await _player.stop();
       if (!await _recorder.hasPermission()) {
         throw HuddleException(
-          message:
-              'Huddle needs the microphone to hear you. Allow it in settings, '
-              'or type below.',
+          message: 'Allow the microphone in settings, or type below.',
         );
       }
       _pcm.clear();
@@ -151,7 +149,7 @@ class _DriverScreenState extends ConsumerState<DriverScreen> {
     final text = Theme.of(context).textTheme;
     final live = ref.watch(canTranslateProvider).value ?? false;
     return Scaffold(
-      appBar: AppBar(title: const Text('Talk to the driver')),
+      appBar: PhoneBar(title: const Text('Talk to the driver')),
       body: PhoneWidth(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
@@ -213,7 +211,6 @@ class _DriverScreenState extends ConsumerState<DriverScreen> {
                 controller: _typed,
                 decoration: const InputDecoration(
                   labelText: 'Or type it',
-                  helperText: 'Handy on a noisy street.',
                 ),
               ),
               const SizedBox(height: 8),
@@ -225,7 +222,7 @@ class _DriverScreenState extends ConsumerState<DriverScreen> {
               ),
             ] else
               Text(
-                'Live translation is off right now. Quick phrases always work.',
+                'Live translation is off. Quick phrases still work.',
                 style: text.bodySmall,
               ),
           ],
@@ -253,7 +250,7 @@ class _DriverScreenState extends ConsumerState<DriverScreen> {
               Text(
                 _translating
                     ? 'Translating…'
-                    : 'Tap a phrase and hold your phone out to the driver.',
+                    : 'Tap a phrase, then show the driver.',
                 style: text.titleMedium,
               )
             else ...[
@@ -262,8 +259,7 @@ class _DriverScreenState extends ConsumerState<DriverScreen> {
                 Text('Heard: ${clip.heard}', style: text.bodyMedium),
               if (_noVoice)
                 Text(
-                  'This phone has no ${languageName(clip.language)} voice. '
-                  'Show the driver this text.',
+                  'No ${languageName(clip.language)} voice on this phone. Show this.',
                   style: text.bodyMedium,
                 )
               else

@@ -15,7 +15,6 @@ Future<void> showPickupSheet(
   Future<void> Function({bool leaveGroup})? onUseMyLocation,
 }) async {
   final now = ref.read(pickupProvider).value;
-  final places = ref.read(placesProvider).value ?? [];
   final pickup = ref.read(pickupIdProvider.notifier);
   final action = await showModalBottomSheet<Future<void> Function()>(
     context: context,
@@ -33,7 +32,7 @@ Future<void> showPickupSheet(
               child: Text(
                 now?.group ?? false
                     ? 'Leave this group and start from'
-                    : 'Where are you leaving from?',
+                    : 'Leaving from',
                 style: Theme.of(context).textTheme.titleLarge,
               ),
             ),
@@ -59,7 +58,7 @@ Future<void> showPickupSheet(
                 final pin = await navigator.push<Spot>(
                   MaterialPageRoute(
                     builder: (_) => PinMapScreen(
-                      note: 'Others see this pickup to about 100 m.',
+                      note: 'Others see this to about 100 m.',
                       start: now == null
                           ? null
                           : (
@@ -67,6 +66,7 @@ Future<void> showPickupSheet(
                               lat: now.lat,
                               lng: now.lng,
                               name: now.name,
+                              origin: null,
                             ),
                     ),
                   ),
@@ -76,14 +76,6 @@ Future<void> showPickupSheet(
                 }
               },
             ),
-            for (final p in places)
-              _Choice(
-                icon: p.demo ? Icons.science_outlined : Icons.train_outlined,
-                label: p.demo ? 'Demo mode' : p.name,
-                onTap: () => Navigator.of(
-                  context,
-                ).pop(() async => pickup.choose(p.id!)),
-              ),
           ],
         ),
       ),

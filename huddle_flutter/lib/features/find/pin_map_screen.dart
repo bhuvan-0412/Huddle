@@ -11,6 +11,7 @@ import '../../core/format.dart';
 import '../../core/material.dart';
 import '../../core/theme.dart';
 import '../../providers/places.dart';
+import '../../widgets/common.dart';
 
 /// Marks an exact point by searching or moving the map under a fixed pin.
 class PinMapScreen extends ConsumerStatefulWidget {
@@ -44,11 +45,9 @@ class _PinMapScreenState extends ConsumerState<PinMapScreen> {
   late LatLng _pin = widget.start != null
       ? LatLng(widget.start!.lat, widget.start!.lng)
       : _pickupFallback();
-  late LatLng? _chosenAt = widget.start == null
-      ? null
-      : LatLng(widget.start!.lat, widget.start!.lng);
-  late String? _chosenName = widget.start?.name ?? widget.start?.landmark?.name;
-  late Area? _chosenArea = widget.start?.landmark;
+
+  /// The named place the pin is measured from, if one was chosen.
+  late Origin? _chosen = _originOf(widget.start);
 
   bool _panelOpen = false;
   bool _loadingRemote = false;
@@ -56,6 +55,20 @@ class _PinMapScreenState extends ConsumerState<PinMapScreen> {
   List<PlaceResult> _remoteResults = const [];
   Timer? _debounce;
   int _seq = 0;
+
+  static Origin? _originOf(Spot? spot) {
+    if (spot == null) return null;
+    if (spot.origin != null) return spot.origin;
+    final name = spot.name ?? spot.landmark?.name;
+    // A "Near" name describes a point. It isn't a place to measure from.
+    if (name == null || name.startsWith('Near ')) return null;
+    return (
+      name: name,
+      lat: spot.lat,
+      lng: spot.lng,
+      landmark: spot.landmark,
+    );
+  }
 
   LatLng _pickupFallback() {
     final pickup = ref.read(pickupProvider).value;
@@ -84,12 +97,16 @@ class _PinMapScreenState extends ConsumerState<PinMapScreen> {
 
   /// Resolves the pin's honest label and whether it is still on a landmark.
   ({String label, Area? landmark}) _resolveSpot(List<Area> areas) {
-    final name = _chosenName;
-    final at = _chosenAt;
-    if (name != null && at != null && name != 'Your location') {
-      final moved = _distance.as(LengthUnit.Meter, at, _pin);
+    final chosen = _chosen;
+    if (chosen != null) {
+      final name = chosen.name;
+      final moved = _distance.as(
+        LengthUnit.Meter,
+        LatLng(chosen.lat, chosen.lng),
+        _pin,
+      );
       if (moved <= 100) {
-        return (label: name, landmark: _chosenArea);
+        return (label: name, landmark: chosen.landmark);
       }
       // 100 m to 1 km: pick whichever is closer between chosen place & landmarks.
       String? bestName;
@@ -111,7 +128,7 @@ class _PinMapScreenState extends ConsumerState<PinMapScreen> {
       return (label: 'Your pin on the map', landmark: null);
     }
 
-    // No chosen place (or "Your location"): check nearest known landmark.
+    // No chosen place: check nearest known landmark.
     Area? nearest;
     var bestDist = double.infinity;
     for (final a in areas) {
@@ -162,8 +179,7 @@ class _PinMapScreenState extends ConsumerState<PinMapScreen> {
         setState(() {
           _loadingRemote = false;
           _remoteResults = const [];
-          _remoteError =
-              "Can't search more places right now. You can still move the map.";
+          _remoteError = "Search is down. Move the map instead.";
         });
       }
     });
@@ -179,9 +195,7 @@ class _PinMapScreenState extends ConsumerState<PinMapScreen> {
     _focus.unfocus();
     setState(() {
       _pin = target;
-      _chosenAt = target;
-      _chosenName = name;
-      _chosenArea = area;
+      _chosen = (name: name, lat: lat, lng: lng, landmark: area);
       _panelOpen = false;
     });
     _map.move(target, 16.5);
@@ -194,9 +208,7 @@ class _PinMapScreenState extends ConsumerState<PinMapScreen> {
       if (!mounted) return;
       setState(() {
         _pin = target;
-        _chosenAt = target;
-        _chosenName = 'Your location';
-        _chosenArea = null;
+        _chosen = null;
         _panelOpen = false;
       });
       _map.move(target, 16.5);
@@ -253,7 +265,7 @@ class _PinMapScreenState extends ConsumerState<PinMapScreen> {
         _remoteResults.isEmpty;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Choose a place')),
+      appBar: PhoneBar(title: const Text('Choose a place')),
       body: Stack(
         children: [
           FlutterMap(
@@ -319,153 +331,175 @@ class _PinMapScreenState extends ConsumerState<PinMapScreen> {
             top: 12,
             left: 12,
             right: 12,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Material(
-                  color: Colors.white,
-                  elevation: 2,
-                  borderRadius: BorderRadius.circular(16),
-                  child: TextField(
-                    controller: _search,
-                    focusNode: _focus,
-                    textInputAction: TextInputAction.search,
-                    onChanged: _onQueryChanged,
-                    decoration: InputDecoration(
-                      hintText: 'Search places in Hyderabad',
-                      prefixIcon: const Icon(Icons.search),
-                      border: InputBorder.none,
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 14,
-                      ),
-                      suffixIcon: _search.text.isEmpty
-                          ? null
-                          : IconButton(
-                              tooltip: 'Clear search',
-                              icon: const Icon(Icons.close),
-                              onPressed: () {
-                                _search.clear();
-                                _onQueryChanged('');
-                              },
-                            ),
-                    ),
-                  ),
-                ),
-                if (_panelOpen)
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(maxHeight: 280),
-                    child: Material(
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 536),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Material(
                       color: Colors.white,
-                      elevation: 3,
+                      elevation: 2,
                       borderRadius: BorderRadius.circular(16),
-                      child: ListView(
-                        padding: const EdgeInsets.symmetric(vertical: 4),
-                        shrinkWrap: true,
-                        children: [
-                          if (query.isEmpty && matchedAreas.isNotEmpty)
-                            Padding(
-                              padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-                              child: Text(
-                                'Nearby landmarks',
-                                style: text.labelMedium!.copyWith(
-                                  color: HuddleColors.muted,
+                      child: TextField(
+                        controller: _search,
+                        focusNode: _focus,
+                        textInputAction: TextInputAction.search,
+                        onChanged: _onQueryChanged,
+                        decoration: InputDecoration(
+                          hintText: 'Search places in Hyderabad',
+                          prefixIcon: const Icon(Icons.search),
+                          border: InputBorder.none,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 14,
+                          ),
+                          suffixIcon: _search.text.isEmpty
+                              ? null
+                              : IconButton(
+                                  tooltip: 'Clear search',
+                                  icon: const Icon(Icons.close),
+                                  onPressed: () {
+                                    _search.clear();
+                                    _onQueryChanged('');
+                                  },
                                 ),
-                              ),
-                            ),
-                          for (final a in matchedAreas)
-                            ListTile(
-                              leading: const Icon(Icons.place_outlined),
-                              title: Text(a.name),
-                              subtitle: Text(
-                                '${a.locality} · '
-                                '${metres(_distance.as(LengthUnit.Meter, _pin, LatLng(a.lat, a.lng)).round())}',
-                              ),
-                              onTap: () => _pickResult(
-                                name: a.name,
-                                lat: a.lat,
-                                lng: a.lng,
-                                area: a,
-                              ),
-                            ),
-                          if (_loadingRemote)
-                            const Padding(
-                              padding: EdgeInsets.all(12),
-                              child: LinearProgressIndicator(),
-                            ),
-                          if (_remoteError != null)
-                            Padding(
-                              padding: const EdgeInsets.all(14),
-                              child: Text(
-                                _remoteError!,
-                                style: text.bodySmall!.copyWith(
-                                  color: HuddleColors.muted,
-                                ),
-                              ),
-                            ),
-                          for (final r in _remoteResults)
-                            ListTile(
-                              leading: const Icon(Icons.location_on_outlined),
-                              title: Text(r.name),
-                              subtitle: r.area.isEmpty ? null : Text(r.area),
-                              onTap: () => _pickResult(
-                                name: r.name,
-                                lat: r.lat,
-                                lng: r.lng,
-                              ),
-                            ),
-                          if (nothingFound)
-                            Padding(
-                              padding: const EdgeInsets.all(16),
-                              child: Text(
-                                'No place by that name in Hyderabad. '
-                                'Try a nearby road or area.',
-                                style: text.bodyMedium!.copyWith(
-                                  color: HuddleColors.muted,
-                                ),
-                              ),
-                            ),
-                        ],
+                        ),
                       ),
                     ),
-                  ),
-              ],
+                    if (_panelOpen)
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxHeight: 280),
+                        child: Material(
+                          color: Colors.white,
+                          elevation: 3,
+                          borderRadius: BorderRadius.circular(16),
+                          child: ListView(
+                            padding: const EdgeInsets.symmetric(vertical: 4),
+                            shrinkWrap: true,
+                            children: [
+                              if (query.isEmpty && matchedAreas.isNotEmpty)
+                                Padding(
+                                  padding: const EdgeInsets.fromLTRB(
+                                    16,
+                                    8,
+                                    16,
+                                    4,
+                                  ),
+                                  child: Text(
+                                    'Nearby landmarks',
+                                    style: text.labelMedium!.copyWith(
+                                      color: HuddleColors.muted,
+                                    ),
+                                  ),
+                                ),
+                              for (final a in matchedAreas)
+                                ListTile(
+                                  leading: const Icon(Icons.place_outlined),
+                                  title: Text(a.name),
+                                  subtitle: Text(
+                                    '${a.locality} · '
+                                    '${metres(_distance.as(LengthUnit.Meter, _pin, LatLng(a.lat, a.lng)).round())}',
+                                  ),
+                                  onTap: () => _pickResult(
+                                    name: a.name,
+                                    lat: a.lat,
+                                    lng: a.lng,
+                                    area: a,
+                                  ),
+                                ),
+                              if (_loadingRemote)
+                                const Padding(
+                                  padding: EdgeInsets.all(12),
+                                  child: LinearProgressIndicator(),
+                                ),
+                              if (_remoteError != null)
+                                Padding(
+                                  padding: const EdgeInsets.all(14),
+                                  child: Text(
+                                    _remoteError!,
+                                    style: text.bodySmall!.copyWith(
+                                      color: HuddleColors.muted,
+                                    ),
+                                  ),
+                                ),
+                              for (final r in _remoteResults)
+                                ListTile(
+                                  leading: const Icon(
+                                    Icons.location_on_outlined,
+                                  ),
+                                  title: Text(r.name),
+                                  subtitle: r.area.isEmpty
+                                      ? null
+                                      : Text(r.area),
+                                  onTap: () => _pickResult(
+                                    name: r.name,
+                                    lat: r.lat,
+                                    lng: r.lng,
+                                  ),
+                                ),
+                              if (nothingFound)
+                                Padding(
+                                  padding: const EdgeInsets.all(16),
+                                  child: Text(
+                                    'No place by that name in Hyderabad. '
+                                    'Try a nearby road or area.',
+                                    style: text.bodyMedium!.copyWith(
+                                      color: HuddleColors.muted,
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
             ),
           ),
         ],
       ),
       bottomNavigationBar: SafeArea(
         minimum: const EdgeInsets.fromLTRB(20, 12, 20, 16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              resolved.label,
-              style: text.titleMedium,
-              textAlign: TextAlign.center,
+        child: Center(
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 520),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  resolved.label,
+                  style: text.titleMedium,
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  widget.note,
+                  style: text.bodySmall!.copyWith(color: HuddleColors.muted),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 10),
+                FilledButton(
+                  onPressed: () {
+                    Navigator.of(context).pop<Spot>((
+                      landmark: resolved.landmark,
+                      lat: _pin.latitude,
+                      lng: _pin.longitude,
+                      name: resolved.label == 'Your pin on the map'
+                          ? null
+                          : resolved.label,
+                      origin: _chosen,
+                    ));
+                  },
+                  child: const Text('Use this spot'),
+                ),
+              ],
             ),
-            const SizedBox(height: 4),
-            Text(
-              widget.note,
-              style: text.bodySmall!.copyWith(color: HuddleColors.muted),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 10),
-            FilledButton(
-              onPressed: () {
-                Navigator.of(context).pop<Spot>((
-                  landmark: resolved.landmark,
-                  lat: _pin.latitude,
-                  lng: _pin.longitude,
-                  name: resolved.label == 'Your pin on the map'
-                      ? null
-                      : resolved.label,
-                ));
-              },
-              child: const Text('Use this spot'),
-            ),
-          ],
+          ),
         ),
       ),
     );
@@ -516,7 +550,7 @@ class DropMapScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(label)),
+    appBar: PhoneBar(title: Text(label)),
     body: FlutterMap(
       options: MapOptions(
         initialCenter: LatLng(lat, lng),

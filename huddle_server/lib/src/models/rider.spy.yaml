@@ -1,0 +1,5 @@
+### Who sits in the seat when someone books for a friend or family member.
+class: Rider
+fields:
+  name: String
+  gender: Gender

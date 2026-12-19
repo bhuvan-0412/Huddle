@@ -1,9 +1,11 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:huddle_client/huddle_client.dart';
 
 import '../../client.dart';
 import '../../core/format.dart';
 import '../../core/material.dart';
 import '../../core/theme.dart';
+import '../../providers/party.dart';
 import '../../widgets/common.dart';
 import '../../widgets/email_verified_badge.dart';
 
@@ -14,7 +16,6 @@ class MemberRow extends StatelessWidget {
     required this.member,
     this.status,
     this.actions = const [],
-    this.color,
   });
 
   final PublicMember member;
@@ -22,9 +23,6 @@ class MemberRow extends StatelessWidget {
   /// Replaces the arrival time.
   final String? status;
   final List<Widget> actions;
-
-  /// Text colour on a coloured screen.
-  final Color? color;
 
   @override
   Widget build(BuildContext context) {
@@ -45,16 +43,21 @@ class MemberRow extends StatelessWidget {
                   children: [
                     Text(
                       [
-                        member.isMe
+                        member.isMe && member.bookedBy == null
                             ? '${member.shownName} (you)'
                             : member.shownName,
                         if (member.isLeader) 'leader',
                       ].join(', '),
-                      style: text.labelLarge!.copyWith(color: color),
+                      style: text.labelLarge,
                     ),
-                    if (member.emailVerified) EmailVerifiedBadge(color: color),
+                    if (member.emailVerified) const EmailVerifiedBadge(),
                   ],
                 ),
+                if (member.bookedBy case final name?)
+                  Text(
+                    member.isMe ? 'Booked by you' : 'Booked by $name',
+                    style: text.bodySmall,
+                  ),
                 Ticking(
                   builder: (_) {
                     final minutes = minutesUntil(member.etaAt);
@@ -66,7 +69,7 @@ class MemberRow extends StatelessWidget {
                                 : 'There in ~$minutes min'),
                         history,
                       ].join('. '),
-                      style: text.bodySmall!.copyWith(color: color),
+                      style: text.bodySmall,
                     );
                   },
                 ),
@@ -74,8 +77,7 @@ class MemberRow extends StatelessWidget {
             ),
           ),
           ...actions,
-          if (!member.isMe && !member.practice)
-            SafetyMenu(member: member, color: color),
+          if (!member.isMe && !member.practice) SafetyMenu(member: member),
         ],
       ),
     );
@@ -84,39 +86,17 @@ class MemberRow extends StatelessWidget {
 
 /// Someone asking to join, shared between Gather and Meet.
 class RequestRow extends StatelessWidget {
-  const RequestRow({
-    super.key,
-    required this.member,
-    this.color,
-    this.background,
-  });
+  const RequestRow({super.key, required this.member});
 
   final PublicMember member;
-  final Color? color;
-  final Color? background;
 
   @override
   Widget build(BuildContext context) {
-    final outline = color == null
-        ? null
-        : OutlinedButton.styleFrom(
-            foregroundColor: color,
-            side: BorderSide(color: color!),
-          );
-    final solid = color == null
-        ? null
-        : FilledButton.styleFrom(
-            backgroundColor: color,
-            foregroundColor: color == Colors.white
-                ? HuddleColors.ink
-                : Colors.white,
-          );
     return Container(
-      color: background ?? HuddleColors.panel,
+      color: HuddleColors.panel,
       padding: const EdgeInsets.fromLTRB(20, 8, 8, 8),
       child: MemberRow(
         member: member,
-        color: color,
         status: minutesUntil(member.etaAt) < 1
             ? 'Wants to join, should be there now'
             : 'Wants to join, there in ~${minutesUntil(member.etaAt)} min',
@@ -124,13 +104,11 @@ class RequestRow extends StatelessWidget {
           ActionButton(
             label: 'No',
             outlined: true,
-            style: outline,
             onPressed: () => client.party.decline(member.id),
           ),
           const SizedBox(width: 8),
           ActionButton(
             label: 'Accept',
-            style: solid,
             onPressed: () => client.party.approve(member.id),
           ),
         ],
@@ -141,15 +119,14 @@ class RequestRow extends StatelessWidget {
 
 /// Report or block, next to every other person in the party.
 class SafetyMenu extends StatelessWidget {
-  const SafetyMenu({super.key, required this.member, this.color});
+  const SafetyMenu({super.key, required this.member});
 
   final PublicMember member;
-  final Color? color;
 
   @override
   Widget build(BuildContext context) => PopupMenuButton<Widget>(
     tooltip: 'Report or block ${member.shownName}',
-    icon: Icon(Icons.more_vert, color: color),
+    icon: const Icon(Icons.more_vert),
     onSelected: (dialog) =>
         showDialog<void>(context: context, builder: (_) => dialog),
     itemBuilder: (_) => [
@@ -174,8 +151,8 @@ class _BlockDialog extends StatelessWidget {
   Widget build(BuildContext context) => AlertDialog(
     title: Text('Block ${member.shownName}?'),
     content: const Text(
-      "You won't see each other's parties or be able to join them. They aren't "
-      "told. They stay in this party, so leave it if you don't feel safe.",
+      "You won't see each other's parties. They aren't told. Feel unsafe now? "
+      'Leave this party.',
     ),
     actions: [
       TextButton(
@@ -185,10 +162,10 @@ class _BlockDialog extends StatelessWidget {
       ActionButton(
         label: 'Block',
         onPressed: () async {
-          final navigator = Navigator.of(context);
+          final close = closerOf(context);
           final messenger = ScaffoldMessenger.of(context);
           await client.safety.block(member.id);
-          navigator.pop();
+          close();
           messenger.showSnackBar(
             SnackBar(content: Text('${member.shownName} is blocked.')),
           );
@@ -198,16 +175,16 @@ class _BlockDialog extends StatelessWidget {
   );
 }
 
-class _ReportDialog extends StatefulWidget {
+class _ReportDialog extends ConsumerStatefulWidget {
   const _ReportDialog({required this.member});
 
   final PublicMember member;
 
   @override
-  State<_ReportDialog> createState() => _ReportDialogState();
+  ConsumerState<_ReportDialog> createState() => _ReportDialogState();
 }
 
-class _ReportDialogState extends State<_ReportDialog> {
+class _ReportDialogState extends ConsumerState<_ReportDialog> {
   final _note = TextEditingController();
   ReportReason _reason = ReportReason.feltUnsafe;
 
@@ -218,11 +195,11 @@ class _ReportDialogState extends State<_ReportDialog> {
   }
 
   Future<void> _send() async {
-    final navigator = Navigator.of(context);
+    final close = closerOf(context);
     final messenger = ScaffoldMessenger.of(context);
     final name = widget.member.shownName;
     await client.safety.report(widget.member.id, _reason, _note.text);
-    navigator.pop();
+    close();
     messenger.showSnackBar(
       SnackBar(content: Text('Report saved. $name is blocked.')),
     );
@@ -237,14 +214,16 @@ class _ReportDialogState extends State<_ReportDialog> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
-            'In danger right now? Call 112 first. Reporting also blocks them.',
+            'In danger? Call 112 first. Reporting also blocks them.',
           ),
           const SizedBox(height: 12),
           Wrap(
             spacing: 8,
             runSpacing: 8,
             children: [
-              for (final (reason, label) in const [
+              for (final (reason, label) in [
+                if (ref.read(partyProvider).value?.party.womenOnly ?? false)
+                  (ReportReason.notAWoman, 'Not a woman'),
                 (ReportReason.feltUnsafe, 'Felt unsafe'),
                 (ReportReason.harassment, 'Harassment'),
                 (ReportReason.fakeProfile, "Isn't who they say"),

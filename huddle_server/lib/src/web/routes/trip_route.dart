@@ -29,7 +29,7 @@ class TripRoute extends WidgetRoute {
 
     final reached = member.reachedAt;
     return _TripPage({
-      'name': member.profile!.shownName,
+      'name': member.seatName(member.profile!),
       'from': party.place!.name,
       'to': dropName(party),
       'vehicle': [
