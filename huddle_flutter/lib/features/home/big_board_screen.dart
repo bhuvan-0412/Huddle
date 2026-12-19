@@ -6,6 +6,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import '../../core/material.dart';
 import '../../core/theme.dart';
 import '../../providers/board.dart';
+import '../../providers/groups.dart';
 import '../../providers/places.dart';
 import '../../widgets/board_row.dart';
 import '../../widgets/common.dart';
@@ -51,6 +52,14 @@ class BigBoardScreen extends ConsumerWidget {
     // Everyone but this screen.
     final phones = (board.value?.watching ?? 1) - 1;
     final link = ref.watch(joinLinkProvider(place.id!)).value;
+
+    // Where the room is heading, busiest first.
+    final going = [
+      if (place.group)
+        for (final r
+            in ref.watch(goingProvider(place.id!)).value ?? <AreaGoing>[])
+          if (r.waiting > 0) r,
+    ];
 
     final Widget rows;
     if (!board.hasValue) {
@@ -155,7 +164,28 @@ class BigBoardScreen extends ConsumerWidget {
                     const SizedBox(height: 20),
                     Text('Scan to join this board', style: text.headlineMedium),
                   ],
-                  const Spacer(),
+                  if (place.code case final code? when place.group)
+                    Text(readableCode(code), style: text.headlineMedium),
+                  if (going.isEmpty)
+                    const Spacer()
+                  else ...[
+                    const SizedBox(height: 20),
+                    Text("Who's going where", style: text.titleLarge),
+                    Expanded(
+                      child: ListView(
+                        children: [
+                          for (final r in going) ...[
+                            const SizedBox(height: 10),
+                            Text(r.area.name, style: text.titleLarge),
+                            Text(
+                              '${r.waiting} waiting',
+                              style: text.titleMedium,
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ],
                   if (phones > 0)
                     Text(
                       phones == 1

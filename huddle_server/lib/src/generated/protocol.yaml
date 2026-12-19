@@ -4,6 +4,11 @@ chat:
   - send:
   - list:
   - quickReplies:
+group:
+  - mine:
+  - setGoing:
+  - notGoing:
+  - going:
 live:
   - place:
   - party:

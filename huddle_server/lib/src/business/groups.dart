@@ -8,6 +8,9 @@ import 'errors.dart';
 /// How long a group stays open after creation or its most recent party.
 const groupOpenDuration = Duration(hours: 6);
 
+/// How long someone counts as waiting after choosing where they're going.
+const goingFor = Duration(minutes: 45);
+
 /// Easy-to-read alphabet (no 0/O/1/I) for random group codes.
 const _alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 final _secure = Random.secure();

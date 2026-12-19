@@ -12,10 +12,12 @@
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 import 'package:huddle_server/src/generated/area.dart' as _ile2cpjd;
+import 'package:huddle_server/src/generated/area_going.dart' as _is8wos2r;
 import 'package:huddle_server/src/generated/blocked_person.dart' as _ia8gwblm;
 import 'package:huddle_server/src/generated/chat_line.dart' as _itzafl68;
 import 'package:huddle_server/src/generated/party_view.dart' as _iav107ak;
 import 'package:huddle_server/src/generated/past_ride.dart' as _ipb57cmy;
+import 'package:huddle_server/src/generated/place.dart' as _iiwhk6q1;
 import 'package:huddle_server/src/generated/place_result.dart' as _i47rvw56;
 import 'package:serverpod/protocol.dart' as _isp;
 import 'package:serverpod/serverpod.dart' as _is;
@@ -25,6 +27,7 @@ import 'package:serverpod_auth_idp_server/serverpod_auth_idp_server.dart'
     as _iais;
 import 'app_language.dart' as _ih6qz9bo;
 import 'area.dart' as _i5gtkc5a;
+import 'area_going.dart' as _i47u9ekt;
 import 'block.dart' as _i4zx6p2m;
 import 'blocked_person.dart' as _ijxdb01u;
 import 'chat_line.dart' as _i7o85aar;
@@ -34,6 +37,7 @@ import 'future_calls_generated_models/practice_future_call_advance_model.dart'
     as _ixmxszgk;
 import 'gender.dart' as _i7sh9gcj;
 import 'group_access.dart' as _iuju821r;
+import 'group_going.dart' as _ip6tmwbr;
 import 'huddle_exception.dart' as _ieyor966;
 import 'join_mode.dart' as _i1yb0qp8;
 import 'member_status.dart' as _iolegqnm;
@@ -59,6 +63,7 @@ import 'vehicle.dart' as _imszitsy;
 import 'voice_clip.dart' as _ijzso130;
 export 'app_language.dart';
 export 'area.dart';
+export 'area_going.dart';
 export 'block.dart';
 export 'blocked_person.dart';
 export 'chat_line.dart';
@@ -66,6 +71,7 @@ export 'chat_message.dart';
 export 'email_check.dart';
 export 'gender.dart';
 export 'group_access.dart';
+export 'group_going.dart';
 export 'huddle_exception.dart';
 export 'join_mode.dart';
 export 'member_status.dart';
@@ -105,6 +111,7 @@ class Protocol extends _is.DatabaseSerializationManager
         types: const [
           _is.getType<_ih6qz9bo.AppLanguage>,
           _is.getType<_i5gtkc5a.Area>,
+          _is.getType<_i47u9ekt.AreaGoing>,
           _is.getType<_i4zx6p2m.Block>,
           _is.getType<_ijxdb01u.BlockedPerson>,
           _is.getType<_i7o85aar.ChatLine>,
@@ -113,6 +120,7 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_ixmxszgk.PracticeFutureCallAdvanceModel>,
           _is.getType<_i7sh9gcj.Gender>,
           _is.getType<_iuju821r.GroupAccess>,
+          _is.getType<_ip6tmwbr.GroupGoing>,
           _is.getType<_ieyor966.HuddleException>,
           _is.getType<_i1yb0qp8.JoinMode>,
           _is.getType<_iolegqnm.MemberStatus>,
@@ -138,6 +146,7 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_ijzso130.VoiceClip>,
           _is.getType<_ih6qz9bo.AppLanguage?>,
           _is.getType<_i5gtkc5a.Area?>,
+          _is.getType<_i47u9ekt.AreaGoing?>,
           _is.getType<_i4zx6p2m.Block?>,
           _is.getType<_ijxdb01u.BlockedPerson?>,
           _is.getType<_i7o85aar.ChatLine?>,
@@ -146,6 +155,7 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_ixmxszgk.PracticeFutureCallAdvanceModel?>,
           _is.getType<_i7sh9gcj.Gender?>,
           _is.getType<_iuju821r.GroupAccess?>,
+          _is.getType<_ip6tmwbr.GroupGoing?>,
           _is.getType<_ieyor966.HuddleException?>,
           _is.getType<_i1yb0qp8.JoinMode?>,
           _is.getType<_iolegqnm.MemberStatus?>,
@@ -173,6 +183,8 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<List<_ir5lqezt.PublicMember>>,
           _is.getType<List<_itzafl68.ChatLine>>,
           _is.getType<List<String>>,
+          _is.getType<List<_iiwhk6q1.Place>>,
+          _is.getType<List<_is8wos2r.AreaGoing>>,
           _is.getType<List<_ile2cpjd.Area>>,
           _is.getType<List<_iav107ak.PartyView>>,
           _is.getType<List<_ipb57cmy.PastRide>>,
@@ -187,6 +199,7 @@ class Protocol extends _is.DatabaseSerializationManager
         classNames: const [
           'AppLanguage',
           'Area',
+          'AreaGoing',
           'Block',
           'BlockedPerson',
           'ChatLine',
@@ -195,6 +208,7 @@ class Protocol extends _is.DatabaseSerializationManager
           'PracticeFutureCallAdvanceModel',
           'Gender',
           'GroupAccess',
+          'GroupGoing',
           'HuddleException',
           'JoinMode',
           'MemberStatus',
@@ -583,6 +597,98 @@ class Protocol extends _is.DatabaseSerializationManager
       indexes: [
         _isp.IndexDefinition(
           indexName: 'group_access_unique_idx',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'placeId',
+            ),
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'profileId',
+            ),
+          ],
+          type: 'btree',
+          isUnique: true,
+          isPrimary: false,
+        ),
+      ],
+      managed: true,
+    ),
+    _isp.TableDefinition(
+      name: 'group_going',
+      dartName: 'GroupGoing',
+      schema: 'public',
+      module: 'huddle',
+      columns: [
+        _isp.ColumnDefinition(
+          name: 'id',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int?',
+          columnDefault: 'serial',
+        ),
+        _isp.ColumnDefinition(
+          name: 'placeId',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+        _isp.ColumnDefinition(
+          name: 'profileId',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+        _isp.ColumnDefinition(
+          name: 'areaId',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+        _isp.ColumnDefinition(
+          name: 'updatedAt',
+          columnType: _isp.ColumnType.timestampWithoutTimeZone,
+          isNullable: false,
+          dartType: 'DateTime',
+          columnDefault: 'now',
+        ),
+      ],
+      foreignKeys: [
+        _isp.ForeignKeyDefinition(
+          constraintName: 'group_going_fk_0',
+          columns: ['placeId'],
+          referenceTable: 'place',
+          referenceTableSchema: 'public',
+          referenceColumns: ['id'],
+          onUpdate: _isp.ForeignKeyAction.noAction,
+          onDelete: _isp.ForeignKeyAction.cascade,
+          matchType: null,
+        ),
+        _isp.ForeignKeyDefinition(
+          constraintName: 'group_going_fk_1',
+          columns: ['profileId'],
+          referenceTable: 'profile',
+          referenceTableSchema: 'public',
+          referenceColumns: ['id'],
+          onUpdate: _isp.ForeignKeyAction.noAction,
+          onDelete: _isp.ForeignKeyAction.cascade,
+          matchType: null,
+        ),
+        _isp.ForeignKeyDefinition(
+          constraintName: 'group_going_fk_2',
+          columns: ['areaId'],
+          referenceTable: 'area',
+          referenceTableSchema: 'public',
+          referenceColumns: ['id'],
+          onUpdate: _isp.ForeignKeyAction.noAction,
+          onDelete: _isp.ForeignKeyAction.cascade,
+          matchType: null,
+        ),
+      ],
+      indexes: [
+        _isp.IndexDefinition(
+          indexName: 'group_going_unique_idx',
           tableSpace: null,
           elements: [
             _isp.IndexElementDefinition(
@@ -1311,6 +1417,9 @@ class Protocol extends _is.DatabaseSerializationManager
     if (t == _i5gtkc5a.Area) {
       return _i5gtkc5a.Area.fromJson(data) as T;
     }
+    if (t == _i47u9ekt.AreaGoing) {
+      return _i47u9ekt.AreaGoing.fromJson(data) as T;
+    }
     if (t == _i4zx6p2m.Block) {
       return _i4zx6p2m.Block.fromJson(data) as T;
     }
@@ -1334,6 +1443,9 @@ class Protocol extends _is.DatabaseSerializationManager
     }
     if (t == _iuju821r.GroupAccess) {
       return _iuju821r.GroupAccess.fromJson(data) as T;
+    }
+    if (t == _ip6tmwbr.GroupGoing) {
+      return _ip6tmwbr.GroupGoing.fromJson(data) as T;
     }
     if (t == _ieyor966.HuddleException) {
       return _ieyor966.HuddleException.fromJson(data) as T;
@@ -1410,6 +1522,9 @@ class Protocol extends _is.DatabaseSerializationManager
     if (t == _is.getType<_i5gtkc5a.Area?>()) {
       return (data != null ? _i5gtkc5a.Area.fromJson(data) : null) as T;
     }
+    if (t == _is.getType<_i47u9ekt.AreaGoing?>()) {
+      return (data != null ? _i47u9ekt.AreaGoing.fromJson(data) : null) as T;
+    }
     if (t == _is.getType<_i4zx6p2m.Block?>()) {
       return (data != null ? _i4zx6p2m.Block.fromJson(data) : null) as T;
     }
@@ -1437,6 +1552,9 @@ class Protocol extends _is.DatabaseSerializationManager
     }
     if (t == _is.getType<_iuju821r.GroupAccess?>()) {
       return (data != null ? _iuju821r.GroupAccess.fromJson(data) : null) as T;
+    }
+    if (t == _is.getType<_ip6tmwbr.GroupGoing?>()) {
+      return (data != null ? _ip6tmwbr.GroupGoing.fromJson(data) : null) as T;
     }
     if (t == _is.getType<_ieyor966.HuddleException?>()) {
       return (data != null ? _ieyor966.HuddleException.fromJson(data) : null)
@@ -1530,6 +1648,16 @@ class Protocol extends _is.DatabaseSerializationManager
     if (t == List<String>) {
       return (data as List).map((e) => deserialize<String>(e)).toList() as T;
     }
+    if (t == List<_iiwhk6q1.Place>) {
+      return (data as List).map((e) => deserialize<_iiwhk6q1.Place>(e)).toList()
+          as T;
+    }
+    if (t == List<_is8wos2r.AreaGoing>) {
+      return (data as List)
+              .map((e) => deserialize<_is8wos2r.AreaGoing>(e))
+              .toList()
+          as T;
+    }
     if (t == List<_ile2cpjd.Area>) {
       return (data as List).map((e) => deserialize<_ile2cpjd.Area>(e)).toList()
           as T;
@@ -1575,6 +1703,7 @@ class Protocol extends _is.DatabaseSerializationManager
     return switch (type) {
       _ih6qz9bo.AppLanguage => 'AppLanguage',
       _i5gtkc5a.Area => 'Area',
+      _i47u9ekt.AreaGoing => 'AreaGoing',
       _i4zx6p2m.Block => 'Block',
       _ijxdb01u.BlockedPerson => 'BlockedPerson',
       _i7o85aar.ChatLine => 'ChatLine',
@@ -1584,6 +1713,7 @@ class Protocol extends _is.DatabaseSerializationManager
         'PracticeFutureCallAdvanceModel',
       _i7sh9gcj.Gender => 'Gender',
       _iuju821r.GroupAccess => 'GroupAccess',
+      _ip6tmwbr.GroupGoing => 'GroupGoing',
       _ieyor966.HuddleException => 'HuddleException',
       _i1yb0qp8.JoinMode => 'JoinMode',
       _iolegqnm.MemberStatus => 'MemberStatus',
@@ -1625,6 +1755,8 @@ class Protocol extends _is.DatabaseSerializationManager
         return 'AppLanguage';
       case _i5gtkc5a.Area():
         return 'Area';
+      case _i47u9ekt.AreaGoing():
+        return 'AreaGoing';
       case _i4zx6p2m.Block():
         return 'Block';
       case _ijxdb01u.BlockedPerson():
@@ -1641,6 +1773,8 @@ class Protocol extends _is.DatabaseSerializationManager
         return 'Gender';
       case _iuju821r.GroupAccess():
         return 'GroupAccess';
+      case _ip6tmwbr.GroupGoing():
+        return 'GroupGoing';
       case _ieyor966.HuddleException():
         return 'HuddleException';
       case _i1yb0qp8.JoinMode():
@@ -1719,6 +1853,9 @@ class Protocol extends _is.DatabaseSerializationManager
     if (dataClassName == 'Area') {
       return deserialize<_i5gtkc5a.Area>(data['data']);
     }
+    if (dataClassName == 'AreaGoing') {
+      return deserialize<_i47u9ekt.AreaGoing>(data['data']);
+    }
     if (dataClassName == 'Block') {
       return deserialize<_i4zx6p2m.Block>(data['data']);
     }
@@ -1744,6 +1881,9 @@ class Protocol extends _is.DatabaseSerializationManager
     }
     if (dataClassName == 'GroupAccess') {
       return deserialize<_iuju821r.GroupAccess>(data['data']);
+    }
+    if (dataClassName == 'GroupGoing') {
+      return deserialize<_ip6tmwbr.GroupGoing>(data['data']);
     }
     if (dataClassName == 'HuddleException') {
       return deserialize<_ieyor966.HuddleException>(data['data']);
@@ -1871,6 +2011,8 @@ class Protocol extends _is.DatabaseSerializationManager
         return _i0zp6p0s.EmailCheck.t;
       case _iuju821r.GroupAccess:
         return _iuju821r.GroupAccess.t;
+      case _ip6tmwbr.GroupGoing:
+        return _ip6tmwbr.GroupGoing.t;
       case _iqh9lzv8.Party:
         return _iqh9lzv8.Party.t;
       case _io7jnc5o.PartyMember:

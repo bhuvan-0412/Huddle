@@ -176,9 +176,7 @@ class PartyNotifier extends AsyncNotifier<PartyDetail?> {
     }
     final plate = after.ridePlate;
     if (plate != null && plate != before) {
-      ref
-          .read(noticeProvider.notifier)
-          .show('Ride found. Look for $plate.');
+      ref.read(noticeProvider.notifier).show('Ride found. Look for $plate.');
     }
   }
 

@@ -135,7 +135,7 @@ void main() {
     expect(find.text('This group has ended'), findsOneWidget);
   });
 
-  testWidgets('Home shows Use my location and Scan a group QR before pickup, and count after', (
+  testWidgets('Home shows Use my location and Join a group before pickup, and count after', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -157,7 +157,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Use my location'), findsWidgets);
-    expect(find.text('Scan a group QR'), findsOneWidget);
+    expect(find.text('Join a group'), findsOneWidget);
 
     await tester.pumpWidget(
       ProviderScope(

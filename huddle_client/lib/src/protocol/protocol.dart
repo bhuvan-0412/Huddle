@@ -12,10 +12,12 @@
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 import 'package:huddle_client/src/protocol/area.dart' as _il63qw8w;
+import 'package:huddle_client/src/protocol/area_going.dart' as _ipebtbfr;
 import 'package:huddle_client/src/protocol/blocked_person.dart' as _ie7vx9xh;
 import 'package:huddle_client/src/protocol/chat_line.dart' as _ivch49qd;
 import 'package:huddle_client/src/protocol/party_view.dart' as _i8uefuli;
 import 'package:huddle_client/src/protocol/past_ride.dart' as _i0y0tj2j;
+import 'package:huddle_client/src/protocol/place.dart' as _ikvkyzpi;
 import 'package:huddle_client/src/protocol/place_result.dart' as _isl51gwy;
 import 'package:serverpod_auth_core_client/serverpod_auth_core_client.dart'
     as _iacc;
@@ -24,6 +26,7 @@ import 'package:serverpod_auth_idp_client/serverpod_auth_idp_client.dart'
 import 'package:serverpod_client/serverpod_client.dart' as _isc;
 import 'app_language.dart' as _ih6qz9bo;
 import 'area.dart' as _i5gtkc5a;
+import 'area_going.dart' as _i47u9ekt;
 import 'blocked_person.dart' as _ijxdb01u;
 import 'chat_line.dart' as _i7o85aar;
 import 'gender.dart' as _i7sh9gcj;
@@ -48,6 +51,7 @@ import 'vehicle.dart' as _imszitsy;
 import 'voice_clip.dart' as _ijzso130;
 export 'app_language.dart';
 export 'area.dart';
+export 'area_going.dart';
 export 'blocked_person.dart';
 export 'chat_line.dart';
 export 'gender.dart';
@@ -87,6 +91,7 @@ class Protocol extends _isc.SerializationManager
         types: const [
           _isc.getType<_ih6qz9bo.AppLanguage>,
           _isc.getType<_i5gtkc5a.Area>,
+          _isc.getType<_i47u9ekt.AreaGoing>,
           _isc.getType<_ijxdb01u.BlockedPerson>,
           _isc.getType<_i7o85aar.ChatLine>,
           _isc.getType<_i7sh9gcj.Gender>,
@@ -111,6 +116,7 @@ class Protocol extends _isc.SerializationManager
           _isc.getType<_ijzso130.VoiceClip>,
           _isc.getType<_ih6qz9bo.AppLanguage?>,
           _isc.getType<_i5gtkc5a.Area?>,
+          _isc.getType<_i47u9ekt.AreaGoing?>,
           _isc.getType<_ijxdb01u.BlockedPerson?>,
           _isc.getType<_i7o85aar.ChatLine?>,
           _isc.getType<_i7sh9gcj.Gender?>,
@@ -136,6 +142,8 @@ class Protocol extends _isc.SerializationManager
           _isc.getType<List<_ir5lqezt.PublicMember>>,
           _isc.getType<List<_ivch49qd.ChatLine>>,
           _isc.getType<List<String>>,
+          _isc.getType<List<_ikvkyzpi.Place>>,
+          _isc.getType<List<_ipebtbfr.AreaGoing>>,
           _isc.getType<List<_il63qw8w.Area>>,
           _isc.getType<List<_i8uefuli.PartyView>>,
           _isc.getType<List<_i0y0tj2j.PastRide>>,
@@ -149,6 +157,7 @@ class Protocol extends _isc.SerializationManager
         classNames: const [
           'AppLanguage',
           'Area',
+          'AreaGoing',
           'BlockedPerson',
           'ChatLine',
           'Gender',
@@ -203,6 +212,9 @@ class Protocol extends _isc.SerializationManager
     }
     if (t == _i5gtkc5a.Area) {
       return _i5gtkc5a.Area.fromJson(data) as T;
+    }
+    if (t == _i47u9ekt.AreaGoing) {
+      return _i47u9ekt.AreaGoing.fromJson(data) as T;
     }
     if (t == _ijxdb01u.BlockedPerson) {
       return _ijxdb01u.BlockedPerson.fromJson(data) as T;
@@ -275,6 +287,9 @@ class Protocol extends _isc.SerializationManager
     }
     if (t == _isc.getType<_i5gtkc5a.Area?>()) {
       return (data != null ? _i5gtkc5a.Area.fromJson(data) : null) as T;
+    }
+    if (t == _isc.getType<_i47u9ekt.AreaGoing?>()) {
+      return (data != null ? _i47u9ekt.AreaGoing.fromJson(data) : null) as T;
     }
     if (t == _isc.getType<_ijxdb01u.BlockedPerson?>()) {
       return (data != null ? _ijxdb01u.BlockedPerson.fromJson(data) : null)
@@ -360,6 +375,16 @@ class Protocol extends _isc.SerializationManager
     if (t == List<String>) {
       return (data as List).map((e) => deserialize<String>(e)).toList() as T;
     }
+    if (t == List<_ikvkyzpi.Place>) {
+      return (data as List).map((e) => deserialize<_ikvkyzpi.Place>(e)).toList()
+          as T;
+    }
+    if (t == List<_ipebtbfr.AreaGoing>) {
+      return (data as List)
+              .map((e) => deserialize<_ipebtbfr.AreaGoing>(e))
+              .toList()
+          as T;
+    }
     if (t == List<_il63qw8w.Area>) {
       return (data as List).map((e) => deserialize<_il63qw8w.Area>(e)).toList()
           as T;
@@ -405,6 +430,7 @@ class Protocol extends _isc.SerializationManager
     return switch (type) {
       _ih6qz9bo.AppLanguage => 'AppLanguage',
       _i5gtkc5a.Area => 'Area',
+      _i47u9ekt.AreaGoing => 'AreaGoing',
       _ijxdb01u.BlockedPerson => 'BlockedPerson',
       _i7o85aar.ChatLine => 'ChatLine',
       _i7sh9gcj.Gender => 'Gender',
@@ -445,6 +471,8 @@ class Protocol extends _isc.SerializationManager
         return 'AppLanguage';
       case _i5gtkc5a.Area():
         return 'Area';
+      case _i47u9ekt.AreaGoing():
+        return 'AreaGoing';
       case _ijxdb01u.BlockedPerson():
         return 'BlockedPerson';
       case _i7o85aar.ChatLine():
@@ -516,6 +544,9 @@ class Protocol extends _isc.SerializationManager
     }
     if (dataClassName == 'Area') {
       return deserialize<_i5gtkc5a.Area>(data['data']);
+    }
+    if (dataClassName == 'AreaGoing') {
+      return deserialize<_i47u9ekt.AreaGoing>(data['data']);
     }
     if (dataClassName == 'BlockedPerson') {
       return deserialize<_ijxdb01u.BlockedPerson>(data['data']);

@@ -24,3 +24,5 @@ values:
   - paymentMarked
   - rideFound
   - profileUpdated
+  ### How many people in a group are going where has changed.
+  - waiting

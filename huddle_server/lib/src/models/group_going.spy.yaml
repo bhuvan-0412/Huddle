@@ -1,0 +1,13 @@
+### The area someone in a group is heading to. Never the exact place.
+class: GroupGoing
+serverOnly: true
+table: group_going
+fields:
+  placeId: int, relation(parent=place, onDelete=Cascade)
+  profileId: int, relation(parent=profile, onDelete=Cascade)
+  areaId: int, relation(parent=area, onDelete=Cascade)
+  updatedAt: DateTime, default=now
+indexes:
+  group_going_unique_idx:
+    fields: placeId, profileId
+    unique: true

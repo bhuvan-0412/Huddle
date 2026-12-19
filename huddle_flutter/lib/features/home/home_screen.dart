@@ -1,12 +1,16 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:huddle_client/huddle_client.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../../client.dart';
 import '../../core/format.dart';
 import '../../core/material.dart';
 import '../../core/theme.dart';
 import '../../providers/board.dart';
+import '../../providers/groups.dart';
 import '../../providers/party.dart';
 import '../../providers/places.dart';
 import '../../widgets/board_row.dart';
@@ -17,7 +21,9 @@ import '../../widgets/rings.dart';
 import '../find/matches.dart';
 import '../find/pin_map_screen.dart';
 import '../find/women_only.dart';
+import '../group/going_where.dart';
 import '../group/group_screen.dart';
+import '../group/join_group_screen.dart';
 import '../start/start_screen.dart';
 import 'big_board_screen.dart';
 import 'radius.dart';
@@ -148,6 +154,81 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     }
   }
 
+  /// Counts this person towards their area in a group, or stops counting them.
+  Future<void> _countMe(Place? place, Spot? to) async {
+    if (place == null || !place.group) return;
+    try {
+      to == null
+          ? await client.group.notGoing(place.id!)
+          : await client.group.setGoing(place.id!, to.lat, to.lng);
+    } catch (_) {
+      // Only a count. Finding a party works without it.
+    }
+  }
+
+  /// Shows an area's parties, or starts its first one.
+  void _pickArea(Place place, AreaGoing row) {
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    final area = row.area;
+    var to = ref.read(destinationProvider);
+    // Their own exact stop in this area is better than the area's landmark.
+    if (to == null || !row.mine) {
+      to = (
+        landmark: area,
+        lat: area.lat,
+        lng: area.lng,
+        name: area.name,
+        origin: null,
+      );
+      ref.read(destinationProvider.notifier).go(to);
+    }
+    if (row.openSeats == 0) {
+      setState(() => _entered = place.id);
+      push(context, const StartScreen());
+      return;
+    }
+    unawaited(
+      _enter((
+        placeId: place.id!,
+        to: to,
+        radiusM: _searched ?? ref.read(suggestedRadiusProvider).value ?? 1000,
+        etaMinutes: _eta,
+      )),
+    );
+  }
+
+  /// Tells someone waiting that the first seats to their area just opened.
+  void _announceSeats(
+    Place place,
+    AsyncValue<List<AreaGoing>>? before,
+    AsyncValue<List<AreaGoing>> now,
+  ) {
+    AreaGoing? mine(AsyncValue<List<AreaGoing>>? rows) =>
+        rows?.value?.where((r) => r.mine).firstOrNull;
+    final was = mine(before);
+    final row = mine(now);
+    if (was == null || row == null || was.area.id != row.area.id) return;
+    if (was.openSeats > 0 || row.openSeats == 0) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text('A party to ${row.area.name} just opened'),
+          duration: const Duration(seconds: 10),
+          // Otherwise one with a button stays until it is tapped.
+          persist: false,
+          action: SnackBarAction(
+            label: 'See it',
+            onPressed: () {
+              if (!mounted) return;
+              Navigator.of(context).popUntil((route) => route.isFirst);
+              _pickArea(place, row);
+            },
+          ),
+        ),
+      );
+  }
+
   @override
   void initState() {
     super.initState();
@@ -213,7 +294,27 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final radius = _radius ?? suggested;
     final party = ref.watch(partyProvider).value;
     final group = place?.group ?? false;
+    final ended =
+        group &&
+        hasEnded(ref.watch(groupPlaceProvider(place!.id!)).value ?? place);
     final asking = group && _entered != place!.id;
+    ref.listen(destinationProvider, (_, to) => unawaited(_countMe(place, to)));
+    ref.listen(pickupProvider, (before, now) {
+      if (now.isLoading || before?.value?.id == now.value?.id) return;
+      // Only a group's own banner goes. Party notices must stay.
+      if (before?.value?.group ?? false) {
+        ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      }
+      unawaited(_countMe(before?.value, null));
+      final to = ref.read(destinationProvider);
+      if (to != null) unawaited(_countMe(now.value, to));
+    });
+    if (group) {
+      ref.listen(
+        goingProvider(place!.id!),
+        (before, now) => _announceSeats(place, before, now),
+      );
+    }
     final search = to == null || place == null
         ? null
         : (
@@ -249,7 +350,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           TextButton.icon(
             onPressed: () => push(
               context,
-              group ? GroupScreen(group: place!) : const NewGroupScreen(),
+              group ? GroupScreen(group: place!) : const JoinGroupScreen(),
             ),
             icon: const Icon(Icons.qr_code_2),
             label: Text(group ? 'Code' : 'Group'),
@@ -309,6 +410,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   ],
                 ),
               ),
+              if (group && !ended)
+                GoingWhere(
+                  placeId: place!.id!,
+                  onPick: party == null ? (row) => _pickArea(place, row) : null,
+                  onNotGoing: () {
+                    unawaited(_countMe(place, null));
+                    ref.read(destinationProvider.notifier).clear();
+                  },
+                ),
               if (place != null)
                 RouteMap(
                   pickup: place,
@@ -418,7 +528,34 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   ],
                 ),
               ),
-              if (pickup.hasError)
+              if (pickup.hasError && ref.watch(startCodeProvider) != null)
+                Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(messageOf(pickup.error!), style: text.titleMedium),
+                      const SizedBox(height: 16),
+                      FilledButton(
+                        onPressed: () => push(context, const JoinGroupScreen()),
+                        child: const Text('Try another code'),
+                      ),
+                      const SizedBox(height: 10),
+                      OutlinedButton(
+                        onPressed: ref.read(pickupIdProvider.notifier).reset,
+                        child: const Text('Continue without a group'),
+                      ),
+                    ],
+                  ),
+                )
+              else if (ended)
+                StateMessage(
+                  title: 'This group has ended',
+                  body: 'Create a new group to leave together.',
+                  action: 'Create a new group',
+                  onAction: () => push(context, const NewGroupScreen()),
+                )
+              else if (pickup.hasError)
                 StateMessage.error(
                   pickup.error!,
                   () => ref.invalidate(pickupProvider),
@@ -449,10 +586,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             const SizedBox(height: 10),
                             OutlinedButton.icon(
                               onPressed: () =>
-                                  push(context, const NewGroupScreen()),
-                              icon: const Icon(Icons.qr_code_scanner),
-                              label: const Text('Scan a group QR'),
+                                  push(context, const JoinGroupScreen()),
+                              icon: const Icon(Icons.groups),
+                              label: const Text('Join a group'),
                             ),
+                            const SizedBox(height: 24),
+                            const YourGroups(),
                           ],
                         ),
                       )
@@ -505,6 +644,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               onPressed: () => ref.read(awayProvider.notifier).go(false),
               icon: const Icon(Icons.groups),
               label: const Text('Return to your party'),
+            )
+          else if (ended)
+            FilledButton(
+              onPressed: ref.read(pickupIdProvider.notifier).reset,
+              child: const Text('Leave this group'),
             )
           else if (!asking)
             FilledButton.icon(

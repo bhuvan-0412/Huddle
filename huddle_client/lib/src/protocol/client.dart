@@ -15,6 +15,7 @@ import 'dart:typed_data' as _idt;
 import 'package:http/http.dart' as _i85jenna;
 import 'package:huddle_client/src/protocol/app_language.dart' as _ihfodmg5;
 import 'package:huddle_client/src/protocol/area.dart' as _il63qw8w;
+import 'package:huddle_client/src/protocol/area_going.dart' as _ipebtbfr;
 import 'package:huddle_client/src/protocol/blocked_person.dart' as _ie7vx9xh;
 import 'package:huddle_client/src/protocol/chat_line.dart' as _ivch49qd;
 import 'package:huddle_client/src/protocol/gender.dart' as _ieswxzpo;
@@ -117,6 +118,59 @@ class EndpointChat extends _isc.EndpointRef {
         'quickReplies',
         {},
       );
+}
+
+/// Groups someone has opened, and how many people in them are going where.
+/// {@category Endpoint}
+class EndpointGroup extends _isc.EndpointRef {
+  EndpointGroup(_isc.EndpointCaller caller) : super(caller);
+
+  @override
+  String get name => 'group';
+
+  /// The caller's open groups, newest first.
+  _ida.Future<List<_ikvkyzpi.Place>> mine() =>
+      caller.callServerEndpoint<List<_ikvkyzpi.Place>>(
+        'group',
+        'mine',
+        {},
+      );
+
+  /// Counts the caller as going to the area nearest this point. The point
+  /// itself is not kept.
+  _ida.Future<void> setGoing(
+    int placeId,
+    double lat,
+    double lng,
+  ) => caller.callServerEndpoint<void>(
+    'group',
+    'setGoing',
+    {
+      'placeId': placeId,
+      'lat': lat,
+      'lng': lng,
+    },
+  );
+
+  /// Stops counting the caller.
+  _ida.Future<void> notGoing(int placeId) => caller.callServerEndpoint<void>(
+    'group',
+    'notGoing',
+    {'placeId': placeId},
+  );
+
+  /// Where the group is heading: the caller's own area first, then the busiest.
+  _ida.Future<List<_ipebtbfr.AreaGoing>> going(
+    int placeId, {
+    _ieswxzpo.Gender? riding,
+  }) => caller.callServerEndpoint<List<_ipebtbfr.AreaGoing>>(
+    'group',
+    'going',
+    {
+      'placeId': placeId,
+      'riding': riding,
+    },
+  );
 }
 
 /// Live updates. Events say what changed; the app then reloads the state it is
@@ -857,6 +911,8 @@ class Client extends _isc.ServerpodClientShared {
 
   late final EndpointChat chat = EndpointChat(this);
 
+  late final EndpointGroup group = EndpointGroup(this);
+
   late final EndpointLive live = EndpointLive(this);
 
   late final EndpointParty party = EndpointParty(this);
@@ -879,6 +935,7 @@ class Client extends _isc.ServerpodClientShared {
   Map<String, _isc.EndpointRef> get endpointRefLookup => {
     'jwtRefresh': jwtRefresh,
     'chat': chat,
+    'group': group,
     'live': live,
     'party': party,
     'phoneAuth': phoneAuth,

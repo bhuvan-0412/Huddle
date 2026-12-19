@@ -11,6 +11,20 @@ final suggestedRadiusProvider = FutureProvider.autoDispose<int>(
   (ref) => client.party.suggestedRadius(),
 );
 
+/// The group code this app was opened with (`?group=CODE`), until it has been
+/// used or the person goes somewhere else.
+final startCodeProvider = NotifierProvider<StartCode, String?>(StartCode.new);
+
+class StartCode extends Notifier<String?> {
+  @override
+  String? build() {
+    final code = Uri.base.queryParameters['group']?.trim() ?? '';
+    return code.isEmpty ? null : code;
+  }
+
+  void used() => state = null;
+}
+
 /// The pickup point this phone is looking at: from a scanned code (`?at=1` or
 /// `?group=CODE`), or this person's location or pin. Null until one of those.
 final pickupIdProvider = NotifierProvider<PickupId, int?>(PickupId.new);
@@ -19,21 +33,27 @@ class PickupId extends Notifier<int?> {
   @override
   int? build() => int.tryParse(Uri.base.queryParameters['at'] ?? '');
 
-  void choose(int id) => state = id;
+  void choose(int id) {
+    state = id;
+    ref.read(startCodeProvider.notifier).used();
+  }
 
   /// Back to no pickup, such as when leaving a group.
-  void reset() => state = null;
+  void reset() {
+    state = null;
+    ref.read(startCodeProvider.notifier).used();
+  }
 
   /// Leaves from any point on the map.
   Future<void> at(double lat, double lng) async =>
-      state = (await client.party.pickupAt(lat, lng)).id;
+      choose((await client.party.pickupAt(lat, lng)).id!);
 }
 
 final pickupProvider = FutureProvider<Place?>((ref) async {
   final id = ref.watch(pickupIdProvider);
   if (id != null) return client.party.place(id);
-  final code = Uri.base.queryParameters['group'];
-  if (code != null && code.trim().isNotEmpty) {
+  final code = ref.watch(startCodeProvider);
+  if (code != null) {
     final group = await client.party.placeByCode(code);
     ref.read(pickupIdProvider.notifier).choose(group.id!);
     return group;
@@ -108,7 +128,8 @@ class MyLocation extends Notifier<Point?> {
       }
       final here = await ask();
       // A scanned code or an earlier choice wins over where the phone is.
-      if (ref.read(pickupIdProvider) == null) {
+      if (ref.read(pickupIdProvider) == null &&
+          ref.read(startCodeProvider) == null) {
         await ref.read(pickupIdProvider.notifier).at(here.lat, here.lng);
       }
     } catch (_) {

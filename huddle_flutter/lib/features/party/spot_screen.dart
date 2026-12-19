@@ -245,9 +245,7 @@ class _SpotScreenState extends ConsumerState<SpotScreen>
         ? (meHere
               ? '${me.shownName} is checked in'
               : '${me.shownName} is here, and $shareText is fine')
-        : (meHere
-              ? "You're checked in"
-              : "I'm here, and $shareText is fine");
+        : (meHere ? "You're checked in" : "I'm here, and $shareText is fine");
 
     if (hereCount != _lastHereCount) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -260,8 +258,9 @@ class _SpotScreenState extends ConsumerState<SpotScreen>
       for (final m in SpotMode.values)
         if (m != SpotMode.flashlight || torchAvailable) m,
     ];
-    final activeMode =
-        _mode == SpotMode.flashlight && !torchAvailable ? SpotMode.colour : _mode;
+    final activeMode = _mode == SpotMode.flashlight && !torchAvailable
+        ? SpotMode.colour
+        : _mode;
 
     final go = goColorOf(detail);
     final still = MediaQuery.disableAnimationsOf(context);

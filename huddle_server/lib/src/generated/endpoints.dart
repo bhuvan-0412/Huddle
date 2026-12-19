@@ -26,6 +26,7 @@ import 'package:serverpod_auth_idp_server/serverpod_auth_idp_server.dart'
     as _iais;
 import '../auth/jwt_refresh_endpoint.dart' as _inwq3ztq;
 import '../endpoints/chat_endpoint.dart' as _ihc7hrsa;
+import '../endpoints/group_endpoint.dart' as _iknqvl2r;
 import '../endpoints/live_endpoint.dart' as _ixgr9pqx;
 import '../endpoints/party_endpoint.dart' as _itnph8yg;
 import '../endpoints/phone_auth_endpoint.dart' as _i7evazj0;
@@ -59,6 +60,12 @@ class Endpoints extends _is.EndpointDispatch {
         ..initialize(
           server,
           'chat',
+          null,
+        ),
+      'group': _iknqvl2r.GroupEndpoint()
+        ..initialize(
+          server,
+          'group',
           null,
         ),
       'live': _ixgr9pqx.LiveEndpoint()
@@ -191,6 +198,96 @@ class Endpoints extends _is.EndpointDispatch {
                 Map<String, dynamic> params,
               ) async => (endpoints['chat'] as _ihc7hrsa.ChatEndpoint)
                   .quickReplies(session),
+        ),
+      },
+    );
+    connectors['group'] = _is.EndpointConnector(
+      name: 'group',
+      endpoint: endpoints['group']!,
+      methodConnectors: {
+        'mine': _is.MethodConnector(
+          name: 'mine',
+          params: {},
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['group'] as _iknqvl2r.GroupEndpoint).mine(session),
+        ),
+        'setGoing': _is.MethodConnector(
+          name: 'setGoing',
+          params: {
+            'placeId': _is.ParameterDescription(
+              name: 'placeId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+            'lat': _is.ParameterDescription(
+              name: 'lat',
+              type: _is.getType<double>(),
+              nullable: false,
+            ),
+            'lng': _is.ParameterDescription(
+              name: 'lng',
+              type: _is.getType<double>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['group'] as _iknqvl2r.GroupEndpoint).setGoing(
+                    session,
+                    params['placeId'],
+                    params['lat'],
+                    params['lng'],
+                  ),
+        ),
+        'notGoing': _is.MethodConnector(
+          name: 'notGoing',
+          params: {
+            'placeId': _is.ParameterDescription(
+              name: 'placeId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['group'] as _iknqvl2r.GroupEndpoint).notGoing(
+                    session,
+                    params['placeId'],
+                  ),
+        ),
+        'going': _is.MethodConnector(
+          name: 'going',
+          params: {
+            'placeId': _is.ParameterDescription(
+              name: 'placeId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+            'riding': _is.ParameterDescription(
+              name: 'riding',
+              type: _is.getType<_i7r9j00r.Gender?>(),
+              nullable: true,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['group'] as _iknqvl2r.GroupEndpoint).going(
+                session,
+                params['placeId'],
+                riding: params['riding'],
+              ),
         ),
       },
     );
