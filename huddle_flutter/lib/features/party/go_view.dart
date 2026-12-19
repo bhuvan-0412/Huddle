@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:huddle_client/huddle_client.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../client.dart';
 import '../../core/format.dart';
@@ -9,6 +11,7 @@ import '../../widgets/common.dart';
 import '../../widgets/email_verified_badge.dart';
 import '../../widgets/journey_bar.dart';
 import '../../widgets/rings.dart';
+import '../home/route_map.dart';
 import '../voice/driver_screen.dart';
 import 'chat_screen.dart';
 import 'fare_line.dart';
@@ -18,6 +21,76 @@ import 'party_screen.dart';
 import 'ride_links.dart';
 import 'spot_screen.dart';
 import 'vehicle_card.dart';
+
+/// Measures distance in metres from the phone to [pickup] once, returning null
+/// if location is refused or unavailable. Never stored or sent to the server.
+typedef PickupDistanceReader = Future<double?> Function(Place pickup);
+
+final pickupDistanceReaderProvider = Provider<PickupDistanceReader>(
+  (ref) => (pickup) async {
+    try {
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+      if (permission == LocationPermission.denied ||
+          permission == LocationPermission.deniedForever) {
+        return null;
+      }
+      final here = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          timeLimit: Duration(seconds: 8),
+        ),
+      );
+      return Geolocator.distanceBetween(
+        here.latitude,
+        here.longitude,
+        pickup.lat,
+        pickup.lng,
+      );
+    } catch (_) {
+      return null;
+    }
+  },
+);
+
+/// Checks location once (after explaining why) before calling `imHere`.
+/// Within 300 m or when location is unavailable/refused: checks in directly.
+/// Farther than 300 m: shows distance and offers "I'm here anyway".
+Future<void> checkInWithLocation(
+  BuildContext context,
+  WidgetRef ref,
+  PartyDetail detail,
+) async {
+  final distance = await ref.read(pickupDistanceReaderProvider)(
+    detail.party.place,
+  );
+  if (!context.mounted) return;
+  if (distance != null && distance > 300) {
+    final anyway = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('You look ${metres(distance.round())} away'),
+        content: const Text(
+          'We checked your location once to confirm you are at the pickup. '
+          'Your location is never stored.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text("I'm here anyway"),
+          ),
+        ],
+      ),
+    );
+    if (anyway != true) return;
+  }
+  await client.party.imHere(detail.party.id);
+}
 
 /// Finding each other at the pickup, checking in and getting the vehicle.
 class GoView extends ConsumerWidget {
@@ -77,7 +150,7 @@ class GoView extends ConsumerWidget {
           if (me.isLeader && !meHere)
             ActionButton(
               label: checkInLabel,
-              onPressed: () => client.party.imHere(party.id),
+              onPressed: () => checkInWithLocation(context, ref, detail),
             ),
           if (me.isLeader)
             ActionButton(
@@ -94,7 +167,9 @@ class GoView extends ConsumerWidget {
             ActionButton(
               label: checkInLabel,
               icon: meHere ? Icons.check : null,
-              onPressed: meHere ? null : () => client.party.imHere(party.id),
+              onPressed: meHere
+                  ? null
+                  : () => checkInWithLocation(context, ref, detail),
             ),
         ],
       ),
@@ -115,6 +190,33 @@ class GoView extends ConsumerWidget {
               Text(
                 'Meet ${atPlace(party.place.name)}',
                 style: text.displaySmall,
+              ),
+              const SizedBox(height: 12),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(24),
+                child: RouteMap(
+                  pickup: party.place,
+                  to: null,
+                  radiusM: 0,
+                  me: null,
+                  parties: const [],
+                  height: 160,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: OutlinedButton.icon(
+                  onPressed: () => launchUrl(
+                    Uri.https('www.google.com', '/maps/search/', {
+                      'api': '1',
+                      'query': '${party.place.lat},${party.place.lng}',
+                    }),
+                    mode: LaunchMode.externalApplication,
+                  ),
+                  icon: const Icon(Icons.map_outlined),
+                  label: const Text('Open in Maps'),
+                ),
               ),
               const SizedBox(height: 8),
               if (onBoard) ...[

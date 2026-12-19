@@ -21,6 +21,9 @@ abstract class Place
     required this.lat,
     required this.lng,
     bool? group,
+    this.code,
+    this.closesAt,
+    this.createdAt,
   }) : group = group ?? false;
 
   factory Place({
@@ -29,6 +32,9 @@ abstract class Place
     required double lat,
     required double lng,
     bool? group,
+    String? code,
+    DateTime? closesAt,
+    DateTime? createdAt,
   }) = _PlaceImpl;
 
   factory Place.fromJson(Map<String, dynamic> jsonSerialization) {
@@ -40,6 +46,13 @@ abstract class Place
       group: jsonSerialization['group'] == null
           ? null
           : _isc.BoolJsonExtension.fromJson(jsonSerialization['group']),
+      code: jsonSerialization['code'] as String?,
+      closesAt: jsonSerialization['closesAt'] == null
+          ? null
+          : _isc.DateTimeJsonExtension.fromJson(jsonSerialization['closesAt']),
+      createdAt: jsonSerialization['createdAt'] == null
+          ? null
+          : _isc.DateTimeJsonExtension.fromJson(jsonSerialization['createdAt']),
     );
   }
 
@@ -57,6 +70,14 @@ abstract class Place
   /// Many people leaving one spot, such as a classroom. Opened with its code.
   bool group;
 
+  /// Unique random code for groups (at least 8 easy-to-read chars).
+  String? code;
+
+  /// When a group closes (6 h after creation or last party, whichever is later).
+  DateTime? closesAt;
+
+  DateTime? createdAt;
+
   /// Returns a shallow copy of this [Place]
   /// with some or all fields replaced by the given arguments.
   @_isc.useResult
@@ -66,6 +87,9 @@ abstract class Place
     double? lat,
     double? lng,
     bool? group,
+    String? code,
+    DateTime? closesAt = const _isc.$UndefinedDateTime(),
+    DateTime? createdAt = const _isc.$UndefinedDateTime(),
   });
   @override
   Map<String, dynamic> toJson() {
@@ -76,6 +100,9 @@ abstract class Place
       'lat': lat,
       'lng': lng,
       'group': group,
+      if (code != null) 'code': code,
+      if (closesAt != null) 'closesAt': closesAt?.toJson(),
+      if (createdAt != null) 'createdAt': createdAt?.toJson(),
     };
   }
 
@@ -88,6 +115,9 @@ abstract class Place
       'lat': lat,
       'lng': lng,
       'group': group,
+      if (code != null) 'code': code,
+      if (closesAt != null) 'closesAt': closesAt?.toJson(),
+      if (createdAt != null) 'createdAt': createdAt?.toJson(),
     };
   }
 
@@ -106,12 +136,18 @@ class _PlaceImpl extends Place {
     required double lat,
     required double lng,
     bool? group,
+    String? code,
+    DateTime? closesAt,
+    DateTime? createdAt,
   }) : super._(
          id: id,
          name: name,
          lat: lat,
          lng: lng,
          group: group,
+         code: code,
+         closesAt: closesAt,
+         createdAt: createdAt,
        );
 
   /// Returns a shallow copy of this [Place]
@@ -124,6 +160,9 @@ class _PlaceImpl extends Place {
     double? lat,
     double? lng,
     bool? group,
+    Object? code = _Undefined,
+    DateTime? closesAt = const _isc.$UndefinedDateTime(),
+    DateTime? createdAt = const _isc.$UndefinedDateTime(),
   }) {
     return Place(
       id: id is int? ? id : this.id,
@@ -131,6 +170,11 @@ class _PlaceImpl extends Place {
       lat: lat ?? this.lat,
       lng: lng ?? this.lng,
       group: group ?? this.group,
+      code: code is String? ? code : this.code,
+      closesAt: closesAt is _isc.UndefinedSentinel ? this.closesAt : closesAt,
+      createdAt: createdAt is _isc.UndefinedSentinel
+          ? this.createdAt
+          : createdAt,
     );
   }
 }

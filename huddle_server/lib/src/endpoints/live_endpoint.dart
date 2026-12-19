@@ -3,6 +3,7 @@ import 'package:serverpod/serverpod.dart';
 
 import '../business/access.dart';
 import '../business/errors.dart';
+import '../business/groups.dart';
 import '../business/live.dart';
 import '../business/matching.dart';
 import '../business/party_rules.dart';
@@ -27,6 +28,13 @@ class LiveEndpoint extends Endpoint {
     Gender? riding,
   }) async* {
     final me = await requireProfile(session);
+    final spot = await Place.db.findById(session, placeId);
+    if (spot == null) {
+      fail("That code doesn't open anything. Ask for a new one.");
+    }
+    if (spot.group) {
+      await requireGroupAccess(session, spot, me);
+    }
     final events = StreamGroup.merge([
       session.messages.createStream<PartyEvent>(
         placeChannel(placeId, womenOnly: false),

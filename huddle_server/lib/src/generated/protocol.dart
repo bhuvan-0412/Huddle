@@ -33,6 +33,7 @@ import 'email_check.dart' as _i0zp6p0s;
 import 'future_calls_generated_models/practice_future_call_advance_model.dart'
     as _ixmxszgk;
 import 'gender.dart' as _i7sh9gcj;
+import 'group_access.dart' as _iuju821r;
 import 'huddle_exception.dart' as _ieyor966;
 import 'join_mode.dart' as _i1yb0qp8;
 import 'member_status.dart' as _iolegqnm;
@@ -64,6 +65,7 @@ export 'chat_line.dart';
 export 'chat_message.dart';
 export 'email_check.dart';
 export 'gender.dart';
+export 'group_access.dart';
 export 'huddle_exception.dart';
 export 'join_mode.dart';
 export 'member_status.dart';
@@ -110,6 +112,7 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_i0zp6p0s.EmailCheck>,
           _is.getType<_ixmxszgk.PracticeFutureCallAdvanceModel>,
           _is.getType<_i7sh9gcj.Gender>,
+          _is.getType<_iuju821r.GroupAccess>,
           _is.getType<_ieyor966.HuddleException>,
           _is.getType<_i1yb0qp8.JoinMode>,
           _is.getType<_iolegqnm.MemberStatus>,
@@ -142,6 +145,7 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_i0zp6p0s.EmailCheck?>,
           _is.getType<_ixmxszgk.PracticeFutureCallAdvanceModel?>,
           _is.getType<_i7sh9gcj.Gender?>,
+          _is.getType<_iuju821r.GroupAccess?>,
           _is.getType<_ieyor966.HuddleException?>,
           _is.getType<_i1yb0qp8.JoinMode?>,
           _is.getType<_iolegqnm.MemberStatus?>,
@@ -190,6 +194,7 @@ class Protocol extends _is.DatabaseSerializationManager
           'EmailCheck',
           'PracticeFutureCallAdvanceModel',
           'Gender',
+          'GroupAccess',
           'HuddleException',
           'JoinMode',
           'MemberStatus',
@@ -515,6 +520,82 @@ class Protocol extends _is.DatabaseSerializationManager
           ],
           type: 'btree',
           isUnique: false,
+          isPrimary: false,
+        ),
+      ],
+      managed: true,
+    ),
+    _isp.TableDefinition(
+      name: 'group_access',
+      dartName: 'GroupAccess',
+      schema: 'public',
+      module: 'huddle',
+      columns: [
+        _isp.ColumnDefinition(
+          name: 'id',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int?',
+          columnDefault: 'serial',
+        ),
+        _isp.ColumnDefinition(
+          name: 'placeId',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+        _isp.ColumnDefinition(
+          name: 'profileId',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+        _isp.ColumnDefinition(
+          name: 'grantedAt',
+          columnType: _isp.ColumnType.timestampWithoutTimeZone,
+          isNullable: false,
+          dartType: 'DateTime',
+          columnDefault: 'now',
+        ),
+      ],
+      foreignKeys: [
+        _isp.ForeignKeyDefinition(
+          constraintName: 'group_access_fk_0',
+          columns: ['placeId'],
+          referenceTable: 'place',
+          referenceTableSchema: 'public',
+          referenceColumns: ['id'],
+          onUpdate: _isp.ForeignKeyAction.noAction,
+          onDelete: _isp.ForeignKeyAction.cascade,
+          matchType: null,
+        ),
+        _isp.ForeignKeyDefinition(
+          constraintName: 'group_access_fk_1',
+          columns: ['profileId'],
+          referenceTable: 'profile',
+          referenceTableSchema: 'public',
+          referenceColumns: ['id'],
+          onUpdate: _isp.ForeignKeyAction.noAction,
+          onDelete: _isp.ForeignKeyAction.cascade,
+          matchType: null,
+        ),
+      ],
+      indexes: [
+        _isp.IndexDefinition(
+          indexName: 'group_access_unique_idx',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'placeId',
+            ),
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'profileId',
+            ),
+          ],
+          type: 'btree',
+          isUnique: true,
           isPrimary: false,
         ),
       ],
@@ -922,16 +1003,34 @@ class Protocol extends _is.DatabaseSerializationManager
           dartType: 'bool',
           columnDefault: 'false',
         ),
+        _isp.ColumnDefinition(
+          name: 'code',
+          columnType: _isp.ColumnType.text,
+          isNullable: true,
+          dartType: 'String?',
+        ),
+        _isp.ColumnDefinition(
+          name: 'closesAt',
+          columnType: _isp.ColumnType.timestampWithoutTimeZone,
+          isNullable: true,
+          dartType: 'DateTime?',
+        ),
+        _isp.ColumnDefinition(
+          name: 'createdAt',
+          columnType: _isp.ColumnType.timestampWithoutTimeZone,
+          isNullable: true,
+          dartType: 'DateTime?',
+        ),
       ],
       foreignKeys: [],
       indexes: [
         _isp.IndexDefinition(
-          indexName: 'place__name__unique_idx',
+          indexName: 'place__code__unique_idx',
           tableSpace: null,
           elements: [
             _isp.IndexElementDefinition(
               type: _isp.IndexElementDefinitionType.column,
-              definition: 'name',
+              definition: 'code',
             ),
           ],
           type: 'btree',
@@ -1233,6 +1332,9 @@ class Protocol extends _is.DatabaseSerializationManager
     if (t == _i7sh9gcj.Gender) {
       return _i7sh9gcj.Gender.fromJson(data) as T;
     }
+    if (t == _iuju821r.GroupAccess) {
+      return _iuju821r.GroupAccess.fromJson(data) as T;
+    }
     if (t == _ieyor966.HuddleException) {
       return _ieyor966.HuddleException.fromJson(data) as T;
     }
@@ -1332,6 +1434,9 @@ class Protocol extends _is.DatabaseSerializationManager
     }
     if (t == _is.getType<_i7sh9gcj.Gender?>()) {
       return (data != null ? _i7sh9gcj.Gender.fromJson(data) : null) as T;
+    }
+    if (t == _is.getType<_iuju821r.GroupAccess?>()) {
+      return (data != null ? _iuju821r.GroupAccess.fromJson(data) : null) as T;
     }
     if (t == _is.getType<_ieyor966.HuddleException?>()) {
       return (data != null ? _ieyor966.HuddleException.fromJson(data) : null)
@@ -1478,6 +1583,7 @@ class Protocol extends _is.DatabaseSerializationManager
       _ixmxszgk.PracticeFutureCallAdvanceModel =>
         'PracticeFutureCallAdvanceModel',
       _i7sh9gcj.Gender => 'Gender',
+      _iuju821r.GroupAccess => 'GroupAccess',
       _ieyor966.HuddleException => 'HuddleException',
       _i1yb0qp8.JoinMode => 'JoinMode',
       _iolegqnm.MemberStatus => 'MemberStatus',
@@ -1533,6 +1639,8 @@ class Protocol extends _is.DatabaseSerializationManager
         return 'PracticeFutureCallAdvanceModel';
       case _i7sh9gcj.Gender():
         return 'Gender';
+      case _iuju821r.GroupAccess():
+        return 'GroupAccess';
       case _ieyor966.HuddleException():
         return 'HuddleException';
       case _i1yb0qp8.JoinMode():
@@ -1633,6 +1741,9 @@ class Protocol extends _is.DatabaseSerializationManager
     }
     if (dataClassName == 'Gender') {
       return deserialize<_i7sh9gcj.Gender>(data['data']);
+    }
+    if (dataClassName == 'GroupAccess') {
+      return deserialize<_iuju821r.GroupAccess>(data['data']);
     }
     if (dataClassName == 'HuddleException') {
       return deserialize<_ieyor966.HuddleException>(data['data']);
@@ -1758,6 +1869,8 @@ class Protocol extends _is.DatabaseSerializationManager
         return _ivuncx2e.ChatMessage.t;
       case _i0zp6p0s.EmailCheck:
         return _i0zp6p0s.EmailCheck.t;
+      case _iuju821r.GroupAccess:
+        return _iuju821r.GroupAccess.t;
       case _iqh9lzv8.Party:
         return _iqh9lzv8.Party.t;
       case _io7jnc5o.PartyMember:

@@ -2,8 +2,13 @@
 class: Place
 table: place
 fields:
-  name: String, unique
+  name: String
   lat: double
   lng: double
   ### Many people leaving one spot, such as a classroom. Opened with its code.
   group: bool, default=false
+  ### Unique random code for groups (at least 8 easy-to-read chars).
+  code: String?, unique
+  ### When a group closes (6 h after creation or last party, whichever is later).
+  closesAt: DateTime?
+  createdAt: DateTime?

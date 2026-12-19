@@ -55,6 +55,28 @@ const coverageM = 10000;
 /// People this close to each other share one pickup point, in metres.
 const pickupWalkM = 500.0;
 
+/// Normal pickups within this distance share one live board, in metres.
+const boardNearbyM = 1000.0;
+
+/// Bounding box around a point so SQL filters out distant places before exact
+/// haversine distance is computed.
+({double minLat, double maxLat, double minLng, double maxLng}) boundingBox(
+  double lat,
+  double lng,
+  double radiusM,
+) {
+  const mPerDegLat = 111320.0;
+  final dLat = radiusM / mPerDegLat;
+  final cosLat = max(0.1, cos(lat * pi / 180));
+  final dLng = radiusM / (mPerDegLat * cosLat);
+  return (
+    minLat: lat - dLat,
+    maxLat: lat + dLat,
+    minLng: lng - dLng,
+    maxLng: lng + dLng,
+  );
+}
+
 /// A sensible distance to travel alone from the drop, in metres. Shorter after
 /// dark, because people walk the last bit by themselves.
 int suggestedRadiusM(DateTime now) {

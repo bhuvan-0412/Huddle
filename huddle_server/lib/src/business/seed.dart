@@ -1,11 +1,13 @@
 import 'package:serverpod/serverpod.dart';
 
 import '../generated/protocol.dart';
+import 'groups.dart';
 
 /// Landmarks that name drops and pickups. Coordinates are approximate, from
 /// OpenStreetMap where it has the place. Rows that already exist are kept.
 Future<void> seedPlaces(Session session) async {
   await _retireOldPickups(session);
+  await backfillGroups(session);
 
   Area a(String locality, String name, double lat, double lng) =>
       Area(locality: locality, name: name, lat: lat, lng: lng);

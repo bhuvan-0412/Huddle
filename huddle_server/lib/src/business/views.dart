@@ -3,9 +3,11 @@ import 'package:serverpod/serverpod.dart';
 import '../generated/protocol.dart';
 import 'access.dart';
 import 'errors.dart';
+import 'groups.dart';
 import 'history.dart';
 import 'matching.dart';
 import 'party_rules.dart';
+import 'seed.dart';
 
 /// Privacy layer: the only place server rows become something a phone receives.
 
@@ -50,6 +52,7 @@ PartyView _partyView(
   Party party,
   List<PartyMember> seatedMembers, {
   required bool exactDrop,
+  int? pickupDistanceM,
 }) {
   final leader = seatedMembers
       .where((m) => m.profileId == party.leaderId)
@@ -74,6 +77,7 @@ PartyView _partyView(
     leaderEmailVerified:
         leader?.riderName == null && leader?.profile!.verifiedEmail != null,
     quotedFare: party.quotedFare,
+    pickupDistanceM: pickupDistanceM,
   );
 }
 
@@ -84,7 +88,8 @@ String dropName(Party party) {
   return away < 75 ? area.name : '${area.name} area';
 }
 
-/// Parties still forming at a pickup point that [viewer] is allowed to see.
+/// Parties still forming at a pickup point (or nearby normal pickups within
+/// [boardNearbyM]) that [viewer] is allowed to see. Groups stay separate.
 /// Women-only parties and parties with a blocked person in them are left out.
 Future<List<({Party party, PartyView view})>> visibleParties(
   Session session,
@@ -92,11 +97,35 @@ Future<List<({Party party, PartyView view})>> visibleParties(
   Profile viewer, {
   Gender? riding,
 }) async {
+  final origin = await Place.db.findById(session, placeId);
+  if (origin == null) return [];
+  if (origin.group) {
+    await requireGroupAccess(session, origin, viewer);
+    if (isGroupClosed(origin)) return [];
+  }
+  final distances = <int, int>{placeId: 0};
+  if (!origin.group) {
+    final box = boundingBox(origin.lat, origin.lng, boardNearbyM);
+    final nearby = await Place.db.find(
+      session,
+      where: (t) =>
+          t.group.equals(false) &
+          t.name.notLike('%$retiredMark%') &
+          t.lat.between(box.minLat, box.maxLat) &
+          t.lng.between(box.minLng, box.maxLng),
+    );
+    for (final p in nearby) {
+      final d = haversineM(origin.lat, origin.lng, p.lat, p.lng);
+      if (d <= boardNearbyM) {
+        distances[p.id!] = p.id == placeId ? 0 : (d / 10).round() * 10;
+      }
+    }
+  }
   final since = DateTime.now().toUtc().subtract(const Duration(minutes: 5));
   final parties = await Party.db.find(
     session,
     where: (t) =>
-        t.placeId.equals(placeId) &
+        t.placeId.inSet(distances.keys.toSet()) &
         (t.status.inSet(formingParty) |
             (t.status.equals(PartyStatus.going) & t.openAtMeet.equals(true))) &
         t.practice.equals(false) &
@@ -123,9 +152,15 @@ Future<List<({Party party, PartyView view})>> visibleParties(
     if (inside.any((m) => blocked.contains(m.profileId))) continue;
     final exactDrop =
         party.showExactDrop || inside.any((m) => m.profileId == viewer.id);
+    final dist = distances[party.placeId];
     result.add((
       party: party,
-      view: _partyView(party, inside, exactDrop: exactDrop),
+      view: _partyView(
+        party,
+        inside,
+        exactDrop: exactDrop,
+        pickupDistanceM: (dist == null || dist == 0) ? null : dist,
+      ),
     ));
   }
   return result;

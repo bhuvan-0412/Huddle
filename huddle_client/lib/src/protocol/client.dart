@@ -171,12 +171,22 @@ class EndpointParty extends _isc.EndpointRef {
   @override
   String get name => 'party';
 
-  /// One pickup point, such as a group someone scanned the code of.
+  /// One pickup point. A group can only be read by its number after the caller
+  /// has opened it with its random code.
   _ida.Future<_ikvkyzpi.Place> place(int placeId) =>
       caller.callServerEndpoint<_ikvkyzpi.Place>(
         'party',
         'place',
         {'placeId': placeId},
+      );
+
+  /// Opens a group using its random code and records that the caller may read,
+  /// join, and watch it.
+  _ida.Future<_ikvkyzpi.Place> placeByCode(String code) =>
+      caller.callServerEndpoint<_ikvkyzpi.Place>(
+        'party',
+        'placeByCode',
+        {'code': code},
       );
 
   /// Where other phones open the app, for a group's code. A server on a laptop

@@ -21,6 +21,9 @@ abstract class Place implements _is.TableRow<int?>, _is.ProtocolSerialization {
     required this.lat,
     required this.lng,
     bool? group,
+    this.code,
+    this.closesAt,
+    this.createdAt,
   }) : group = group ?? false;
 
   factory Place({
@@ -29,6 +32,9 @@ abstract class Place implements _is.TableRow<int?>, _is.ProtocolSerialization {
     required double lat,
     required double lng,
     bool? group,
+    String? code,
+    DateTime? closesAt,
+    DateTime? createdAt,
   }) = _PlaceImpl;
 
   factory Place.fromJson(Map<String, dynamic> jsonSerialization) {
@@ -40,6 +46,13 @@ abstract class Place implements _is.TableRow<int?>, _is.ProtocolSerialization {
       group: jsonSerialization['group'] == null
           ? null
           : _is.BoolJsonExtension.fromJson(jsonSerialization['group']),
+      code: jsonSerialization['code'] as String?,
+      closesAt: jsonSerialization['closesAt'] == null
+          ? null
+          : _is.DateTimeJsonExtension.fromJson(jsonSerialization['closesAt']),
+      createdAt: jsonSerialization['createdAt'] == null
+          ? null
+          : _is.DateTimeJsonExtension.fromJson(jsonSerialization['createdAt']),
     );
   }
 
@@ -59,6 +72,14 @@ abstract class Place implements _is.TableRow<int?>, _is.ProtocolSerialization {
   /// Many people leaving one spot, such as a classroom. Opened with its code.
   bool group;
 
+  /// Unique random code for groups (at least 8 easy-to-read chars).
+  String? code;
+
+  /// When a group closes (6 h after creation or last party, whichever is later).
+  DateTime? closesAt;
+
+  DateTime? createdAt;
+
   @override
   _is.Table<int?> get table => t;
 
@@ -71,6 +92,9 @@ abstract class Place implements _is.TableRow<int?>, _is.ProtocolSerialization {
     double? lat,
     double? lng,
     bool? group,
+    String? code,
+    DateTime? closesAt = const _is.$UndefinedDateTime(),
+    DateTime? createdAt = const _is.$UndefinedDateTime(),
   });
   @override
   Map<String, dynamic> toJson() {
@@ -81,6 +105,9 @@ abstract class Place implements _is.TableRow<int?>, _is.ProtocolSerialization {
       'lat': lat,
       'lng': lng,
       'group': group,
+      if (code != null) 'code': code,
+      if (closesAt != null) 'closesAt': closesAt?.toJson(),
+      if (createdAt != null) 'createdAt': createdAt?.toJson(),
     };
   }
 
@@ -93,6 +120,9 @@ abstract class Place implements _is.TableRow<int?>, _is.ProtocolSerialization {
       'lat': lat,
       'lng': lng,
       'group': group,
+      if (code != null) 'code': code,
+      if (closesAt != null) 'closesAt': closesAt?.toJson(),
+      if (createdAt != null) 'createdAt': createdAt?.toJson(),
     };
   }
 
@@ -133,12 +163,18 @@ class _PlaceImpl extends Place {
     required double lat,
     required double lng,
     bool? group,
+    String? code,
+    DateTime? closesAt,
+    DateTime? createdAt,
   }) : super._(
          id: id,
          name: name,
          lat: lat,
          lng: lng,
          group: group,
+         code: code,
+         closesAt: closesAt,
+         createdAt: createdAt,
        );
 
   /// Returns a shallow copy of this [Place]
@@ -151,6 +187,9 @@ class _PlaceImpl extends Place {
     double? lat,
     double? lng,
     bool? group,
+    Object? code = _Undefined,
+    DateTime? closesAt = const _is.$UndefinedDateTime(),
+    DateTime? createdAt = const _is.$UndefinedDateTime(),
   }) {
     return Place(
       id: id is int? ? id : this.id,
@@ -158,6 +197,11 @@ class _PlaceImpl extends Place {
       lat: lat ?? this.lat,
       lng: lng ?? this.lng,
       group: group ?? this.group,
+      code: code is String? ? code : this.code,
+      closesAt: closesAt is _is.UndefinedSentinel ? this.closesAt : closesAt,
+      createdAt: createdAt is _is.UndefinedSentinel
+          ? this.createdAt
+          : createdAt,
     );
   }
 }
@@ -184,6 +228,23 @@ class PlaceUpdateTable extends _is.UpdateTable<PlaceTable> {
     table.group,
     value,
   );
+
+  _is.ColumnValue<String, String> code(String? value) => _is.ColumnValue(
+    table.code,
+    value,
+  );
+
+  _is.ColumnValue<DateTime, DateTime> closesAt(DateTime? value) =>
+      _is.ColumnValue(
+        table.closesAt,
+        value,
+      );
+
+  _is.ColumnValue<DateTime, DateTime> createdAt(DateTime? value) =>
+      _is.ColumnValue(
+        table.createdAt,
+        value,
+      );
 }
 
 class PlaceTable extends _is.Table<int?> {
@@ -206,6 +267,18 @@ class PlaceTable extends _is.Table<int?> {
       this,
       hasDefault: true,
     );
+    code = _is.ColumnString(
+      'code',
+      this,
+    );
+    closesAt = _is.ColumnDateTime(
+      'closesAt',
+      this,
+    );
+    createdAt = _is.ColumnDateTime(
+      'createdAt',
+      this,
+    );
   }
 
   late final PlaceUpdateTable updateTable;
@@ -219,6 +292,14 @@ class PlaceTable extends _is.Table<int?> {
   /// Many people leaving one spot, such as a classroom. Opened with its code.
   late final _is.ColumnBool group;
 
+  /// Unique random code for groups (at least 8 easy-to-read chars).
+  late final _is.ColumnString code;
+
+  /// When a group closes (6 h after creation or last party, whichever is later).
+  late final _is.ColumnDateTime closesAt;
+
+  late final _is.ColumnDateTime createdAt;
+
   @override
   List<_is.Column> get columns => [
     id,
@@ -226,6 +307,9 @@ class PlaceTable extends _is.Table<int?> {
     lat,
     lng,
     group,
+    code,
+    closesAt,
+    createdAt,
   ];
 }
 

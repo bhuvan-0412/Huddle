@@ -374,7 +374,8 @@ void main() {
     await tester.tap(find.byType(BackButton));
     await settle(tester);
 
-    await tester.ensureVisible(find.text('Name sign'));
+    await tester.dragFrom(const Offset(10, 400), const Offset(0, -500));
+    await settle(tester);
     await tester.tap(find.text('Name sign'));
     await settle(tester);
     expect(find.byType(SpotScreen), findsOneWidget);
@@ -456,7 +457,7 @@ void main() {
   ) async {
     server.calls.clear();
     await openApp(tester, pickup: false);
-    expect(find.text('Use my location'), findsOneWidget);
+    expect(find.text('Use my location'), findsWidgets);
     expect(find.text('Set your pickup'), findsOneWidget);
     expect(server.calls, isNot(contains('party.board')));
     await fillFare(tester);

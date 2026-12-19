@@ -36,6 +36,8 @@ class BoardRow extends StatelessWidget {
     TextStyle sized(TextStyle? s, Color color) =>
         s!.copyWith(fontSize: s.fontSize! * scale, color: color);
     final facts = [
+      if (party.pickupDistanceM != null && party.pickupDistanceM! > 0)
+        '${party.place.name}, ${metres(party.pickupDistanceM!)} away',
       '${vehicleName(party.vehicle)}, ${rupees(party.quotedFare)} quoted',
       if (party.womenOnly) 'women only',
       if (party.joinMode == JoinMode.approve) 'leader approves',

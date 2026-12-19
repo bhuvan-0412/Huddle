@@ -6,6 +6,7 @@ import 'package:serverpod/serverpod.dart';
 import '../business/access.dart';
 import '../business/chat.dart';
 import '../business/errors.dart';
+import '../business/groups.dart';
 import '../business/history.dart';
 import '../business/live.dart';
 import '../business/matching.dart';
@@ -70,10 +71,35 @@ class PartyEndpoint extends Endpoint {
 
   String _tripToken() => const Uuid().v4();
 
-  /// One pickup point, such as a group someone scanned the code of.
-  Future<Place> place(Session session, int placeId) async =>
-      await Place.db.findById(session, placeId) ??
+  /// One pickup point. A group can only be read by its number after the caller
+  /// has opened it with its random code.
+  Future<Place> place(Session session, int placeId) async {
+    final me = await requireProfile(session);
+    final found =
+        await Place.db.findById(session, placeId) ??
+        fail("That code doesn't open anything. Ask for a new one.");
+    if (found.group) await requireGroupAccess(session, found, me);
+    return found;
+  }
+
+  /// Opens a group using its random code and records that the caller may read,
+  /// join, and watch it.
+  Future<Place> placeByCode(Session session, String code) async {
+    final me = await requireProfile(session);
+    final normalized = code.trim().toUpperCase();
+    if (normalized.length < 8) {
       fail("That code doesn't open anything. Ask for a new one.");
+    }
+    final found = await Place.db.findFirstRow(
+      session,
+      where: (t) => t.code.equals(normalized) & t.group.equals(true),
+    );
+    if (found == null) {
+      fail("That code doesn't open anything. Ask for a new one.");
+    }
+    await grantGroupAccess(session, found.id!, me.id!);
+    return found;
+  }
 
   /// Where other phones open the app, for a group's code. A server on a laptop
   /// calls itself "localhost", which means something else on every phone, so
@@ -103,11 +129,17 @@ class PartyEndpoint extends Endpoint {
   /// The pickup point for any spot: one that is already within a short walk,
   /// so people near each other share a board, or a new one.
   Future<Place> pickupAt(Session session, double lat, double lng) async {
+    await requireProfile(session);
+    final box = boundingBox(lat, lng, pickupWalkM);
     Place? best;
     var away = pickupWalkM;
     for (final p in await Place.db.find(
       session,
-      where: (t) => t.group.equals(false) & t.name.notLike('%$retiredMark%'),
+      where: (t) =>
+          t.group.equals(false) &
+          t.name.notLike('%$retiredMark%') &
+          t.lat.between(box.minLat, box.maxLat) &
+          t.lng.between(box.minLng, box.maxLng),
     )) {
       final distance = haversineM(lat, lng, p.lat, p.lng);
       if (distance <= away) {
@@ -120,14 +152,16 @@ class PartyEndpoint extends Endpoint {
     // Onto a 100 m grid, because the spot may be someone's home.
     double snap(double degrees) => (degrees * 1000).round() / 1000;
     for (var n = 1; n <= 50; n++) {
-      final made = await Place.db.insert(session, [
-        Place(
-          name: 'Near ${area.name}${n == 1 ? '' : ' ($n)'}',
-          lat: snap(lat),
-          lng: snap(lng),
-        ),
-      ], ignoreConflicts: true);
-      if (made.isNotEmpty) return made.first;
+      final name = 'Near ${area.name}${n == 1 ? '' : ' ($n)'}';
+      final existing = await Place.db.findFirstRow(
+        session,
+        where: (t) => t.group.equals(false) & t.name.equals(name),
+      );
+      if (existing != null) continue;
+      return Place.db.insertRow(
+        session,
+        Place(name: name, lat: snap(lat), lng: snap(lng)),
+      );
     }
     fail('Choose another pickup point.');
   }
@@ -140,17 +174,39 @@ class PartyEndpoint extends Endpoint {
     required double lat,
     required double lng,
   }) async {
-    await requireProfile(session);
+    final me = await requireProfile(session);
     final title = name.trim();
     if (title.length < 3 || title.length > 40) {
       fail('Give the group a name of 3 to 40 letters.');
     }
     await _nearestArea(session, lat, lng);
-    final made = await Place.db.insert(session, [
-      Place(name: title, lat: lat, lng: lng, group: true),
-    ], ignoreConflicts: true);
-    if (made.isEmpty) fail('That name is taken. Try adding the room or time.');
-    return made.first;
+    final now = DateTime.now().toUtc();
+    final sameName = await Place.db.find(
+      session,
+      where: (t) => t.group.equals(true) & t.name.equals(title),
+    );
+    if (sameName.any((g) => !isGroupClosed(g, now: now))) {
+      fail('That name is taken. Try adding the room or time.');
+    }
+    var code = generateGroupCode();
+    while (await Place.db.count(session, where: (t) => t.code.equals(code)) >
+        0) {
+      code = generateGroupCode();
+    }
+    final created = await Place.db.insertRow(
+      session,
+      Place(
+        name: title,
+        lat: lat,
+        lng: lng,
+        group: true,
+        code: code,
+        createdAt: now,
+        closesAt: now.add(groupOpenDuration),
+      ),
+    );
+    await grantGroupAccess(session, created.id!, me.id!);
+    return created;
   }
 
   Future<List<Area>> areas(Session session) =>
@@ -225,12 +281,18 @@ class PartyEndpoint extends Endpoint {
       }
       if (pretend) fail("Practice rides can't be women only.");
     }
-    if (await Place.db.findById(session, placeId) == null) {
-      fail('Choose another pickup point.');
+    final origin = await Place.db.findById(session, placeId);
+    if (origin == null) fail('Choose another pickup point.');
+    if (origin.group) {
+      await requireGroupAccess(session, origin, me);
+      if (isGroupClosed(origin)) fail('This group has ended.');
     }
     final area = await _nearestArea(session, dropLat, dropLng);
     final party = await session.db.transaction((tx) async {
       await requireFree(session, me, tx);
+      if (origin.group) {
+        await extendGroupClosing(session, origin, transaction: tx);
+      }
       final party = await Party.db.insertRow(
         session,
         Party(
@@ -323,6 +385,15 @@ class PartyEndpoint extends Endpoint {
     final (party, member) = await session.db.transaction((tx) async {
       await requireFree(session, me, tx);
       final party = await lockParty(session, partyId, tx);
+      final origin = await Place.db.findById(
+        session,
+        party.placeId,
+        transaction: tx,
+      );
+      if (origin != null && origin.group) {
+        await requireGroupAccess(session, origin, me, transaction: tx);
+        if (isGroupClosed(origin)) fail('This group has ended.');
+      }
       final eta = _inMinutes(etaMinutes);
       // The same answer whether hidden or gone, so women-only and practice
       // parties stay unknown to everyone else.
@@ -598,6 +669,15 @@ class PartyEndpoint extends Endpoint {
         );
       }
       party = await _refreshFull(session, party, rest.length, tx);
+      if (party.status == PartyStatus.going &&
+          rest.length < 2 &&
+          !party.openAtMeet) {
+        party = await Party.db.updateRow(
+          session,
+          party.copyWith(openAtMeet: true),
+          transaction: tx,
+        );
+      }
       final (:reset, :sharePaise) = await _resetHigherShares(
         session,
         party,
@@ -982,6 +1062,13 @@ class PartyEndpoint extends Endpoint {
         party = await Party.db.updateRow(
           session,
           party.copyWith(payerId: null, ridePlate: null),
+          transaction: tx,
+        );
+      }
+      if (members.length - 1 < 2 && !party.openAtMeet) {
+        party = await Party.db.updateRow(
+          session,
+          party.copyWith(openAtMeet: true),
           transaction: tx,
         );
       }

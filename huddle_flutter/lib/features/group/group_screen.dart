@@ -113,50 +113,60 @@ class GroupScreen extends ConsumerWidget {
     final seated = parties.fold(0, (sum, p) => sum + p.seatsTaken);
     final watching = board?.watching;
     final link = ref.watch(joinLinkProvider(group.id!)).value;
+    final closed =
+        group.closesAt != null &&
+        !group.closesAt!.isAfter(DateTime.now().toUtc());
     return Scaffold(
       appBar: PhoneBar(title: Text(group.name)),
       body: PhoneWidth(
         child: ListView(
           padding: const EdgeInsets.only(top: 8, bottom: 24),
           children: [
-            Center(
-              child: Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(28),
-                ),
-                child: SizedBox.square(
-                  dimension: 250,
-                  child: link == null
-                      ? null
-                      : QrImageView(
-                          data: link,
-                          padding: EdgeInsets.zero,
-                          semanticsLabel: 'Code that opens ${group.name}',
-                        ),
+            if (closed)
+              const StateMessage(
+                title: 'This group has ended',
+                body: 'Create a new group to leave together.',
+              )
+            else ...[
+              Center(
+                child: Container(
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(28),
+                  ),
+                  child: SizedBox.square(
+                    dimension: 250,
+                    child: link == null
+                        ? null
+                        : QrImageView(
+                            data: link,
+                            padding: EdgeInsets.zero,
+                            semanticsLabel: 'Code that opens ${group.name}',
+                          ),
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              'Scan to join',
-              style: text.headlineMedium,
-              textAlign: TextAlign.center,
-            ),
-            Text(
-              [
-                if (watching != null)
-                  watching == 1 ? 'Just you here now' : '$watching here now',
-                if (parties.isNotEmpty)
-                  '$seated in ${parties.length} '
-                      '${parties.length == 1 ? 'party' : 'parties'}',
-              ].join(', '),
-              style: text.bodyLarge,
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 8),
-            for (final p in parties) BoardRow(key: ValueKey(p.id), party: p),
+              const SizedBox(height: 16),
+              Text(
+                'Scan to join',
+                style: text.headlineMedium,
+                textAlign: TextAlign.center,
+              ),
+              Text(
+                [
+                  if (watching != null)
+                    watching == 1 ? 'Just you here now' : '$watching here now',
+                  if (parties.isNotEmpty)
+                    '$seated in ${parties.length} '
+                        '${parties.length == 1 ? 'party' : 'parties'}',
+                ].join(', '),
+                style: text.bodyLarge,
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 8),
+              for (final p in parties) BoardRow(key: ValueKey(p.id), party: p),
+            ],
           ],
         ),
       ),

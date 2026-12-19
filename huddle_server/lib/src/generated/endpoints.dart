@@ -270,6 +270,25 @@ class Endpoints extends _is.EndpointDispatch {
                 params['placeId'],
               ),
         ),
+        'placeByCode': _is.MethodConnector(
+          name: 'placeByCode',
+          params: {
+            'code': _is.ParameterDescription(
+              name: 'code',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['party'] as _itnph8yg.PartyEndpoint).placeByCode(
+                    session,
+                    params['code'],
+                  ),
+        ),
         'appAddress': _is.MethodConnector(
           name: 'appAddress',
           params: {},

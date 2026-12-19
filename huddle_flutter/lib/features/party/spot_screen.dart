@@ -7,12 +7,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:huddle_client/huddle_client.dart';
 import 'package:torch_light/torch_light.dart';
 
-import '../../client.dart';
 import '../../core/format.dart';
 import '../../core/material.dart';
 import '../../core/theme.dart';
 import '../../providers/party.dart';
 import '../../widgets/common.dart';
+import 'go_view.dart';
 
 /// The ways a phone can help the party spot each other.
 enum SpotMode {
@@ -415,7 +415,11 @@ class _SpotScreenState extends ConsumerState<SpotScreen>
                                 icon: meHere ? Icons.check : null,
                                 onPressed: meHere
                                     ? null
-                                    : () => client.party.imHere(detail.party.id),
+                                    : () => checkInWithLocation(
+                                        context,
+                                        ref,
+                                        detail,
+                                      ),
                               ),
                             ),
                           ),

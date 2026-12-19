@@ -44,7 +44,8 @@ class RideEndpoint extends Endpoint {
           );
     return [
       for (final p in parties)
-        if (riders.where((m) => m.partyId == p.id).length case final people)
+        if (riders.where((m) => m.partyId == p.id).length case final people
+            when people >= 2)
           PastRide(
             partyId: p.id!,
             from: p.place!.name,

@@ -9,6 +9,7 @@ live:
   - party:
 party:
   - place:
+  - placeByCode:
   - appAddress:
   - pickupAt:
   - createGroup:

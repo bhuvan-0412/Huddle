@@ -1,0 +1,12 @@
+### Tracks which profiles have opened a group using its random code.
+class: GroupAccess
+serverOnly: true
+table: group_access
+fields:
+  placeId: int, relation(parent=place, onDelete=Cascade)
+  profileId: int, relation(parent=profile, onDelete=Cascade)
+  grantedAt: DateTime, default=now
+indexes:
+  group_access_unique_idx:
+    fields: placeId, profileId
+    unique: true

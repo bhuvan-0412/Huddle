@@ -11,8 +11,8 @@ final suggestedRadiusProvider = FutureProvider.autoDispose<int>(
   (ref) => client.party.suggestedRadius(),
 );
 
-/// The pickup point this phone is looking at: from a scanned code (`?at=1`),
-/// or this person's location or pin. Null until one of those.
+/// The pickup point this phone is looking at: from a scanned code (`?at=1` or
+/// `?group=CODE`), or this person's location or pin. Null until one of those.
 final pickupIdProvider = NotifierProvider<PickupId, int?>(PickupId.new);
 
 class PickupId extends Notifier<int?> {
@@ -31,7 +31,14 @@ class PickupId extends Notifier<int?> {
 
 final pickupProvider = FutureProvider<Place?>((ref) async {
   final id = ref.watch(pickupIdProvider);
-  return id == null ? null : client.party.place(id);
+  if (id != null) return client.party.place(id);
+  final code = Uri.base.queryParameters['group'];
+  if (code != null && code.trim().isNotEmpty) {
+    final group = await client.party.placeByCode(code);
+    ref.read(pickupIdProvider.notifier).choose(group.id!);
+    return group;
+  }
+  return null;
 });
 
 /// Where this person is going. Kept on the phone until they search or join.
@@ -110,7 +117,8 @@ class MyLocation extends Notifier<Point?> {
   }
 }
 
-/// What a pickup point's code opens on another phone.
+/// What a pickup point's code opens on another phone. Groups always use their
+/// random code, never their numeric ID.
 final joinLinkProvider = FutureProvider.family<String, int>((
   ref,
   placeId,
@@ -120,6 +128,10 @@ final joinLinkProvider = FutureProvider.family<String, int>((
   final app = here.scheme.startsWith('http') && here.host != 'localhost'
       ? here.origin
       : await client.party.appAddress();
+  final place = await client.party.place(placeId);
+  if (place.group && place.code != null) {
+    return '$app/?group=${Uri.encodeQueryComponent(place.code!)}';
+  }
   return '$app/?at=$placeId';
 });
 

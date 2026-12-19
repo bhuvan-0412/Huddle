@@ -25,3 +25,5 @@ fields:
   ### Distance from the searcher's destination to the drop, rounded to 100 m.
   ### Only in search results.
   dropDistanceM: int?
+  ### Distance from the viewer's chosen pickup to this party's pickup, in metres.
+  pickupDistanceM: int?

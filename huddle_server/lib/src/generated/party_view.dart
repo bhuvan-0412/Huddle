@@ -41,6 +41,7 @@ abstract class PartyView
     bool? leaderEmailVerified,
     required this.quotedFare,
     this.dropDistanceM,
+    this.pickupDistanceM,
   }) : openAtMeet = openAtMeet ?? false,
        practice = practice ?? false,
        leaderEmailVerified = leaderEmailVerified ?? false;
@@ -65,6 +66,7 @@ abstract class PartyView
     bool? leaderEmailVerified,
     required int quotedFare,
     int? dropDistanceM,
+    int? pickupDistanceM,
   }) = _PartyViewImpl;
 
   factory PartyView.fromJson(Map<String, dynamic> jsonSerialization) {
@@ -110,6 +112,7 @@ abstract class PartyView
             ),
       quotedFare: jsonSerialization['quotedFare'] as int,
       dropDistanceM: jsonSerialization['dropDistanceM'] as int?,
+      pickupDistanceM: jsonSerialization['pickupDistanceM'] as int?,
     );
   }
 
@@ -156,6 +159,9 @@ abstract class PartyView
   /// Only in search results.
   int? dropDistanceM;
 
+  /// Distance from the viewer's chosen pickup to this party's pickup, in metres.
+  int? pickupDistanceM;
+
   /// Returns a shallow copy of this [PartyView]
   /// with some or all fields replaced by the given arguments.
   @_is.useResult
@@ -179,6 +185,7 @@ abstract class PartyView
     bool? leaderEmailVerified,
     int? quotedFare,
     int? dropDistanceM,
+    int? pickupDistanceM,
   });
   @override
   Map<String, dynamic> toJson() {
@@ -203,6 +210,7 @@ abstract class PartyView
       'leaderEmailVerified': leaderEmailVerified,
       'quotedFare': quotedFare,
       if (dropDistanceM != null) 'dropDistanceM': dropDistanceM,
+      if (pickupDistanceM != null) 'pickupDistanceM': pickupDistanceM,
     };
   }
 
@@ -229,6 +237,7 @@ abstract class PartyView
       'leaderEmailVerified': leaderEmailVerified,
       'quotedFare': quotedFare,
       if (dropDistanceM != null) 'dropDistanceM': dropDistanceM,
+      if (pickupDistanceM != null) 'pickupDistanceM': pickupDistanceM,
     };
   }
 
@@ -266,6 +275,7 @@ class _PartyViewImpl extends PartyView {
     bool? leaderEmailVerified,
     required int quotedFare,
     int? dropDistanceM,
+    int? pickupDistanceM,
   }) : super._(
          id: id,
          place: place,
@@ -286,6 +296,7 @@ class _PartyViewImpl extends PartyView {
          leaderEmailVerified: leaderEmailVerified,
          quotedFare: quotedFare,
          dropDistanceM: dropDistanceM,
+         pickupDistanceM: pickupDistanceM,
        );
 
   /// Returns a shallow copy of this [PartyView]
@@ -312,6 +323,7 @@ class _PartyViewImpl extends PartyView {
     bool? leaderEmailVerified,
     int? quotedFare,
     Object? dropDistanceM = _Undefined,
+    Object? pickupDistanceM = _Undefined,
   }) {
     return PartyView(
       id: id ?? this.id,
@@ -333,6 +345,9 @@ class _PartyViewImpl extends PartyView {
       leaderEmailVerified: leaderEmailVerified ?? this.leaderEmailVerified,
       quotedFare: quotedFare ?? this.quotedFare,
       dropDistanceM: dropDistanceM is int? ? dropDistanceM : this.dropDistanceM,
+      pickupDistanceM: pickupDistanceM is int?
+          ? pickupDistanceM
+          : this.pickupDistanceM,
     );
   }
 }

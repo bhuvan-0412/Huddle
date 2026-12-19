@@ -426,12 +426,52 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               else if (place == null)
                 pickup.isLoading
                     ? const LoadingRows()
-                    : const StateMessage(
-                        title: 'Set your pickup',
-                        body: 'Then see parties leaving near you.',
+                    : Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Text(
+                              'Set your pickup',
+                              style: text.headlineMedium,
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              'Then see parties leaving near you.',
+                              style: text.bodyMedium,
+                            ),
+                            const SizedBox(height: 16),
+                            FilledButton.icon(
+                              onPressed: () => _useMyLocation(orChoose: true),
+                              icon: const Icon(Icons.my_location),
+                              label: const Text('Use my location'),
+                            ),
+                            const SizedBox(height: 10),
+                            OutlinedButton.icon(
+                              onPressed: () =>
+                                  push(context, const NewGroupScreen()),
+                              icon: const Icon(Icons.qr_code_scanner),
+                              label: const Text('Scan a group QR'),
+                            ),
+                          ],
+                        ),
                       )
               else if (!asking) ...[
                 SizedBox(key: _results, height: 16),
+                if (ref.watch(boardProvider(place.id!)).value?.watching
+                    case final int hereNow when hereNow > 0)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+                    child: Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        hereNow == 1
+                            ? '1 person here now'
+                            : '$hereNow people here now',
+                        style: text.titleMedium,
+                      ),
+                    ),
+                  ),
                 WomenOnlySection(
                   placeId: place.id!,
                   search: search,
