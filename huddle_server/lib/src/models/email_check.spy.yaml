@@ -1,0 +1,14 @@
+### A pending college or work email verification code. Server only.
+class: EmailCheck
+serverOnly: true
+table: email_check
+fields:
+  profileId: int, relation(parent=profile, onDelete=Cascade)
+  email: String
+  codeHash: String
+  expiresAt: DateTime
+  attempts: int, default=0
+  createdAt: DateTime, default=now
+indexes:
+  email_check_profile_created_idx:
+    fields: profileId, createdAt

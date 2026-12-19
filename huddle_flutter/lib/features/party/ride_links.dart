@@ -101,8 +101,8 @@ class _ShareTrip extends ConsumerWidget {
             const SizedBox(height: 4),
             Text(
               'They see where you are headed, the last 4 digits of the number '
-              "plate and whether you are home. It keeps updating until you tap "
-              "I'm home, and names nobody else.",
+              'plate and whether you have arrived. It keeps updating until you '
+              "tap I've reached, and names nobody else.",
               style: text.bodyMedium,
             ),
             const SizedBox(height: 16),

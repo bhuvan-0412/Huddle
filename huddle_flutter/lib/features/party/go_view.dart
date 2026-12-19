@@ -6,6 +6,7 @@ import '../../core/format.dart';
 import '../../core/material.dart';
 import '../../core/theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/email_verified_badge.dart';
 import '../../widgets/journey_bar.dart';
 import '../../widgets/rings.dart';
 import '../voice/driver_screen.dart';
@@ -33,6 +34,7 @@ class GoView extends ConsumerWidget {
     ).textTheme.apply(bodyColor: go.on, displayColor: go.on);
     final share = detail.share;
     final here = me.status == MemberStatus.here;
+    final alone = detail.members.length < 2;
     final missing = [
       for (final m in detail.members)
         if (!m.isLeader && m.status != MemberStatus.here) m.shownName,
@@ -51,9 +53,18 @@ class GoView extends ConsumerWidget {
       backgroundColor: go.color,
       bottomNavigationBar: BottomActions(
         children: [
+          if (me.isLeader && party.openAtMeet)
+            ActionButton(
+              label: 'Wait 3 min',
+              outlined: true,
+              style: outline,
+              onPressed: () => client.party.wait(party.id, 3),
+            ),
           if (me.isLeader)
             ActionButton(
-              label: missing.isEmpty
+              label: alone
+                  ? 'Start ride alone'
+                  : missing.isEmpty
                   ? "We're all in, start"
                   : 'Waiting for ${missing.join(' and ')}',
               style: solid,
@@ -78,15 +89,43 @@ class GoView extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
             children: [
               JourneyBar(step: JourneyStep.meet, color: go.on),
+              if (party.practice) ...[
+                const SizedBox(height: 12),
+                PracticeBanner(color: go.on),
+              ],
               const SizedBox(height: 20),
               Text(
                 'Meet at ${party.place.name}',
                 style: text.displaySmall,
               ),
               const SizedBox(height: 8),
+              if (party.openAtMeet) ...[
+                Ticking(
+                  builder: (_) {
+                    final expired =
+                        DateTime.now().toUtc().difference(party.leavesAt) >=
+                        const Duration(minutes: 5);
+                    final left = minutesUntil(party.leavesAt);
+                    return Text(
+                      expired
+                          ? 'Your party is off the board. Tap Wait 3 min to '
+                                'show it again.'
+                          : left == 0
+                          ? 'Time to leave. Tap Wait 3 min to stay on the '
+                                'board.'
+                          : 'On the board until ${clock(party.leavesAt)} '
+                                '($left min).',
+                      style: text.bodyMedium,
+                    );
+                  },
+                ),
+                const SizedBox(height: 6),
+              ],
               Text(
-                'Hold your phone up and look for ${go.name.toLowerCase()} '
-                'screens.',
+                alone
+                    ? 'Nobody has joined yet. You can still start.'
+                    : 'Hold your phone up and look for ${go.name.toLowerCase()} '
+                          'screens.',
                 style: text.titleMedium,
               ),
               const SizedBox(height: 16),
@@ -95,8 +134,19 @@ class GoView extends ConsumerWidget {
                 VehicleCard(detail: detail),
                 const SizedBox(height: 16),
               ],
-              MeetRings(detail: detail, go: go),
-              const SizedBox(height: 16),
+              if (!alone) ...[
+                MeetRings(detail: detail, go: go),
+                const SizedBox(height: 16),
+              ],
+              for (final r in detail.requests) ...[
+                RequestRow(
+                  key: ValueKey(r.id),
+                  member: r,
+                  color: go.on,
+                  background: go.on.withValues(alpha: 0.12),
+                ),
+                const SizedBox(height: 8),
+              ],
               Text('Then to ${party.dropLabel}', style: text.titleLarge),
               FareLine(detail: detail, color: go.on),
               const SizedBox(height: 16),

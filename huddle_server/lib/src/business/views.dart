@@ -16,6 +16,8 @@ MyProfile myProfileView(Profile p) => MyProfile(
   gender: p.gender,
   language: p.language,
   emergencyContact: p.emergencyContact,
+  verifiedEmail: p.verifiedEmail,
+  emailVerifiedAt: p.emailVerifiedAt,
   complete: p.completedAt != null,
 );
 
@@ -36,35 +38,40 @@ PublicMember _publicMember(
   noShows: histories[m.profileId]?.noShows ?? 0,
   unpaidRides: histories[m.profileId]?.unpaid ?? 0,
   unpaidHere: m.unpaid,
+  practice: m.profile!.practice,
+  emailVerified: m.profile!.verifiedEmail != null,
 );
 
 PartyView _partyView(
   Party party,
   List<PartyMember> seatedMembers, {
   required bool exactDrop,
-}) => PartyView(
-  id: party.id!,
-  place: party.place!,
-  dropLabel: exactDrop ? dropName(party) : '${party.area!.locality} area',
-  area: exactDrop ? party.area : null,
-  dropLat: exactDrop ? party.dropLat : null,
-  dropLng: exactDrop ? party.dropLng : null,
-  vehicle: party.vehicle,
-  seats: party.seats,
-  seatsTaken: seatedMembers.length,
-  joinMode: party.joinMode,
-  womenOnly: party.womenOnly,
-  leavesAt: party.leavesAt,
-  status: party.status,
-  leaderName:
-      seatedMembers
-          .where((m) => m.profileId == party.leaderId)
-          .firstOrNull
-          ?.profile
-          ?.shownName ??
-      '',
-  quotedFare: party.quotedFare,
-);
+}) {
+  final leader = seatedMembers
+      .where((m) => m.profileId == party.leaderId)
+      .firstOrNull
+      ?.profile;
+  return PartyView(
+    id: party.id!,
+    place: party.place!,
+    dropLabel: exactDrop ? dropName(party) : '${party.area!.locality} area',
+    area: exactDrop ? party.area : null,
+    dropLat: exactDrop ? party.dropLat : null,
+    dropLng: exactDrop ? party.dropLng : null,
+    vehicle: party.vehicle,
+    seats: party.seats,
+    seatsTaken: seatedMembers.length,
+    joinMode: party.joinMode,
+    womenOnly: party.womenOnly,
+    leavesAt: party.leavesAt,
+    status: party.status,
+    openAtMeet: party.openAtMeet,
+    practice: party.practice,
+    leaderName: leader?.shownName ?? '',
+    leaderEmailVerified: leader?.verifiedEmail != null,
+    quotedFare: party.quotedFare,
+  );
+}
 
 /// The drop's name for people who may know it exactly.
 String dropName(Party party) {
@@ -85,7 +92,9 @@ Future<List<({Party party, PartyView view})>> visibleParties(
     session,
     where: (t) =>
         t.placeId.equals(placeId) &
-        t.status.inSet(formingParty) &
+        (t.status.inSet(formingParty) |
+            (t.status.equals(PartyStatus.going) & t.openAtMeet.equals(true))) &
+        t.practice.equals(false) &
         (t.leavesAt > since),
     orderByList: (t) => [t.leavesAt, t.id],
     include: Party.include(place: Place.include(), area: Area.include()),

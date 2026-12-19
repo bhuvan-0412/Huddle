@@ -11,6 +11,7 @@ import '../business/live.dart';
 import '../business/matching.dart';
 import '../business/party_rules.dart';
 import '../business/phrasebook.dart';
+import '../business/practice.dart';
 import '../business/views.dart';
 import '../generated/protocol.dart';
 
@@ -236,7 +237,7 @@ class PartyEndpoint extends Endpoint {
     final distances = <int, double>{};
     for (final (:party, :view) in await visibleParties(session, placeId, me)) {
       final distance = publicDistanceM(party, destLat, destLng);
-      if (party.status == PartyStatus.open &&
+      if (isJoinable(party) &&
           view.seatsTaken < party.seats &&
           !eta.isAfter(party.leavesAt) &&
           distance <= min(radiusM, maxRadiusM)) {
@@ -268,13 +269,14 @@ class PartyEndpoint extends Endpoint {
       await requireFree(session, me, tx);
       final party = await lockParty(session, partyId, tx);
       final eta = _inMinutes(etaMinutes);
-      // The same answer whether hidden or gone, so women-only parties stay
-      // unknown to everyone else.
-      if (!isOpenTo(womenOnly: party.womenOnly, gender: me.gender)) {
+      // The same answer whether hidden or gone, so women-only and practice
+      // parties stay unknown to everyone else.
+      if (party.practice ||
+          !isOpenTo(womenOnly: party.womenOnly, gender: me.gender)) {
         fail('This party is no longer available.');
       }
       if (party.status == PartyStatus.full) fail('This party just filled up.');
-      if (party.status != PartyStatus.open) {
+      if (!isJoinable(party)) {
         fail('This party is no longer available.');
       }
       if (eta.isAfter(party.leavesAt)) {
@@ -391,7 +393,7 @@ class PartyEndpoint extends Endpoint {
       if (member == null) fail('That request is gone.');
       if (accept) {
         final taken = await membersOf(session, partyId, transaction: tx);
-        if (party.status != PartyStatus.open || taken.length >= party.seats) {
+        if (!isJoinable(party) || taken.length >= party.seats) {
           fail('There is no free seat left.');
         }
         final saved = await PartyMember.db.updateRow(
@@ -454,7 +456,7 @@ class PartyEndpoint extends Endpoint {
         transaction: tx,
       );
       if (party.status == PartyStatus.riding) {
-        fail("The ride has started. Tap I'm home when you get there.");
+        fail("The ride has started. Tap I've reached when you get there.");
       }
       if (!activeParty.contains(party.status)) fail('This party has ended.');
       await PartyMember.db.updateRow(
@@ -465,7 +467,8 @@ class PartyEndpoint extends Endpoint {
       if (member.status == MemberStatus.requested) return (party, member, null);
 
       final rest = await membersOf(session, partyId, transaction: tx);
-      if (rest.isEmpty) {
+      // A practice rider must never become leader or payer.
+      if (rest.isEmpty || (party.practice && party.leaderId == me.id)) {
         party = await Party.db.updateRow(
           session,
           party.copyWith(status: PartyStatus.cancelled),
@@ -550,7 +553,7 @@ class PartyEndpoint extends Endpoint {
     final me = await requireProfile(session);
     if (minutes < 1 || minutes > 15) fail('Wait between 1 and 15 minutes.');
     final party = await _lead(session, me, partyId, (party, tx) async {
-      if (!formingParty.contains(party.status)) {
+      if (!formingParty.contains(party.status) && !party.openAtMeet) {
         fail('The party has already left.');
       }
       final now = DateTime.now().toUtc();
@@ -620,20 +623,85 @@ class PartyEndpoint extends Endpoint {
       board: true,
     );
     await postNotice(session, party, fareNotice(quotedFare));
+    if (party.practice && party.status == PartyStatus.going) {
+      await schedulePracticeHere(session, partyId);
+    }
   }
 
-  /// Closes joining and turns every member's phone the same colour.
+  /// Starts a Demo mode practice ride with Practice Asha and Practice Ravi.
+  Future<PartyDetail> practice(Session session, int partyId) async {
+    final me = await requireProfile(session);
+    final (party, declinedIds) = await session.db.transaction((tx) async {
+      final party = await lockParty(session, partyId, tx);
+      requireLeader(party, me);
+      if (!formingParty.contains(party.status)) {
+        fail('You can only add practice riders while gathering.');
+      }
+      final place = await Place.db.findById(
+        session,
+        party.placeId,
+        transaction: tx,
+      );
+      if (place == null || !place.demo) {
+        fail('Practice rides are only available in Demo mode.');
+      }
+      final members = await membersOf(session, partyId, transaction: tx);
+      if (members.length > 1) {
+        fail('Someone else is already in this party.');
+      }
+      final pending = await PartyMember.db.find(
+        session,
+        where: (t) =>
+            t.partyId.equals(partyId) & t.status.equals(MemberStatus.requested),
+        transaction: tx,
+      );
+      await _declineRequests(session, partyId, tx);
+      final updated = await Party.db.updateRow(
+        session,
+        party.copyWith(practice: true),
+        transaction: tx,
+      );
+      return (updated, [for (final m in pending) m.id!]);
+    });
+    // Refresh the leader's screen without closing it; drop from other boards.
+    await broadcast(session, party, PartyEventType.profileUpdated);
+    await broadcastBoard(session, party, PartyEventType.cancelled);
+    for (final memberId in declinedIds) {
+      await broadcast(
+        session,
+        party,
+        PartyEventType.declined,
+        memberId: memberId,
+      );
+    }
+    await schedulePracticeJoin(session, partyId);
+    return partyDetail(session, partyId, me);
+  }
+
+  /// Moves the party to Meet. When alone, the party stays open on the board
+  /// so someone nearby can still join until the ride starts.
   Future<void> go(Session session, int partyId) async {
     final me = await requireProfile(session);
-    final party = await _lead(session, me, partyId, (party, tx) async {
+    final (party, declinedIds) = await session.db.transaction((tx) async {
+      final party = await lockParty(session, partyId, tx);
+      requireLeader(party, me);
       if (!formingParty.contains(party.status)) {
         fail('The party is already on its way.');
       }
       final members = await membersOf(session, partyId, transaction: tx);
-      if (members.length < 2) {
-        fail('Wait for at least one more person to join.');
+      final solo = members.length < 2;
+      var declined = <int>[];
+      if (!solo) {
+        final pending = await PartyMember.db.find(
+          session,
+          where: (t) =>
+              t.partyId.equals(partyId) &
+              t.status.equals(MemberStatus.requested),
+          transaction: tx,
+        );
+        declined = [for (final m in pending) m.id!];
+        await _declineRequests(session, partyId, tx);
       }
-      await _declineRequests(session, partyId, tx);
       // Avoid colours other parties are meeting under at this pickup point.
       final nearby = await Party.db.find(
         session,
@@ -647,16 +715,40 @@ class PartyEndpoint extends Endpoint {
       final order = [
         for (var i = 0; i < goColorCount; i++) (start + i) % goColorCount,
       ];
-      return party.copyWith(
-        status: PartyStatus.going,
-        colorIndex: order.firstWhere(
-          (c) => !used.contains(c),
-          orElse: () => start,
-        ),
+      final minLeavesAt = DateTime.now().toUtc().add(
+        const Duration(minutes: 5),
       );
+      final updated = await Party.db.updateRow(
+        session,
+        party.copyWith(
+          status: PartyStatus.going,
+          openAtMeet: solo,
+          leavesAt: solo && party.leavesAt.isBefore(minLeavesAt)
+              ? minLeavesAt
+              : party.leavesAt,
+          colorIndex: order.firstWhere(
+            (c) => !used.contains(c),
+            orElse: () => start,
+          ),
+        ),
+        transaction: tx,
+      );
+      return (updated, declined);
     });
+    for (final memberId in declinedIds) {
+      await broadcast(
+        session,
+        party,
+        PartyEventType.declined,
+        memberId: memberId,
+        message: 'The party left before the leader answered you.',
+      );
+    }
     await broadcast(session, party, PartyEventType.go, board: true);
     await postNotice(session, party, goNotice);
+    if (party.practice) {
+      await schedulePracticeHere(session, partyId);
+    }
   }
 
   /// Checks the caller in at the meeting point and accepts their share of the
@@ -800,13 +892,14 @@ class PartyEndpoint extends Endpoint {
           );
         }
       }
-      if (members.length < 2) fail('Nobody else is here to share with.');
+      await _declineRequests(session, partyId, tx);
       return party.copyWith(
         status: PartyStatus.riding,
+        openAtMeet: false,
         startedAt: DateTime.now().toUtc(),
       );
     });
-    await broadcast(session, party, PartyEventType.riding);
+    await broadcast(session, party, PartyEventType.riding, board: true);
   }
 
   /// Ends the ride and shows every member their share and the ride summary. It
@@ -821,6 +914,9 @@ class PartyEndpoint extends Endpoint {
       );
     });
     await broadcast(session, party, PartyEventType.done);
+    if (party.practice) {
+      await schedulePracticeReached(session, partyId);
+    }
   }
 
   /// Records, or takes back, that a member did not pay back their share. Only

@@ -38,6 +38,8 @@ abstract class Party implements _is.TableRow<int?>, _is.ProtocolSerialization {
     bool? showExactDrop,
     required this.leavesAt,
     required this.status,
+    bool? openAtMeet,
+    bool? practice,
     required this.quotedFare,
     this.colorIndex,
     this.ridePlate,
@@ -46,6 +48,8 @@ abstract class Party implements _is.TableRow<int?>, _is.ProtocolSerialization {
     this.startedAt,
     this.doneAt,
   }) : showExactDrop = showExactDrop ?? false,
+       openAtMeet = openAtMeet ?? false,
+       practice = practice ?? false,
        createdAt = createdAt ?? DateTime.now();
 
   factory Party({
@@ -64,6 +68,8 @@ abstract class Party implements _is.TableRow<int?>, _is.ProtocolSerialization {
     bool? showExactDrop,
     required DateTime leavesAt,
     required _id7m5phg.PartyStatus status,
+    bool? openAtMeet,
+    bool? practice,
     required int quotedFare,
     int? colorIndex,
     String? ridePlate,
@@ -108,6 +114,12 @@ abstract class Party implements _is.TableRow<int?>, _is.ProtocolSerialization {
       status: _id7m5phg.PartyStatus.fromJson(
         (jsonSerialization['status'] as String),
       ),
+      openAtMeet: jsonSerialization['openAtMeet'] == null
+          ? null
+          : _is.BoolJsonExtension.fromJson(jsonSerialization['openAtMeet']),
+      practice: jsonSerialization['practice'] == null
+          ? null
+          : _is.BoolJsonExtension.fromJson(jsonSerialization['practice']),
       quotedFare: jsonSerialization['quotedFare'] as int,
       colorIndex: jsonSerialization['colorIndex'] as int?,
       ridePlate: jsonSerialization['ridePlate'] as String?,
@@ -162,6 +174,13 @@ abstract class Party implements _is.TableRow<int?>, _is.ProtocolSerialization {
 
   _id7m5phg.PartyStatus status;
 
+  /// True when the leader started Meet alone and others may still join until
+  /// the ride starts.
+  bool openAtMeet;
+
+  /// True for a Demo mode practice ride with pretend co-riders.
+  bool practice;
+
   /// The quoted fare in whole rupees, split equally. Members accept it by
   /// checking in.
   int quotedFare;
@@ -204,6 +223,8 @@ abstract class Party implements _is.TableRow<int?>, _is.ProtocolSerialization {
     bool? showExactDrop,
     DateTime? leavesAt,
     _id7m5phg.PartyStatus? status,
+    bool? openAtMeet,
+    bool? practice,
     int? quotedFare,
     int? colorIndex,
     String? ridePlate,
@@ -231,6 +252,8 @@ abstract class Party implements _is.TableRow<int?>, _is.ProtocolSerialization {
       'showExactDrop': showExactDrop,
       'leavesAt': leavesAt.toJson(),
       'status': status.toJson(),
+      'openAtMeet': openAtMeet,
+      'practice': practice,
       'quotedFare': quotedFare,
       if (colorIndex != null) 'colorIndex': colorIndex,
       if (ridePlate != null) 'ridePlate': ridePlate,
@@ -309,6 +332,8 @@ class _PartyImpl extends Party {
     bool? showExactDrop,
     required DateTime leavesAt,
     required _id7m5phg.PartyStatus status,
+    bool? openAtMeet,
+    bool? practice,
     required int quotedFare,
     int? colorIndex,
     String? ridePlate,
@@ -332,6 +357,8 @@ class _PartyImpl extends Party {
          showExactDrop: showExactDrop,
          leavesAt: leavesAt,
          status: status,
+         openAtMeet: openAtMeet,
+         practice: practice,
          quotedFare: quotedFare,
          colorIndex: colorIndex,
          ridePlate: ridePlate,
@@ -361,6 +388,8 @@ class _PartyImpl extends Party {
     bool? showExactDrop,
     DateTime? leavesAt,
     _id7m5phg.PartyStatus? status,
+    bool? openAtMeet,
+    bool? practice,
     int? quotedFare,
     Object? colorIndex = _Undefined,
     Object? ridePlate = _Undefined,
@@ -385,6 +414,8 @@ class _PartyImpl extends Party {
       showExactDrop: showExactDrop ?? this.showExactDrop,
       leavesAt: leavesAt ?? this.leavesAt,
       status: status ?? this.status,
+      openAtMeet: openAtMeet ?? this.openAtMeet,
+      practice: practice ?? this.practice,
       quotedFare: quotedFare ?? this.quotedFare,
       colorIndex: colorIndex is int? ? colorIndex : this.colorIndex,
       ridePlate: ridePlate is String? ? ridePlate : this.ridePlate,
@@ -465,6 +496,16 @@ class PartyUpdateTable extends _is.UpdateTable<PartyTable> {
     _id7m5phg.PartyStatus value,
   ) => _is.ColumnValue(
     table.status,
+    value,
+  );
+
+  _is.ColumnValue<bool, bool> openAtMeet(bool value) => _is.ColumnValue(
+    table.openAtMeet,
+    value,
+  );
+
+  _is.ColumnValue<bool, bool> practice(bool value) => _is.ColumnValue(
+    table.practice,
     value,
   );
 
@@ -562,6 +603,16 @@ class PartyTable extends _is.Table<int?> {
       this,
       _is.EnumSerialization.byName,
     );
+    openAtMeet = _is.ColumnBool(
+      'openAtMeet',
+      this,
+      hasDefault: true,
+    );
+    practice = _is.ColumnBool(
+      'practice',
+      this,
+      hasDefault: true,
+    );
     quotedFare = _is.ColumnInt(
       'quotedFare',
       this,
@@ -626,6 +677,13 @@ class PartyTable extends _is.Table<int?> {
 
   late final _is.ColumnEnum<_id7m5phg.PartyStatus> status;
 
+  /// True when the leader started Meet alone and others may still join until
+  /// the ride starts.
+  late final _is.ColumnBool openAtMeet;
+
+  /// True for a Demo mode practice ride with pretend co-riders.
+  late final _is.ColumnBool practice;
+
   /// The quoted fare in whole rupees, split equally. Members accept it by
   /// checking in.
   late final _is.ColumnInt quotedFare;
@@ -687,6 +745,8 @@ class PartyTable extends _is.Table<int?> {
     showExactDrop,
     leavesAt,
     status,
+    openAtMeet,
+    practice,
     quotedFare,
     colorIndex,
     ridePlate,

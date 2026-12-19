@@ -35,10 +35,15 @@ abstract class PartyView
     required this.womenOnly,
     required this.leavesAt,
     required this.status,
+    bool? openAtMeet,
+    bool? practice,
     required this.leaderName,
+    bool? leaderEmailVerified,
     required this.quotedFare,
     this.dropDistanceM,
-  });
+  }) : openAtMeet = openAtMeet ?? false,
+       practice = practice ?? false,
+       leaderEmailVerified = leaderEmailVerified ?? false;
 
   factory PartyView({
     required int id,
@@ -54,7 +59,10 @@ abstract class PartyView
     required bool womenOnly,
     required DateTime leavesAt,
     required _id7m5phg.PartyStatus status,
+    bool? openAtMeet,
+    bool? practice,
     required String leaderName,
+    bool? leaderEmailVerified,
     required int quotedFare,
     int? dropDistanceM,
   }) = _PartyViewImpl;
@@ -90,7 +98,18 @@ abstract class PartyView
       status: _id7m5phg.PartyStatus.fromJson(
         (jsonSerialization['status'] as String),
       ),
+      openAtMeet: jsonSerialization['openAtMeet'] == null
+          ? null
+          : _isc.BoolJsonExtension.fromJson(jsonSerialization['openAtMeet']),
+      practice: jsonSerialization['practice'] == null
+          ? null
+          : _isc.BoolJsonExtension.fromJson(jsonSerialization['practice']),
       leaderName: jsonSerialization['leaderName'] as String,
+      leaderEmailVerified: jsonSerialization['leaderEmailVerified'] == null
+          ? null
+          : _isc.BoolJsonExtension.fromJson(
+              jsonSerialization['leaderEmailVerified'],
+            ),
       quotedFare: jsonSerialization['quotedFare'] as int,
       dropDistanceM: jsonSerialization['dropDistanceM'] as int?,
     );
@@ -124,7 +143,13 @@ abstract class PartyView
 
   _id7m5phg.PartyStatus status;
 
+  bool openAtMeet;
+
+  bool practice;
+
   String leaderName;
+
+  bool leaderEmailVerified;
 
   /// Whole rupees, for the whole ride.
   int quotedFare;
@@ -150,7 +175,10 @@ abstract class PartyView
     bool? womenOnly,
     DateTime? leavesAt,
     _id7m5phg.PartyStatus? status,
+    bool? openAtMeet,
+    bool? practice,
     String? leaderName,
+    bool? leaderEmailVerified,
     int? quotedFare,
     int? dropDistanceM,
   });
@@ -171,7 +199,10 @@ abstract class PartyView
       'womenOnly': womenOnly,
       'leavesAt': leavesAt.toJson(),
       'status': status.toJson(),
+      'openAtMeet': openAtMeet,
+      'practice': practice,
       'leaderName': leaderName,
+      'leaderEmailVerified': leaderEmailVerified,
       'quotedFare': quotedFare,
       if (dropDistanceM != null) 'dropDistanceM': dropDistanceM,
     };
@@ -194,7 +225,10 @@ abstract class PartyView
       'womenOnly': womenOnly,
       'leavesAt': leavesAt.toJson(),
       'status': status.toJson(),
+      'openAtMeet': openAtMeet,
+      'practice': practice,
       'leaderName': leaderName,
+      'leaderEmailVerified': leaderEmailVerified,
       'quotedFare': quotedFare,
       if (dropDistanceM != null) 'dropDistanceM': dropDistanceM,
     };
@@ -228,7 +262,10 @@ class _PartyViewImpl extends PartyView {
     required bool womenOnly,
     required DateTime leavesAt,
     required _id7m5phg.PartyStatus status,
+    bool? openAtMeet,
+    bool? practice,
     required String leaderName,
+    bool? leaderEmailVerified,
     required int quotedFare,
     int? dropDistanceM,
   }) : super._(
@@ -245,7 +282,10 @@ class _PartyViewImpl extends PartyView {
          womenOnly: womenOnly,
          leavesAt: leavesAt,
          status: status,
+         openAtMeet: openAtMeet,
+         practice: practice,
          leaderName: leaderName,
+         leaderEmailVerified: leaderEmailVerified,
          quotedFare: quotedFare,
          dropDistanceM: dropDistanceM,
        );
@@ -268,7 +308,10 @@ class _PartyViewImpl extends PartyView {
     bool? womenOnly,
     DateTime? leavesAt,
     _id7m5phg.PartyStatus? status,
+    bool? openAtMeet,
+    bool? practice,
     String? leaderName,
+    bool? leaderEmailVerified,
     int? quotedFare,
     Object? dropDistanceM = _Undefined,
   }) {
@@ -286,7 +329,10 @@ class _PartyViewImpl extends PartyView {
       womenOnly: womenOnly ?? this.womenOnly,
       leavesAt: leavesAt ?? this.leavesAt,
       status: status ?? this.status,
+      openAtMeet: openAtMeet ?? this.openAtMeet,
+      practice: practice ?? this.practice,
       leaderName: leaderName ?? this.leaderName,
+      leaderEmailVerified: leaderEmailVerified ?? this.leaderEmailVerified,
       quotedFare: quotedFare ?? this.quotedFare,
       dropDistanceM: dropDistanceM is int? ? dropDistanceM : this.dropDistanceM,
     );

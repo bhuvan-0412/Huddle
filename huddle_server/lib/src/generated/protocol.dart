@@ -16,6 +16,7 @@ import 'package:huddle_server/src/generated/blocked_person.dart' as _ia8gwblm;
 import 'package:huddle_server/src/generated/chat_line.dart' as _itzafl68;
 import 'package:huddle_server/src/generated/party_view.dart' as _iav107ak;
 import 'package:huddle_server/src/generated/place.dart' as _iiwhk6q1;
+import 'package:huddle_server/src/generated/place_result.dart' as _i47rvw56;
 import 'package:serverpod/protocol.dart' as _isp;
 import 'package:serverpod/serverpod.dart' as _is;
 import 'package:serverpod_auth_core_server/serverpod_auth_core_server.dart'
@@ -28,6 +29,9 @@ import 'block.dart' as _i4zx6p2m;
 import 'blocked_person.dart' as _ijxdb01u;
 import 'chat_line.dart' as _i7o85aar;
 import 'chat_message.dart' as _ivuncx2e;
+import 'email_check.dart' as _i0zp6p0s;
+import 'future_calls_generated_models/practice_future_call_advance_model.dart'
+    as _ixmxszgk;
 import 'gender.dart' as _i7sh9gcj;
 import 'huddle_exception.dart' as _ieyor966;
 import 'join_mode.dart' as _i1yb0qp8;
@@ -42,6 +46,7 @@ import 'party_status.dart' as _id7m5phg;
 import 'party_view.dart' as _i7nzwjxs;
 import 'phrase_key.dart' as _if49zlpt;
 import 'place.dart' as _isaqapjx;
+import 'place_result.dart' as _i0zpfmve;
 import 'profile.dart' as _ilz0o8l0;
 import 'public_member.dart' as _ir5lqezt;
 import 'report.dart' as _i2t8i3ij;
@@ -55,6 +60,7 @@ export 'block.dart';
 export 'blocked_person.dart';
 export 'chat_line.dart';
 export 'chat_message.dart';
+export 'email_check.dart';
 export 'gender.dart';
 export 'huddle_exception.dart';
 export 'join_mode.dart';
@@ -69,6 +75,7 @@ export 'party_status.dart';
 export 'party_view.dart';
 export 'phrase_key.dart';
 export 'place.dart';
+export 'place_result.dart';
 export 'profile.dart';
 export 'public_member.dart';
 export 'report.dart';
@@ -96,6 +103,8 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_ijxdb01u.BlockedPerson>,
           _is.getType<_i7o85aar.ChatLine>,
           _is.getType<_ivuncx2e.ChatMessage>,
+          _is.getType<_i0zp6p0s.EmailCheck>,
+          _is.getType<_ixmxszgk.PracticeFutureCallAdvanceModel>,
           _is.getType<_i7sh9gcj.Gender>,
           _is.getType<_ieyor966.HuddleException>,
           _is.getType<_i1yb0qp8.JoinMode>,
@@ -110,6 +119,7 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_i7nzwjxs.PartyView>,
           _is.getType<_if49zlpt.PhraseKey>,
           _is.getType<_isaqapjx.Place>,
+          _is.getType<_i0zpfmve.PlaceResult>,
           _is.getType<_ilz0o8l0.Profile>,
           _is.getType<_ir5lqezt.PublicMember>,
           _is.getType<_i2t8i3ij.Report>,
@@ -123,6 +133,8 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_ijxdb01u.BlockedPerson?>,
           _is.getType<_i7o85aar.ChatLine?>,
           _is.getType<_ivuncx2e.ChatMessage?>,
+          _is.getType<_i0zp6p0s.EmailCheck?>,
+          _is.getType<_ixmxszgk.PracticeFutureCallAdvanceModel?>,
           _is.getType<_i7sh9gcj.Gender?>,
           _is.getType<_ieyor966.HuddleException?>,
           _is.getType<_i1yb0qp8.JoinMode?>,
@@ -137,6 +149,7 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_i7nzwjxs.PartyView?>,
           _is.getType<_if49zlpt.PhraseKey?>,
           _is.getType<_isaqapjx.Place?>,
+          _is.getType<_i0zpfmve.PlaceResult?>,
           _is.getType<_ilz0o8l0.Profile?>,
           _is.getType<_ir5lqezt.PublicMember?>,
           _is.getType<_i2t8i3ij.Report?>,
@@ -152,6 +165,7 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<List<_ile2cpjd.Area>>,
           _is.getType<List<_iav107ak.PartyView>>,
           _is.getType<List<_ia8gwblm.BlockedPerson>>,
+          _is.getType<List<_i47rvw56.PlaceResult>>,
         ],
         modules: const [
           _iais.Protocol.new,
@@ -165,6 +179,8 @@ class Protocol extends _is.DatabaseSerializationManager
           'BlockedPerson',
           'ChatLine',
           'ChatMessage',
+          'EmailCheck',
+          'PracticeFutureCallAdvanceModel',
           'Gender',
           'HuddleException',
           'JoinMode',
@@ -179,6 +195,7 @@ class Protocol extends _is.DatabaseSerializationManager
           'PartyView',
           'PhraseKey',
           'Place',
+          'PlaceResult',
           'Profile',
           'PublicMember',
           'Report',
@@ -409,6 +426,91 @@ class Protocol extends _is.DatabaseSerializationManager
       managed: true,
     ),
     _isp.TableDefinition(
+      name: 'email_check',
+      dartName: 'EmailCheck',
+      schema: 'public',
+      module: 'huddle',
+      columns: [
+        _isp.ColumnDefinition(
+          name: 'id',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int?',
+          columnDefault: 'serial',
+        ),
+        _isp.ColumnDefinition(
+          name: 'profileId',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+        _isp.ColumnDefinition(
+          name: 'email',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'codeHash',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'expiresAt',
+          columnType: _isp.ColumnType.timestampWithoutTimeZone,
+          isNullable: false,
+          dartType: 'DateTime',
+        ),
+        _isp.ColumnDefinition(
+          name: 'attempts',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+          columnDefault: '0',
+        ),
+        _isp.ColumnDefinition(
+          name: 'createdAt',
+          columnType: _isp.ColumnType.timestampWithoutTimeZone,
+          isNullable: false,
+          dartType: 'DateTime',
+          columnDefault: 'now',
+        ),
+      ],
+      foreignKeys: [
+        _isp.ForeignKeyDefinition(
+          constraintName: 'email_check_fk_0',
+          columns: ['profileId'],
+          referenceTable: 'profile',
+          referenceTableSchema: 'public',
+          referenceColumns: ['id'],
+          onUpdate: _isp.ForeignKeyAction.noAction,
+          onDelete: _isp.ForeignKeyAction.cascade,
+          matchType: null,
+        ),
+      ],
+      indexes: [
+        _isp.IndexDefinition(
+          indexName: 'email_check_profile_created_idx',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'profileId',
+            ),
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'createdAt',
+            ),
+          ],
+          type: 'btree',
+          isUnique: false,
+          isPrimary: false,
+        ),
+      ],
+      managed: true,
+    ),
+    _isp.TableDefinition(
       name: 'party',
       dartName: 'Party',
       schema: 'public',
@@ -493,6 +595,20 @@ class Protocol extends _is.DatabaseSerializationManager
           columnType: _isp.ColumnType.text,
           isNullable: false,
           dartType: 'protocol:PartyStatus',
+        ),
+        _isp.ColumnDefinition(
+          name: 'openAtMeet',
+          columnType: _isp.ColumnType.boolean,
+          isNullable: false,
+          dartType: 'bool',
+          columnDefault: 'false',
+        ),
+        _isp.ColumnDefinition(
+          name: 'practice',
+          columnType: _isp.ColumnType.boolean,
+          isNullable: false,
+          dartType: 'bool',
+          columnDefault: 'false',
         ),
         _isp.ColumnDefinition(
           name: 'quotedFare',
@@ -870,6 +986,25 @@ class Protocol extends _is.DatabaseSerializationManager
           columnDefault: '\'\'',
         ),
         _isp.ColumnDefinition(
+          name: 'practice',
+          columnType: _isp.ColumnType.boolean,
+          isNullable: false,
+          dartType: 'bool',
+          columnDefault: 'false',
+        ),
+        _isp.ColumnDefinition(
+          name: 'verifiedEmail',
+          columnType: _isp.ColumnType.text,
+          isNullable: true,
+          dartType: 'String?',
+        ),
+        _isp.ColumnDefinition(
+          name: 'emailVerifiedAt',
+          columnType: _isp.ColumnType.timestampWithoutTimeZone,
+          isNullable: true,
+          dartType: 'DateTime?',
+        ),
+        _isp.ColumnDefinition(
           name: 'completedAt',
           columnType: _isp.ColumnType.timestampWithoutTimeZone,
           isNullable: true,
@@ -911,6 +1046,19 @@ class Protocol extends _is.DatabaseSerializationManager
             _isp.IndexElementDefinition(
               type: _isp.IndexElementDefinitionType.column,
               definition: 'username',
+            ),
+          ],
+          type: 'btree',
+          isUnique: true,
+          isPrimary: false,
+        ),
+        _isp.IndexDefinition(
+          indexName: 'profile__verifiedEmail__unique_idx',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'verifiedEmail',
             ),
           ],
           type: 'btree',
@@ -1050,6 +1198,12 @@ class Protocol extends _is.DatabaseSerializationManager
     if (t == _ivuncx2e.ChatMessage) {
       return _ivuncx2e.ChatMessage.fromJson(data) as T;
     }
+    if (t == _i0zp6p0s.EmailCheck) {
+      return _i0zp6p0s.EmailCheck.fromJson(data) as T;
+    }
+    if (t == _ixmxszgk.PracticeFutureCallAdvanceModel) {
+      return _ixmxszgk.PracticeFutureCallAdvanceModel.fromJson(data) as T;
+    }
     if (t == _i7sh9gcj.Gender) {
       return _i7sh9gcj.Gender.fromJson(data) as T;
     }
@@ -1092,6 +1246,9 @@ class Protocol extends _is.DatabaseSerializationManager
     if (t == _isaqapjx.Place) {
       return _isaqapjx.Place.fromJson(data) as T;
     }
+    if (t == _i0zpfmve.PlaceResult) {
+      return _i0zpfmve.PlaceResult.fromJson(data) as T;
+    }
     if (t == _ilz0o8l0.Profile) {
       return _ilz0o8l0.Profile.fromJson(data) as T;
     }
@@ -1131,6 +1288,15 @@ class Protocol extends _is.DatabaseSerializationManager
     }
     if (t == _is.getType<_ivuncx2e.ChatMessage?>()) {
       return (data != null ? _ivuncx2e.ChatMessage.fromJson(data) : null) as T;
+    }
+    if (t == _is.getType<_i0zp6p0s.EmailCheck?>()) {
+      return (data != null ? _i0zp6p0s.EmailCheck.fromJson(data) : null) as T;
+    }
+    if (t == _is.getType<_ixmxszgk.PracticeFutureCallAdvanceModel?>()) {
+      return (data != null
+              ? _ixmxszgk.PracticeFutureCallAdvanceModel.fromJson(data)
+              : null)
+          as T;
     }
     if (t == _is.getType<_i7sh9gcj.Gender?>()) {
       return (data != null ? _i7sh9gcj.Gender.fromJson(data) : null) as T;
@@ -1175,6 +1341,9 @@ class Protocol extends _is.DatabaseSerializationManager
     }
     if (t == _is.getType<_isaqapjx.Place?>()) {
       return (data != null ? _isaqapjx.Place.fromJson(data) : null) as T;
+    }
+    if (t == _is.getType<_i0zpfmve.PlaceResult?>()) {
+      return (data != null ? _i0zpfmve.PlaceResult.fromJson(data) : null) as T;
     }
     if (t == _is.getType<_ilz0o8l0.Profile?>()) {
       return (data != null ? _ilz0o8l0.Profile.fromJson(data) : null) as T;
@@ -1238,6 +1407,12 @@ class Protocol extends _is.DatabaseSerializationManager
               .toList()
           as T;
     }
+    if (t == List<_i47rvw56.PlaceResult>) {
+      return (data as List)
+              .map((e) => deserialize<_i47rvw56.PlaceResult>(e))
+              .toList()
+          as T;
+    }
     final modules = deserializationMetadata.modulesForDeserialization(
       t,
       className: rawDataClassName,
@@ -1259,6 +1434,9 @@ class Protocol extends _is.DatabaseSerializationManager
       _ijxdb01u.BlockedPerson => 'BlockedPerson',
       _i7o85aar.ChatLine => 'ChatLine',
       _ivuncx2e.ChatMessage => 'ChatMessage',
+      _i0zp6p0s.EmailCheck => 'EmailCheck',
+      _ixmxszgk.PracticeFutureCallAdvanceModel =>
+        'PracticeFutureCallAdvanceModel',
       _i7sh9gcj.Gender => 'Gender',
       _ieyor966.HuddleException => 'HuddleException',
       _i1yb0qp8.JoinMode => 'JoinMode',
@@ -1273,6 +1451,7 @@ class Protocol extends _is.DatabaseSerializationManager
       _i7nzwjxs.PartyView => 'PartyView',
       _if49zlpt.PhraseKey => 'PhraseKey',
       _isaqapjx.Place => 'Place',
+      _i0zpfmve.PlaceResult => 'PlaceResult',
       _ilz0o8l0.Profile => 'Profile',
       _ir5lqezt.PublicMember => 'PublicMember',
       _i2t8i3ij.Report => 'Report',
@@ -1306,6 +1485,10 @@ class Protocol extends _is.DatabaseSerializationManager
         return 'ChatLine';
       case _ivuncx2e.ChatMessage():
         return 'ChatMessage';
+      case _i0zp6p0s.EmailCheck():
+        return 'EmailCheck';
+      case _ixmxszgk.PracticeFutureCallAdvanceModel():
+        return 'PracticeFutureCallAdvanceModel';
       case _i7sh9gcj.Gender():
         return 'Gender';
       case _ieyor966.HuddleException():
@@ -1334,6 +1517,8 @@ class Protocol extends _is.DatabaseSerializationManager
         return 'PhraseKey';
       case _isaqapjx.Place():
         return 'Place';
+      case _i0zpfmve.PlaceResult():
+        return 'PlaceResult';
       case _ilz0o8l0.Profile():
         return 'Profile';
       case _ir5lqezt.PublicMember():
@@ -1392,6 +1577,14 @@ class Protocol extends _is.DatabaseSerializationManager
     if (dataClassName == 'ChatMessage') {
       return deserialize<_ivuncx2e.ChatMessage>(data['data']);
     }
+    if (dataClassName == 'EmailCheck') {
+      return deserialize<_i0zp6p0s.EmailCheck>(data['data']);
+    }
+    if (dataClassName == 'PracticeFutureCallAdvanceModel') {
+      return deserialize<_ixmxszgk.PracticeFutureCallAdvanceModel>(
+        data['data'],
+      );
+    }
     if (dataClassName == 'Gender') {
       return deserialize<_i7sh9gcj.Gender>(data['data']);
     }
@@ -1433,6 +1626,9 @@ class Protocol extends _is.DatabaseSerializationManager
     }
     if (dataClassName == 'Place') {
       return deserialize<_isaqapjx.Place>(data['data']);
+    }
+    if (dataClassName == 'PlaceResult') {
+      return deserialize<_i0zpfmve.PlaceResult>(data['data']);
     }
     if (dataClassName == 'Profile') {
       return deserialize<_ilz0o8l0.Profile>(data['data']);
@@ -1508,6 +1704,8 @@ class Protocol extends _is.DatabaseSerializationManager
         return _i4zx6p2m.Block.t;
       case _ivuncx2e.ChatMessage:
         return _ivuncx2e.ChatMessage.t;
+      case _i0zp6p0s.EmailCheck:
+        return _i0zp6p0s.EmailCheck.t;
       case _iqh9lzv8.Party:
         return _iqh9lzv8.Party.t;
       case _io7jnc5o.PartyMember:

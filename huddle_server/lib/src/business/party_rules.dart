@@ -16,6 +16,12 @@ const activeParty = {
 
 const formingParty = {PartyStatus.open, PartyStatus.full};
 
+/// Whether a stranger (or pending request) can still take a seat in [party].
+/// A full party is still refused by the seat count under the lock.
+bool isJoinable(Party party) =>
+    party.status == PartyStatus.open ||
+    (party.status == PartyStatus.going && party.openAtMeet);
+
 Future<List<PartyMember>> membersOf(
   Session session,
   int partyId, {

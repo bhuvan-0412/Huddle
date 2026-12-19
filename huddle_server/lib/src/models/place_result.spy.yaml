@@ -1,0 +1,7 @@
+### A place returned by the wider map search (Photon).
+class: PlaceResult
+fields:
+  name: String
+  area: String
+  lat: double
+  lng: double

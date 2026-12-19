@@ -27,9 +27,17 @@ Future<void> broadcast(
     ),
   );
   if (board) {
-    await session.messages.postMessage(
-      placeChannel(party.placeId, womenOnly: party.womenOnly),
-      PartyEvent(type: type, partyId: party.id!),
-    );
+    await broadcastBoard(session, party, type);
   }
 }
+
+/// Sends an event only to the pickup point's board channel (not the party's
+/// own member channel).
+Future<void> broadcastBoard(
+  Session session,
+  Party party,
+  PartyEventType type,
+) => session.messages.postMessage(
+  placeChannel(party.placeId, womenOnly: party.womenOnly),
+  PartyEvent(type: type, partyId: party.id!),
+);

@@ -17,3 +17,7 @@ fields:
   unpaidRides: int
   ### Whether the leader marked them unpaid in this party.
   unpaidHere: bool
+  ### True for pretend practice riders.
+  practice: bool, default=false
+  ### True when this rider has verified a college or work email.
+  emailVerified: bool, default=false

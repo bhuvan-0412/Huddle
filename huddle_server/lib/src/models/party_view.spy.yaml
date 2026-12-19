@@ -16,7 +16,10 @@ fields:
   womenOnly: bool
   leavesAt: DateTime
   status: PartyStatus
+  openAtMeet: bool, default=false
+  practice: bool, default=false
   leaderName: String
+  leaderEmailVerified: bool, default=false
   ### Whole rupees, for the whole ride.
   quotedFare: int
   ### Distance from the searcher's destination to the drop, rounded to 100 m.

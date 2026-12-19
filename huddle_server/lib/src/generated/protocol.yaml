@@ -25,6 +25,7 @@ party:
   - wait:
   - updateEta:
   - updateFare:
+  - practice:
   - go:
   - imHere:
   - find:
@@ -43,7 +44,15 @@ phoneAuth:
   - verifyCode:
 profile:
   - get:
+  - preview:
   - save:
+  - updateDetails:
+  - updateShownName:
+  - updateEmergencyContact:
+  - newNickname:
+  - requestEmailCode:
+  - verifyEmailCode:
+  - removeEmail:
 ride:
   - summary:
 safety:
@@ -51,6 +60,8 @@ safety:
   - report:
   - blocked:
   - unblock:
+search:
+  - places:
 voice:
   - canTranslate:
   - phrase:

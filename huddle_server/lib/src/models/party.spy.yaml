@@ -18,6 +18,11 @@ fields:
   showExactDrop: bool, default=false
   leavesAt: DateTime
   status: PartyStatus
+  ### True when the leader started Meet alone and others may still join until
+  ### the ride starts.
+  openAtMeet: bool, default=false
+  ### True for a Demo mode practice ride with pretend co-riders.
+  practice: bool, default=false
   ### The quoted fare in whole rupees, split equally. Members accept it by
   ### checking in.
   quotedFare: int

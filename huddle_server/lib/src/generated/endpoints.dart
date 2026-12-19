@@ -12,6 +12,7 @@
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 import 'dart:typed_data' as _idt;
 import 'package:huddle_server/src/generated/app_language.dart' as _i75hq9yn;
+import 'package:huddle_server/src/generated/future_calls.dart' as _i8bs1mw3;
 import 'package:huddle_server/src/generated/gender.dart' as _i7r9j00r;
 import 'package:huddle_server/src/generated/join_mode.dart' as _im7vvlju;
 import 'package:huddle_server/src/generated/phrase_key.dart' as _iyug6zr9;
@@ -30,7 +31,9 @@ import '../endpoints/phone_auth_endpoint.dart' as _i7evazj0;
 import '../endpoints/profile_endpoint.dart' as _i2cx2pww;
 import '../endpoints/ride_endpoint.dart' as _irslfrr6;
 import '../endpoints/safety_endpoint.dart' as _ipwa84iq;
+import '../endpoints/search_endpoint.dart' as _ipmmezh5;
 import '../endpoints/voice_endpoint.dart' as _iq0gswfc;
+export 'future_calls.dart' show ServerpodFutureCallsGetter;
 
 class Endpoints extends _is.EndpointDispatch {
   @override
@@ -91,6 +94,12 @@ class Endpoints extends _is.EndpointDispatch {
         ..initialize(
           server,
           'safety',
+          null,
+        ),
+      'search': _ipmmezh5.SearchEndpoint()
+        ..initialize(
+          server,
+          'search',
           null,
         ),
       'voice': _iq0gswfc.VoiceEndpoint()
@@ -656,6 +665,25 @@ class Endpoints extends _is.EndpointDispatch {
                     params['quotedFare'],
                   ),
         ),
+        'practice': _is.MethodConnector(
+          name: 'practice',
+          params: {
+            'partyId': _is.ParameterDescription(
+              name: 'partyId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['party'] as _itnph8yg.PartyEndpoint).practice(
+                    session,
+                    params['partyId'],
+                  ),
+        ),
         'go': _is.MethodConnector(
           name: 'go',
           params: {
@@ -973,6 +1001,16 @@ class Endpoints extends _is.EndpointDispatch {
               ) async => (endpoints['profile'] as _i2cx2pww.ProfileEndpoint)
                   .get(session),
         ),
+        'preview': _is.MethodConnector(
+          name: 'preview',
+          params: {},
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['profile'] as _i2cx2pww.ProfileEndpoint)
+                  .preview(session),
+        ),
         'save': _is.MethodConnector(
           name: 'save',
           params: {
@@ -1015,6 +1053,145 @@ class Endpoints extends _is.EndpointDispatch {
                     language: params['language'],
                     emergencyContact: params['emergencyContact'],
                   ),
+        ),
+        'updateDetails': _is.MethodConnector(
+          name: 'updateDetails',
+          params: {
+            'displayName': _is.ParameterDescription(
+              name: 'displayName',
+              type: _is.getType<String?>(),
+              nullable: true,
+            ),
+            'gender': _is.ParameterDescription(
+              name: 'gender',
+              type: _is.getType<_i7r9j00r.Gender?>(),
+              nullable: true,
+            ),
+            'language': _is.ParameterDescription(
+              name: 'language',
+              type: _is.getType<_i75hq9yn.AppLanguage?>(),
+              nullable: true,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['profile'] as _i2cx2pww.ProfileEndpoint)
+                  .updateDetails(
+                    session,
+                    displayName: params['displayName'],
+                    gender: params['gender'],
+                    language: params['language'],
+                  ),
+        ),
+        'updateShownName': _is.MethodConnector(
+          name: 'updateShownName',
+          params: {
+            'showUsername': _is.ParameterDescription(
+              name: 'showUsername',
+              type: _is.getType<bool>(),
+              nullable: false,
+            ),
+            'displayName': _is.ParameterDescription(
+              name: 'displayName',
+              type: _is.getType<String?>(),
+              nullable: true,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['profile'] as _i2cx2pww.ProfileEndpoint)
+                  .updateShownName(
+                    session,
+                    showUsername: params['showUsername'],
+                    displayName: params['displayName'],
+                  ),
+        ),
+        'updateEmergencyContact': _is.MethodConnector(
+          name: 'updateEmergencyContact',
+          params: {
+            'emergencyContact': _is.ParameterDescription(
+              name: 'emergencyContact',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['profile'] as _i2cx2pww.ProfileEndpoint)
+                  .updateEmergencyContact(
+                    session,
+                    emergencyContact: params['emergencyContact'],
+                  ),
+        ),
+        'newNickname': _is.MethodConnector(
+          name: 'newNickname',
+          params: {},
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['profile'] as _i2cx2pww.ProfileEndpoint)
+                  .newNickname(session),
+        ),
+        'requestEmailCode': _is.MethodConnector(
+          name: 'requestEmailCode',
+          params: {
+            'email': _is.ParameterDescription(
+              name: 'email',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['profile'] as _i2cx2pww.ProfileEndpoint)
+                  .requestEmailCode(
+                    session,
+                    params['email'],
+                  ),
+        ),
+        'verifyEmailCode': _is.MethodConnector(
+          name: 'verifyEmailCode',
+          params: {
+            'email': _is.ParameterDescription(
+              name: 'email',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'code': _is.ParameterDescription(
+              name: 'code',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['profile'] as _i2cx2pww.ProfileEndpoint)
+                  .verifyEmailCode(
+                    session,
+                    params['email'],
+                    params['code'],
+                  ),
+        ),
+        'removeEmail': _is.MethodConnector(
+          name: 'removeEmail',
+          params: {},
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['profile'] as _i2cx2pww.ProfileEndpoint)
+                  .removeEmail(session),
         ),
       },
     );
@@ -1127,6 +1304,31 @@ class Endpoints extends _is.EndpointDispatch {
         ),
       },
     );
+    connectors['search'] = _is.EndpointConnector(
+      name: 'search',
+      endpoint: endpoints['search']!,
+      methodConnectors: {
+        'places': _is.MethodConnector(
+          name: 'places',
+          params: {
+            'query': _is.ParameterDescription(
+              name: 'query',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['search'] as _ipmmezh5.SearchEndpoint).places(
+                    session,
+                    params['query'],
+                  ),
+        ),
+      },
+    );
     connectors['voice'] = _is.EndpointConnector(
       name: 'voice',
       endpoint: endpoints['voice']!,
@@ -1229,5 +1431,10 @@ class Endpoints extends _is.EndpointDispatch {
         ),
       },
     );
+  }
+
+  @override
+  _is.FutureCallDispatch? get futureCalls {
+    return _i8bs1mw3.FutureCalls();
   }
 }

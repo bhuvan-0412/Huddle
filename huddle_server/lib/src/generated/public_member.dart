@@ -28,7 +28,10 @@ abstract class PublicMember
     required this.noShows,
     required this.unpaidRides,
     required this.unpaidHere,
-  });
+    bool? practice,
+    bool? emailVerified,
+  }) : practice = practice ?? false,
+       emailVerified = emailVerified ?? false;
 
   factory PublicMember({
     required int id,
@@ -42,6 +45,8 @@ abstract class PublicMember
     required int noShows,
     required int unpaidRides,
     required bool unpaidHere,
+    bool? practice,
+    bool? emailVerified,
   }) = _PublicMemberImpl;
 
   factory PublicMember.fromJson(Map<String, dynamic> jsonSerialization) {
@@ -61,6 +66,12 @@ abstract class PublicMember
       unpaidHere: _is.BoolJsonExtension.fromJson(
         jsonSerialization['unpaidHere'],
       ),
+      practice: jsonSerialization['practice'] == null
+          ? null
+          : _is.BoolJsonExtension.fromJson(jsonSerialization['practice']),
+      emailVerified: jsonSerialization['emailVerified'] == null
+          ? null
+          : _is.BoolJsonExtension.fromJson(jsonSerialization['emailVerified']),
     );
   }
 
@@ -91,6 +102,12 @@ abstract class PublicMember
   /// Whether the leader marked them unpaid in this party.
   bool unpaidHere;
 
+  /// True for pretend practice riders.
+  bool practice;
+
+  /// True when this rider has verified a college or work email.
+  bool emailVerified;
+
   /// Returns a shallow copy of this [PublicMember]
   /// with some or all fields replaced by the given arguments.
   @_is.useResult
@@ -106,6 +123,8 @@ abstract class PublicMember
     int? noShows,
     int? unpaidRides,
     bool? unpaidHere,
+    bool? practice,
+    bool? emailVerified,
   });
   @override
   Map<String, dynamic> toJson() {
@@ -122,6 +141,8 @@ abstract class PublicMember
       'noShows': noShows,
       'unpaidRides': unpaidRides,
       'unpaidHere': unpaidHere,
+      'practice': practice,
+      'emailVerified': emailVerified,
     };
   }
 
@@ -140,6 +161,8 @@ abstract class PublicMember
       'noShows': noShows,
       'unpaidRides': unpaidRides,
       'unpaidHere': unpaidHere,
+      'practice': practice,
+      'emailVerified': emailVerified,
     };
   }
 
@@ -162,6 +185,8 @@ class _PublicMemberImpl extends PublicMember {
     required int noShows,
     required int unpaidRides,
     required bool unpaidHere,
+    bool? practice,
+    bool? emailVerified,
   }) : super._(
          id: id,
          shownName: shownName,
@@ -174,6 +199,8 @@ class _PublicMemberImpl extends PublicMember {
          noShows: noShows,
          unpaidRides: unpaidRides,
          unpaidHere: unpaidHere,
+         practice: practice,
+         emailVerified: emailVerified,
        );
 
   /// Returns a shallow copy of this [PublicMember]
@@ -192,6 +219,8 @@ class _PublicMemberImpl extends PublicMember {
     int? noShows,
     int? unpaidRides,
     bool? unpaidHere,
+    bool? practice,
+    bool? emailVerified,
   }) {
     return PublicMember(
       id: id ?? this.id,
@@ -205,6 +234,8 @@ class _PublicMemberImpl extends PublicMember {
       noShows: noShows ?? this.noShows,
       unpaidRides: unpaidRides ?? this.unpaidRides,
       unpaidHere: unpaidHere ?? this.unpaidHere,
+      practice: practice ?? this.practice,
+      emailVerified: emailVerified ?? this.emailVerified,
     );
   }
 }

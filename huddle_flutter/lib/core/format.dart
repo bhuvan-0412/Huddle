@@ -13,9 +13,12 @@ String clock(DateTime time) {
   return '$hour:$minute ${t.hour < 12 ? 'am' : 'pm'}';
 }
 
-String metres(int m) => m < 1000
-    ? '$m m'
-    : '${(m / 1000).toStringAsFixed(m % 1000 == 0 ? 0 : 1)} km';
+String metres(int m) {
+  if (m < 1000) return '$m m';
+  final km = (m / 1000).toStringAsFixed(2);
+  final trimmed = km.replaceFirst(RegExp(r'\.?0+$'), '');
+  return '$trimmed km';
+}
 
 String rupees(num amount) => amount == amount.roundToDouble()
     ? '₹${amount.round()}'

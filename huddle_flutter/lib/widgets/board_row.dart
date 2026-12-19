@@ -4,6 +4,7 @@ import '../core/format.dart';
 import '../core/material.dart';
 import '../core/theme.dart';
 import 'common.dart';
+import 'email_verified_badge.dart';
 
 /// One party on the board: minutes left, where it drops, and its seats.
 class BoardRow extends StatelessWidget {
@@ -80,6 +81,11 @@ class BoardRow extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(party.dropLabel, style: sized(text.titleMedium, ink)),
+                    if (party.leaderEmailVerified && !big)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2, bottom: 2),
+                        child: EmailVerifiedBadge(color: ink),
+                      ),
                     Text(detail ?? facts, style: sized(text.bodySmall, quiet)),
                   ],
                 ),

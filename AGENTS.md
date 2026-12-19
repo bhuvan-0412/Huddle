@@ -55,10 +55,11 @@ People at a metro stop form a party, share one auto or cab to one drop, and spli
 Server, in `huddle_server/lib/src`:
 
 - `models/`: tables and what the app receives. `profile`, `party` and `party_member` are server only.
-- `business/`: the rules. `matching.dart` (distance, seats, split), `party_rules.dart` (membership, locking), `views.dart` (the only place that turns private rows into what others see), `phrasebook.dart` (every translated phrase), `gnani.dart` (speech and translation).
-- `endpoints/`: thin calls over those rules. `live_endpoint.dart` streams changes.
+- `business/`: the rules. `matching.dart` (distance, seats, split), `party_rules.dart` (membership, locking, `isJoinable`), `practice.dart` (demo practice rides), `email_sender.dart` / `email_verify.dart` (college/work email verification), `place_search.dart` (Photon proxy), `views.dart` (the only place that turns private rows into what others see), `phrasebook.dart` (every translated phrase), `gnani.dart` (speech and translation).
+- `future_calls/`: scheduled future calls (`practice_future_call.dart`).
+- `endpoints/`: thin calls over those rules. `live_endpoint.dart` streams changes. `search_endpoint.dart` proxies place search.
 
-App, in `huddle_flutter/lib`: `core` (theme, formatting), `providers` (Riverpod state), `widgets` (shared), `features` (screens).
+App, in `huddle_flutter/lib`: `core` (theme, formatting), `providers` (Riverpod state), `widgets` (shared), `features` (screens, including `features/profile/` for the profile hub and verification pages).
 
 Rules to keep:
 

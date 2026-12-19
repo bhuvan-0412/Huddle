@@ -4,6 +4,7 @@ import '../../client.dart';
 import '../../core/material.dart';
 import '../../core/theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/email_verified_badge.dart';
 import '../../widgets/journey_bar.dart';
 import '../home/route_map.dart';
 import '../voice/driver_screen.dart';
@@ -41,6 +42,10 @@ class RideView extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
             children: [
               const JourneyBar(step: JourneyStep.ride),
+              if (party.practice) ...[
+                const SizedBox(height: 12),
+                const PracticeBanner(),
+              ],
               const SizedBox(height: 20),
               Text(
                 'On the way to ${party.dropLabel}',
@@ -56,6 +61,7 @@ class RideView extends StatelessWidget {
                       landmark: party.area,
                       lat: party.dropLat!,
                       lng: party.dropLng!,
+                      name: party.dropLabel,
                     ),
                     radiusM: 0,
                     me: null,
@@ -104,7 +110,7 @@ class RideView extends StatelessWidget {
                   key: ValueKey(m.id),
                   member: m,
                   status: m.status == MemberStatus.reached
-                      ? 'Home'
+                      ? 'Reached'
                       : 'On the way',
                 ),
               const SizedBox(height: 16),
@@ -117,7 +123,7 @@ class RideView extends StatelessWidget {
                 style: text.bodySmall,
               ),
               const SizedBox(height: 12),
-              HomeButton(detail: detail, outlined: true),
+              ReachedButton(detail: detail, outlined: true),
             ],
           ),
         ),
@@ -126,21 +132,26 @@ class RideView extends StatelessWidget {
   }
 }
 
-/// Says this person is home, which also ends their shared trip.
-class HomeButton extends StatelessWidget {
-  const HomeButton({super.key, required this.detail, this.outlined = false});
+/// Says this person has reached their destination, which also ends their
+/// shared trip.
+class ReachedButton extends StatelessWidget {
+  const ReachedButton({
+    super.key,
+    required this.detail,
+    this.outlined = false,
+  });
 
   final PartyDetail detail;
   final bool outlined;
 
   @override
   Widget build(BuildContext context) {
-    final home = detail.me.status == MemberStatus.reached;
+    final reached = detail.me.status == MemberStatus.reached;
     return ActionButton(
-      label: home ? "You're home" : "I'm home",
-      icon: home ? Icons.check : null,
+      label: reached ? "You've reached" : "I've reached",
+      icon: reached ? Icons.check : null,
       outlined: outlined,
-      onPressed: home ? null : () => client.party.reached(detail.party.id),
+      onPressed: reached ? null : () => client.party.reached(detail.party.id),
     );
   }
 }

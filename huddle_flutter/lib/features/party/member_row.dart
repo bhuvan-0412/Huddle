@@ -3,7 +3,9 @@ import 'package:huddle_client/huddle_client.dart';
 import '../../client.dart';
 import '../../core/format.dart';
 import '../../core/material.dart';
+import '../../core/theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/email_verified_badge.dart';
 
 /// Someone in the party: their name, when they'll be there, and their record.
 class MemberRow extends StatelessWidget {
@@ -36,14 +38,22 @@ class MemberRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  [
-                    member.isMe
-                        ? '${member.shownName} (you)'
-                        : member.shownName,
-                    if (member.isLeader) 'leader',
-                  ].join(', '),
-                  style: text.labelLarge!.copyWith(color: color),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 2,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      [
+                        member.isMe
+                            ? '${member.shownName} (you)'
+                            : member.shownName,
+                        if (member.isLeader) 'leader',
+                      ].join(', '),
+                      style: text.labelLarge!.copyWith(color: color),
+                    ),
+                    if (member.emailVerified) EmailVerifiedBadge(color: color),
+                  ],
                 ),
                 Ticking(
                   builder: (_) {
@@ -64,7 +74,65 @@ class MemberRow extends StatelessWidget {
             ),
           ),
           ...actions,
-          if (!member.isMe) SafetyMenu(member: member, color: color),
+          if (!member.isMe && !member.practice)
+            SafetyMenu(member: member, color: color),
+        ],
+      ),
+    );
+  }
+}
+
+/// Someone asking to join, shared between Gather and Meet.
+class RequestRow extends StatelessWidget {
+  const RequestRow({
+    super.key,
+    required this.member,
+    this.color,
+    this.background,
+  });
+
+  final PublicMember member;
+  final Color? color;
+  final Color? background;
+
+  @override
+  Widget build(BuildContext context) {
+    final outline = color == null
+        ? null
+        : OutlinedButton.styleFrom(
+            foregroundColor: color,
+            side: BorderSide(color: color!),
+          );
+    final solid = color == null
+        ? null
+        : FilledButton.styleFrom(
+            backgroundColor: color,
+            foregroundColor: color == Colors.white
+                ? HuddleColors.ink
+                : Colors.white,
+          );
+    return Container(
+      color: background ?? HuddleColors.panel,
+      padding: const EdgeInsets.fromLTRB(20, 8, 8, 8),
+      child: MemberRow(
+        member: member,
+        color: color,
+        status: minutesUntil(member.etaAt) < 1
+            ? 'Wants to join, should be there now'
+            : 'Wants to join, there in ~${minutesUntil(member.etaAt)} min',
+        actions: [
+          ActionButton(
+            label: 'No',
+            outlined: true,
+            style: outline,
+            onPressed: () => client.party.decline(member.id),
+          ),
+          const SizedBox(width: 8),
+          ActionButton(
+            label: 'Accept',
+            style: solid,
+            onPressed: () => client.party.approve(member.id),
+          ),
         ],
       ),
     );

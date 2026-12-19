@@ -25,6 +25,8 @@ import 'package:huddle_client/src/protocol/party_event.dart' as _i4ty3s5z;
 import 'package:huddle_client/src/protocol/party_view.dart' as _i8uefuli;
 import 'package:huddle_client/src/protocol/phrase_key.dart' as _i2ryjmix;
 import 'package:huddle_client/src/protocol/place.dart' as _ikvkyzpi;
+import 'package:huddle_client/src/protocol/place_result.dart' as _isl51gwy;
+import 'package:huddle_client/src/protocol/public_member.dart' as _iiulam8q;
 import 'package:huddle_client/src/protocol/report_reason.dart' as _i3j6y7m0;
 import 'package:huddle_client/src/protocol/ride_summary.dart' as _ilzy7hz1;
 import 'package:huddle_client/src/protocol/vehicle.dart' as _ifs3wc9n;
@@ -366,7 +368,16 @@ class EndpointParty extends _isc.EndpointRef {
     },
   );
 
-  /// Closes joining and turns every member's phone the same colour.
+  /// Starts a Demo mode practice ride with Practice Asha and Practice Ravi.
+  _ida.Future<_i4gvi8zs.PartyDetail> practice(int partyId) =>
+      caller.callServerEndpoint<_i4gvi8zs.PartyDetail>(
+        'party',
+        'practice',
+        {'partyId': partyId},
+      );
+
+  /// Moves the party to Meet. When alone, the party stays open on the board
+  /// so someone nearby can still join until the ride starts.
   _ida.Future<void> go(int partyId) => caller.callServerEndpoint<void>(
     'party',
     'go',
@@ -533,6 +544,15 @@ class EndpointProfile extends _isc.EndpointRef {
         {},
       );
 
+  /// The caller's live public preview with their real ride history counts.
+  _ida.Future<_iiulam8q.PublicMember> preview() =>
+      caller.callServerEndpoint<_iiulam8q.PublicMember>(
+        'profile',
+        'preview',
+        {},
+      );
+
+  /// Finishes sign-up only. Once completed, use the individual update methods.
   _ida.Future<_ixcdjwb6.MyProfile> save({
     required String displayName,
     required bool showUsername,
@@ -550,6 +570,86 @@ class EndpointProfile extends _isc.EndpointRef {
       'emergencyContact': emergencyContact,
     },
   );
+
+  /// Updates private details: name, gender, and/or language. Only touches the
+  /// fields passed in.
+  _ida.Future<_ixcdjwb6.MyProfile> updateDetails({
+    String? displayName,
+    _ieswxzpo.Gender? gender,
+    _ihfodmg5.AppLanguage? language,
+  }) => caller.callServerEndpoint<_ixcdjwb6.MyProfile>(
+    'profile',
+    'updateDetails',
+    {
+      'displayName': displayName,
+      'gender': gender,
+      'language': language,
+    },
+  );
+
+  /// Changes whether other riders see the generated nickname or real name.
+  /// Broadcasts to the caller's active party when changed.
+  _ida.Future<_ixcdjwb6.MyProfile> updateShownName({
+    required bool showUsername,
+    String? displayName,
+  }) => caller.callServerEndpoint<_ixcdjwb6.MyProfile>(
+    'profile',
+    'updateShownName',
+    {
+      'showUsername': showUsername,
+      'displayName': displayName,
+    },
+  );
+
+  /// Updates only the caller's emergency contact.
+  _ida.Future<_ixcdjwb6.MyProfile> updateEmergencyContact({
+    required String emergencyContact,
+  }) => caller.callServerEndpoint<_ixcdjwb6.MyProfile>(
+    'profile',
+    'updateEmergencyContact',
+    {'emergencyContact': emergencyContact},
+  );
+
+  /// Generates a new nickname while keeping the same track record.
+  /// Refused while in an active party.
+  _ida.Future<_ixcdjwb6.MyProfile> newNickname() =>
+      caller.callServerEndpoint<_ixcdjwb6.MyProfile>(
+        'profile',
+        'newNickname',
+        {},
+      );
+
+  /// Starts college or work email verification. Returns true if running in
+  /// demo mode (development/test without a configured [EmailSender]), false if
+  /// a real email was sent.
+  _ida.Future<bool> requestEmailCode(String email) =>
+      caller.callServerEndpoint<bool>(
+        'profile',
+        'requestEmailCode',
+        {'email': email},
+      );
+
+  /// Checks a 6-digit email verification code and awards the Email verified
+  /// badge on success. Refuses duplicate emails only after the code is valid.
+  _ida.Future<_ixcdjwb6.MyProfile> verifyEmailCode(
+    String email,
+    String code,
+  ) => caller.callServerEndpoint<_ixcdjwb6.MyProfile>(
+    'profile',
+    'verifyEmailCode',
+    {
+      'email': email,
+      'code': code,
+    },
+  );
+
+  /// Removes the caller's verified email and badge.
+  _ida.Future<_ixcdjwb6.MyProfile> removeEmail() =>
+      caller.callServerEndpoint<_ixcdjwb6.MyProfile>(
+        'profile',
+        'removeEmail',
+        {},
+      );
 }
 
 /// The ride summary everyone gets together.
@@ -610,6 +710,22 @@ class EndpointSafety extends _isc.EndpointRef {
     'unblock',
     {'blockId': blockId},
   );
+}
+
+/// Place search backed by Photon (OpenStreetMap), proxied through the server.
+/// {@category Endpoint}
+class EndpointSearch extends _isc.EndpointRef {
+  EndpointSearch(_isc.EndpointCaller caller) : super(caller);
+
+  @override
+  String get name => 'search';
+
+  _ida.Future<List<_isl51gwy.PlaceResult>> places(String query) =>
+      caller.callServerEndpoint<List<_isl51gwy.PlaceResult>>(
+        'search',
+        'places',
+        {'query': query},
+      );
 }
 
 /// Talking to the driver. Recordings are translated and dropped, never stored.
@@ -726,6 +842,8 @@ class Client extends _isc.ServerpodClientShared {
 
   late final EndpointSafety safety = EndpointSafety(this);
 
+  late final EndpointSearch search = EndpointSearch(this);
+
   late final EndpointVoice voice = EndpointVoice(this);
 
   late final Modules modules = Modules(this);
@@ -740,6 +858,7 @@ class Client extends _isc.ServerpodClientShared {
     'profile': profile,
     'ride': ride,
     'safety': safety,
+    'search': search,
     'voice': voice,
   };
 

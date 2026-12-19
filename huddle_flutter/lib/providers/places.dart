@@ -126,5 +126,5 @@ final joinLinkProvider = FutureProvider.family<String, int>((
   return '$app/?at=$placeId';
 });
 
-/// A point someone picked: a landmark, or a pin with no [landmark].
-typedef Spot = ({Area? landmark, double lat, double lng});
+/// A point someone picked: a landmark, a searched place, or a pin.
+typedef Spot = ({Area? landmark, double lat, double lng, String? name});

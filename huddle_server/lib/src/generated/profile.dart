@@ -28,10 +28,14 @@ abstract class Profile
     this.gender,
     this.language,
     String? emergencyContact,
+    bool? practice,
+    this.verifiedEmail,
+    this.emailVerifiedAt,
     this.completedAt,
   }) : displayName = displayName ?? '',
        showUsername = showUsername ?? true,
-       emergencyContact = emergencyContact ?? '';
+       emergencyContact = emergencyContact ?? '',
+       practice = practice ?? false;
 
   factory Profile({
     int? id,
@@ -43,6 +47,9 @@ abstract class Profile
     _i7sh9gcj.Gender? gender,
     _ih6qz9bo.AppLanguage? language,
     String? emergencyContact,
+    bool? practice,
+    String? verifiedEmail,
+    DateTime? emailVerifiedAt,
     DateTime? completedAt,
   }) = _ProfileImpl;
 
@@ -67,6 +74,15 @@ abstract class Profile
               (jsonSerialization['language'] as String),
             ),
       emergencyContact: jsonSerialization['emergencyContact'] as String?,
+      practice: jsonSerialization['practice'] == null
+          ? null
+          : _is.BoolJsonExtension.fromJson(jsonSerialization['practice']),
+      verifiedEmail: jsonSerialization['verifiedEmail'] as String?,
+      emailVerifiedAt: jsonSerialization['emailVerifiedAt'] == null
+          ? null
+          : _is.DateTimeJsonExtension.fromJson(
+              jsonSerialization['emailVerifiedAt'],
+            ),
       completedAt: jsonSerialization['completedAt'] == null
           ? null
           : _is.DateTimeJsonExtension.fromJson(
@@ -99,6 +115,14 @@ abstract class Profile
 
   String emergencyContact;
 
+  /// True for the built-in practice riders (Practice Asha / Practice Ravi).
+  bool practice;
+
+  /// Verified college or work email. Never leaves the server except to its owner.
+  String? verifiedEmail;
+
+  DateTime? emailVerifiedAt;
+
   /// Set once sign-up is finished.
   DateTime? completedAt;
 
@@ -118,6 +142,9 @@ abstract class Profile
     _i7sh9gcj.Gender? gender,
     _ih6qz9bo.AppLanguage? language,
     String? emergencyContact,
+    bool? practice,
+    String? verifiedEmail,
+    DateTime? emailVerifiedAt = const _is.$UndefinedDateTime(),
     DateTime? completedAt = const _is.$UndefinedDateTime(),
   });
   @override
@@ -133,6 +160,9 @@ abstract class Profile
       if (gender != null) 'gender': gender?.toJson(),
       if (language != null) 'language': language?.toJson(),
       'emergencyContact': emergencyContact,
+      'practice': practice,
+      if (verifiedEmail != null) 'verifiedEmail': verifiedEmail,
+      if (emailVerifiedAt != null) 'emailVerifiedAt': emailVerifiedAt?.toJson(),
       if (completedAt != null) 'completedAt': completedAt?.toJson(),
     };
   }
@@ -183,6 +213,9 @@ class _ProfileImpl extends Profile {
     _i7sh9gcj.Gender? gender,
     _ih6qz9bo.AppLanguage? language,
     String? emergencyContact,
+    bool? practice,
+    String? verifiedEmail,
+    DateTime? emailVerifiedAt,
     DateTime? completedAt,
   }) : super._(
          id: id,
@@ -194,6 +227,9 @@ class _ProfileImpl extends Profile {
          gender: gender,
          language: language,
          emergencyContact: emergencyContact,
+         practice: practice,
+         verifiedEmail: verifiedEmail,
+         emailVerifiedAt: emailVerifiedAt,
          completedAt: completedAt,
        );
 
@@ -211,6 +247,9 @@ class _ProfileImpl extends Profile {
     Object? gender = _Undefined,
     Object? language = _Undefined,
     String? emergencyContact,
+    bool? practice,
+    Object? verifiedEmail = _Undefined,
+    DateTime? emailVerifiedAt = const _is.$UndefinedDateTime(),
     DateTime? completedAt = const _is.$UndefinedDateTime(),
   }) {
     return Profile(
@@ -223,6 +262,13 @@ class _ProfileImpl extends Profile {
       gender: gender is _i7sh9gcj.Gender? ? gender : this.gender,
       language: language is _ih6qz9bo.AppLanguage? ? language : this.language,
       emergencyContact: emergencyContact ?? this.emergencyContact,
+      practice: practice ?? this.practice,
+      verifiedEmail: verifiedEmail is String?
+          ? verifiedEmail
+          : this.verifiedEmail,
+      emailVerifiedAt: emailVerifiedAt is _is.UndefinedSentinel
+          ? this.emailVerifiedAt
+          : emailVerifiedAt,
       completedAt: completedAt is _is.UndefinedSentinel
           ? this.completedAt
           : completedAt,
@@ -280,6 +326,23 @@ class ProfileUpdateTable extends _is.UpdateTable<ProfileTable> {
         value,
       );
 
+  _is.ColumnValue<bool, bool> practice(bool value) => _is.ColumnValue(
+    table.practice,
+    value,
+  );
+
+  _is.ColumnValue<String, String> verifiedEmail(String? value) =>
+      _is.ColumnValue(
+        table.verifiedEmail,
+        value,
+      );
+
+  _is.ColumnValue<DateTime, DateTime> emailVerifiedAt(DateTime? value) =>
+      _is.ColumnValue(
+        table.emailVerifiedAt,
+        value,
+      );
+
   _is.ColumnValue<DateTime, DateTime> completedAt(DateTime? value) =>
       _is.ColumnValue(
         table.completedAt,
@@ -327,6 +390,19 @@ class ProfileTable extends _is.Table<int?> {
       this,
       hasDefault: true,
     );
+    practice = _is.ColumnBool(
+      'practice',
+      this,
+      hasDefault: true,
+    );
+    verifiedEmail = _is.ColumnString(
+      'verifiedEmail',
+      this,
+    );
+    emailVerifiedAt = _is.ColumnDateTime(
+      'emailVerifiedAt',
+      this,
+    );
     completedAt = _is.ColumnDateTime(
       'completedAt',
       this,
@@ -352,6 +428,14 @@ class ProfileTable extends _is.Table<int?> {
 
   late final _is.ColumnString emergencyContact;
 
+  /// True for the built-in practice riders (Practice Asha / Practice Ravi).
+  late final _is.ColumnBool practice;
+
+  /// Verified college or work email. Never leaves the server except to its owner.
+  late final _is.ColumnString verifiedEmail;
+
+  late final _is.ColumnDateTime emailVerifiedAt;
+
   /// Set once sign-up is finished.
   late final _is.ColumnDateTime completedAt;
 
@@ -366,6 +450,9 @@ class ProfileTable extends _is.Table<int?> {
     gender,
     language,
     emergencyContact,
+    practice,
+    verifiedEmail,
+    emailVerifiedAt,
     completedAt,
   ];
 }

@@ -25,6 +25,8 @@ abstract class MyProfile
     this.gender,
     this.language,
     required this.emergencyContact,
+    this.verifiedEmail,
+    this.emailVerifiedAt,
     required this.complete,
   });
 
@@ -36,6 +38,8 @@ abstract class MyProfile
     _i7sh9gcj.Gender? gender,
     _ih6qz9bo.AppLanguage? language,
     required String emergencyContact,
+    String? verifiedEmail,
+    DateTime? emailVerifiedAt,
     required bool complete,
   }) = _MyProfileImpl;
 
@@ -56,6 +60,12 @@ abstract class MyProfile
               (jsonSerialization['language'] as String),
             ),
       emergencyContact: jsonSerialization['emergencyContact'] as String,
+      verifiedEmail: jsonSerialization['verifiedEmail'] as String?,
+      emailVerifiedAt: jsonSerialization['emailVerifiedAt'] == null
+          ? null
+          : _is.DateTimeJsonExtension.fromJson(
+              jsonSerialization['emailVerifiedAt'],
+            ),
       complete: _is.BoolJsonExtension.fromJson(jsonSerialization['complete']),
     );
   }
@@ -74,6 +84,10 @@ abstract class MyProfile
 
   String emergencyContact;
 
+  String? verifiedEmail;
+
+  DateTime? emailVerifiedAt;
+
   bool complete;
 
   /// Returns a shallow copy of this [MyProfile]
@@ -87,6 +101,8 @@ abstract class MyProfile
     _i7sh9gcj.Gender? gender,
     _ih6qz9bo.AppLanguage? language,
     String? emergencyContact,
+    String? verifiedEmail,
+    DateTime? emailVerifiedAt = const _is.$UndefinedDateTime(),
     bool? complete,
   });
   @override
@@ -100,6 +116,8 @@ abstract class MyProfile
       if (gender != null) 'gender': gender?.toJson(),
       if (language != null) 'language': language?.toJson(),
       'emergencyContact': emergencyContact,
+      if (verifiedEmail != null) 'verifiedEmail': verifiedEmail,
+      if (emailVerifiedAt != null) 'emailVerifiedAt': emailVerifiedAt?.toJson(),
       'complete': complete,
     };
   }
@@ -115,6 +133,8 @@ abstract class MyProfile
       if (gender != null) 'gender': gender?.toJson(),
       if (language != null) 'language': language?.toJson(),
       'emergencyContact': emergencyContact,
+      if (verifiedEmail != null) 'verifiedEmail': verifiedEmail,
+      if (emailVerifiedAt != null) 'emailVerifiedAt': emailVerifiedAt?.toJson(),
       'complete': complete,
     };
   }
@@ -136,6 +156,8 @@ class _MyProfileImpl extends MyProfile {
     _i7sh9gcj.Gender? gender,
     _ih6qz9bo.AppLanguage? language,
     required String emergencyContact,
+    String? verifiedEmail,
+    DateTime? emailVerifiedAt,
     required bool complete,
   }) : super._(
          phone: phone,
@@ -145,6 +167,8 @@ class _MyProfileImpl extends MyProfile {
          gender: gender,
          language: language,
          emergencyContact: emergencyContact,
+         verifiedEmail: verifiedEmail,
+         emailVerifiedAt: emailVerifiedAt,
          complete: complete,
        );
 
@@ -160,6 +184,8 @@ class _MyProfileImpl extends MyProfile {
     Object? gender = _Undefined,
     Object? language = _Undefined,
     String? emergencyContact,
+    Object? verifiedEmail = _Undefined,
+    DateTime? emailVerifiedAt = const _is.$UndefinedDateTime(),
     bool? complete,
   }) {
     return MyProfile(
@@ -170,6 +196,12 @@ class _MyProfileImpl extends MyProfile {
       gender: gender is _i7sh9gcj.Gender? ? gender : this.gender,
       language: language is _ih6qz9bo.AppLanguage? ? language : this.language,
       emergencyContact: emergencyContact ?? this.emergencyContact,
+      verifiedEmail: verifiedEmail is String?
+          ? verifiedEmail
+          : this.verifiedEmail,
+      emailVerifiedAt: emailVerifiedAt is _is.UndefinedSentinel
+          ? this.emailVerifiedAt
+          : emailVerifiedAt,
       complete: complete ?? this.complete,
     );
   }

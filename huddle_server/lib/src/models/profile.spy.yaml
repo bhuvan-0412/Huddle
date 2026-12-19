@@ -12,5 +12,10 @@ fields:
   gender: Gender?
   language: AppLanguage?
   emergencyContact: String, default=''
+  ### True for the built-in practice riders (Practice Asha / Practice Ravi).
+  practice: bool, default=false
+  ### Verified college or work email. Never leaves the server except to its owner.
+  verifiedEmail: String?, unique
+  emailVerifiedAt: DateTime?
   ### Set once sign-up is finished.
   completedAt: DateTime?

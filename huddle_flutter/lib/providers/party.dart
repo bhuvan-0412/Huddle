@@ -95,7 +95,10 @@ class PartyNotifier extends AsyncNotifier<PartyDetail?> {
       case PartyEventType.chat:
         ref.invalidate(chatProvider(event.partyId));
       case PartyEventType.declined when aboutMe:
-        _closed("The leader couldn't take you this time. Try another party.");
+        _closed(
+          event.message ??
+              "The leader couldn't take you this time. Try another party.",
+        );
       case PartyEventType.noShow when aboutMe:
         _closed("The party left without you because you hadn't checked in.");
       case PartyEventType.cancelled:
@@ -103,6 +106,10 @@ class PartyNotifier extends AsyncNotifier<PartyDetail?> {
       case PartyEventType.left when aboutMe:
         _closed(null);
       case PartyEventType.go when me?.status == MemberStatus.requested:
+        // After a solo go their request may still be alive, so refresh and
+        // close only if they really were declined.
+        unawaited(refresh());
+      case PartyEventType.riding when me?.status == MemberStatus.requested:
         _closed('The party left before the leader answered you.');
       case PartyEventType.fare when !(me?.isLeader ?? true):
         ref

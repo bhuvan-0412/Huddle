@@ -532,7 +532,7 @@ class MeetRings extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              m.isMe ? 'You' : m.shownName.split(' ').first,
+              _ringName(m),
               style: text.labelLarge!.copyWith(color: here ? go.color : go.on),
             ),
             Text(
@@ -700,13 +700,23 @@ class ClosedRing extends StatelessWidget {
         child: FittedBox(
           fit: BoxFit.scaleDown,
           child: Text(
-            m.isMe ? 'You' : m.shownName.split(' ').first,
+            _ringName(m),
             style: text.labelLarge,
           ),
         ),
       ),
     );
   }
+}
+
+/// Display name inside Meet and saving rings. Strips the "Practice " prefix
+/// so pretend riders appear as Asha and Ravi instead of Practice.
+String _ringName(PublicMember m) {
+  if (m.isMe) return 'You';
+  final name = m.practice && m.shownName.startsWith('Practice ')
+      ? m.shownName.substring('Practice '.length)
+      : m.shownName;
+  return name.split(' ').first;
 }
 
 class _Closing extends CustomPainter {

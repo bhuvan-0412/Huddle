@@ -1,21 +1,24 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:huddle_client/huddle_client.dart';
+import 'package:latlong2/latlong.dart';
 
 import '../../core/format.dart';
 import '../../core/material.dart';
 import '../../core/theme.dart';
 import '../../providers/board.dart';
 import '../../providers/places.dart';
-import '../../providers/session.dart';
 import '../../widgets/board_row.dart';
 import '../../widgets/common.dart';
-import '../../widgets/landmark_picker.dart';
+import '../../widgets/pickup_sheet.dart';
 import '../../widgets/rings.dart';
-import '../auth/profile_screen.dart';
 import '../find/matches.dart';
 import '../find/pin_map_screen.dart';
 import '../group/group_screen.dart';
+import '../profile/profile_hub_screen.dart';
 import '../start/start_screen.dart';
 import 'big_board_screen.dart';
+import 'radius.dart';
 import 'route_map.dart';
 
 /// The map, where this person is leaving from and going to, and the parties
@@ -28,14 +31,94 @@ class HomeScreen extends ConsumerStatefulWidget {
 }
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
-  static const _steps = [100, 200, 350, 500, 750, 1000, 1500, 2000, 3000, 5000];
-
-  /// The distance on the slider. Null until moved, so the suggestion shows.
+  /// The distance on the slider/box. Null until moved, so the suggestion shows.
   int? _radius;
 
-  /// The distance searched for, set when the slider is released.
+  /// The distance searched for, set when the slider is released or box confirmed.
   int? _searched;
+  final _radiusController = TextEditingController();
+  final _radiusFocus = FocusNode();
+  bool _radiusEdited = false;
+  String? _radiusError;
   int _eta = 0;
+
+  @override
+  void dispose() {
+    _radiusController.dispose();
+    _radiusFocus.dispose();
+    super.dispose();
+  }
+
+  void _syncRadiusBox(int radius) {
+    final text = '$radius';
+    if (_radiusController.text != text && !_radiusFocus.hasFocus) {
+      _radiusController.text = text;
+    }
+  }
+
+  void _applyTypedRadius(int fallback) {
+    if (!_radiusEdited) return;
+    _radiusEdited = false;
+    final parsed = RadiusScale.parseTyped(_radiusController.text);
+    if (parsed == null) {
+      setState(() {
+        _radiusError = 'Choose 100 to 5000 m';
+        _radiusController.text = '$fallback';
+      });
+      return;
+    }
+    setState(() {
+      _radiusError = null;
+      _radius = parsed;
+      _searched = parsed;
+      _radiusController.text = '$parsed';
+    });
+  }
+
+  String _coverageLine(
+    Spot to,
+    int radiusM,
+    List<Area> areas,
+    List<PartyView> parties,
+  ) {
+    const dist = Distance();
+    final center = LatLng(to.lat, to.lng);
+    final insideAreas = areas
+        .where(
+          (a) =>
+              dist.as(LengthUnit.Meter, center, LatLng(a.lat, a.lng)) <=
+              radiusM,
+        )
+        .map((a) => a.name)
+        .toList();
+    final dropping = parties
+        .where(
+          (p) =>
+              p.dropLat != null &&
+              p.dropLng != null &&
+              dist.as(
+                    LengthUnit.Meter,
+                    center,
+                    LatLng(p.dropLat!, p.dropLng!),
+                  ) <=
+                  radiusM,
+        )
+        .length;
+    final areaText = switch (insideAreas.length) {
+      0 => 'No landmarks inside ${metres(radiusM)}',
+      1 => 'Covers ${insideAreas[0]}',
+      2 => 'Covers ${insideAreas[0]} and ${insideAreas[1]}',
+      _ =>
+        'Covers ${insideAreas[0]}, ${insideAreas[1]} and '
+            '${insideAreas.length - 2} more',
+    };
+    final partyText = switch (dropping) {
+      0 => 'No parties show an exact drop here.',
+      1 => '1 party shows its drop here.',
+      _ => '$dropping parties show their drop here.',
+    };
+    return '$areaText. $partyText';
+  }
 
   /// The group whose questions this person has answered.
   int? _entered;
@@ -66,89 +149,29 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   @override
   void initState() {
     super.initState();
+    _radiusFocus.addListener(() {
+      if (!_radiusFocus.hasFocus) {
+        final suggested = ref.read(suggestedRadiusProvider).value ?? 1000;
+        _applyTypedRadius(_radius ?? suggested);
+      }
+    });
     // Only if they already said yes to sharing it. Otherwise they tap first.
     ref.read(myLocationProvider.notifier).refreshIfAllowed();
   }
 
   Future<void> _changeDestination() async {
-    final spot = await _sheet<Spot>(
-      'Where are you going?',
-      (context) => [
-        _Choice(
-          icon: Icons.map_outlined,
-          label: 'Choose on the map',
-          onTap: () async {
-            final navigator = Navigator.of(context);
-            final pin = await _pin(
-              'Only used to measure distances. Nobody sees it.',
-              ref.read(destinationProvider),
-            );
-            if (pin != null) navigator.pop(pin);
-          },
-        ),
-        _Choice(
-          icon: Icons.search,
-          label: 'Search landmarks',
-          onTap: () async {
-            final navigator = Navigator.of(context);
-            final area = await pickLandmark(context);
-            if (area == null) return;
-            navigator.pop<Spot>((
-              landmark: area,
-              lat: area.lat,
-              lng: area.lng,
-            ));
-          },
-        ),
-      ],
+    final pin = await _pin(
+      'Only used to measure distances. Nobody sees it.',
+      ref.read(destinationProvider),
     );
-    if (spot != null) ref.read(destinationProvider.notifier).go(spot);
+    if (pin != null) ref.read(destinationProvider.notifier).go(pin);
   }
 
-  Future<void> _changePickup() async {
-    final now = ref.read(pickupProvider).value;
-    final places = ref.read(placesProvider).value ?? [];
-    final pickup = ref.read(pickupIdProvider.notifier);
-    final action = await _sheet<Future<void> Function()>(
-      now?.group ?? false
-          ? 'Leave this group and start from'
-          : 'Where are you leaving from?',
-      (context) => [
-        _Choice(
-          icon: Icons.my_location,
-          label: 'Use my location',
-          onTap: () => Navigator.of(
-            context,
-          ).pop(() => _useMyLocation(leaveGroup: true)),
-        ),
-        _Choice(
-          icon: Icons.map_outlined,
-          label: 'Choose on the map',
-          onTap: () async {
-            final navigator = Navigator.of(context);
-            final pin = await _pin(
-              'Others see this pickup to about 100 m.',
-              now == null ? null : (landmark: null, lat: now.lat, lng: now.lng),
-            );
-            if (pin != null) navigator.pop(() => pickup.at(pin.lat, pin.lng));
-          },
-        ),
-        for (final p in places)
-          _Choice(
-            icon: p.demo ? Icons.science_outlined : Icons.train_outlined,
-            label: p.demo ? 'Demo mode' : p.name,
-            onTap: () =>
-                Navigator.of(context).pop(() async => pickup.choose(p.id!)),
-          ),
-      ],
-    );
-    if (action == null) return;
-    try {
-      await action();
-    } catch (error) {
-      if (mounted) showMessage(context, messageOf(error));
-    }
-  }
+  Future<void> _changePickup() => showPickupSheet(
+    context,
+    ref,
+    onUseMyLocation: _useMyLocation,
+  );
 
   /// Shows where this person is and leaves from there. Someone in a group
   /// stays in it, unless they chose to leave.
@@ -171,31 +194,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           builder: (_) => PinMapScreen(note: note, start: start),
         ),
       );
-
-  Future<T?> _sheet<T>(
-    String title,
-    List<Widget> Function(BuildContext) choices,
-  ) => showModalBottomSheet<T>(
-    context: context,
-    showDragHandle: true,
-    isScrollControlled: true,
-    builder: (context) => SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.only(bottom: 16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-              child: Text(title, style: Theme.of(context).textTheme.titleLarge),
-            ),
-            ...choices(context),
-          ],
-        ),
-      ),
-    ),
-  );
 
   @override
   Widget build(BuildContext context) {
@@ -226,6 +224,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             radiusM: _searched ?? suggested,
             etaMinutes: _eta,
           );
+    final areas = ref.watch(areasProvider).value ?? const [];
+    final boardParties =
+        ref.watch(boardProvider(place.id!)).value?.parties ?? const [];
+    _syncRadiusBox(radius);
     return Scaffold(
       appBar: AppBar(
         title: Text(place.group ? place.name : 'Huddle'),
@@ -247,12 +249,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           IconButton(
             tooltip: 'Your profile',
             icon: const Icon(Icons.person_outline),
-            onPressed: () {
-              final profile = ref.read(profileProvider).value;
-              if (profile != null) {
-                push(context, ProfileScreen(profile: profile));
-              }
-            },
+            onPressed: () => push(context, const ProfileHubScreen()),
           ),
           const SizedBox(width: 8),
         ],
@@ -268,10 +265,19 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 to: to,
                 radiusM: radius,
                 me: ref.watch(myLocationProvider),
-                parties:
-                    ref.watch(boardProvider(place.id!)).value?.parties ?? [],
+                parties: boardParties,
+                landmarks: areas,
+                height: to == null ? 280 : 340,
                 onLocate: _useMyLocation,
               ),
+              if (to != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+                  child: Text(
+                    _coverageLine(to, radius, areas, boardParties),
+                    style: text.bodySmall!.copyWith(color: HuddleColors.muted),
+                  ),
+                ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
                 child: Column(
@@ -296,7 +302,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       label: 'To',
                       value: to == null
                           ? null
-                          : to.landmark?.name ?? 'Your pin on the map',
+                          : to.name ??
+                                to.landmark?.name ??
+                                'Your pin on the map',
                       onTap: _changeDestination,
                     ),
                     if (to != null) ...[
@@ -307,16 +315,69 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             ? 'You cover the rest yourself. After 9 pm we suggest '
                                   '${metres(suggested)} or less.'
                             : 'You cover the rest yourself.',
-                        child: Slider(
-                          value: _steps.indexOf(radius).toDouble(),
-                          max: _steps.length - 1,
-                          divisions: _steps.length - 1,
-                          semanticFormatterCallback: (v) =>
-                              metres(_steps[v.round()]),
-                          onChanged: (v) =>
-                              setState(() => _radius = _steps[v.round()]),
-                          onChangeEnd: (v) =>
-                              setState(() => _searched = _steps[v.round()]),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Slider(
+                                    value: RadiusScale.toSlider(radius),
+                                    semanticFormatterCallback: (v) =>
+                                        metres(RadiusScale.fromSlider(v)),
+                                    onChanged: (v) {
+                                      final next = RadiusScale.fromSlider(v);
+                                      setState(() {
+                                        _radius = next;
+                                        _radiusError = null;
+                                        _radiusEdited = false;
+                                        _radiusController.text = '$next';
+                                      });
+                                    },
+                                    onChangeEnd: (v) {
+                                      final next = RadiusScale.fromSlider(v);
+                                      setState(() => _searched = next);
+                                    },
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                SizedBox(
+                                  width: 96,
+                                  child: TextField(
+                                    controller: _radiusController,
+                                    focusNode: _radiusFocus,
+                                    keyboardType: TextInputType.number,
+                                    textInputAction: TextInputAction.done,
+                                    inputFormatters: [
+                                      FilteringTextInputFormatter.digitsOnly,
+                                    ],
+                                    onChanged: (_) {
+                                      _radiusEdited = true;
+                                      if (_radiusError != null) {
+                                        setState(() => _radiusError = null);
+                                      }
+                                    },
+                                    onSubmitted: (_) =>
+                                        _applyTypedRadius(radius),
+                                    decoration: const InputDecoration(
+                                      labelText: 'Metres',
+                                      suffixText: 'm',
+                                      isDense: true,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            if (_radiusError != null) ...[
+                              const SizedBox(height: 6),
+                              Text(
+                                _radiusError!,
+                                style: text.bodySmall!.copyWith(
+                                  color: Theme.of(context).colorScheme.error,
+                                ),
+                              ),
+                            ],
+                          ],
                         ),
                       ),
                       if (!asking)
@@ -430,23 +491,6 @@ class _End extends StatelessWidget {
       ),
     );
   }
-}
-
-class _Choice extends StatelessWidget {
-  const _Choice({required this.icon, required this.label, required this.onTap});
-
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => ListTile(
-    contentPadding: const EdgeInsets.symmetric(horizontal: 20),
-    minTileHeight: 56,
-    leading: Icon(icon, color: HuddleColors.ink),
-    title: Text(label, style: Theme.of(context).textTheme.titleMedium),
-    onTap: onTap,
-  );
 }
 
 /// Everything leaving from here, before a destination is chosen.

@@ -4,9 +4,9 @@ import 'package:huddle_client/huddle_client.dart';
 import '../../client.dart';
 import '../../core/format.dart';
 import '../../core/material.dart';
-import '../../core/theme.dart';
 import '../../widgets/board_row.dart';
 import '../../widgets/common.dart';
+import '../../widgets/email_verified_badge.dart';
 import '../../widgets/journey_bar.dart';
 import 'chat_panel.dart';
 import 'fare_line.dart';
@@ -55,12 +55,41 @@ class FormingView extends ConsumerWidget {
     }
   }
 
+  Future<void> _confirmSoloGo(BuildContext context, PartyView party) =>
+      showDialog<void>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Start without anyone?'),
+          content: Text(
+            "You'd pay the full ${rupees(party.quotedFare)}. Your party stays "
+            'on the board, so someone nearby can still join until you start '
+            'the ride.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Keep waiting'),
+            ),
+            ActionButton(
+              label: 'Go anyway',
+              onPressed: () async {
+                final navigator = Navigator.of(context);
+                await client.party.go(party.id);
+                navigator.pop();
+              },
+            ),
+          ],
+        ),
+      );
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final party = detail.party;
     final waiting = detail.me.status == MemberStatus.requested;
     final typing = MediaQuery.viewInsetsOf(context).bottom > 0;
     final alone = detail.members.length < 2;
+    final canPractice =
+        party.place.demo && detail.me.isLeader && alone && !party.practice;
     return Scaffold(
       appBar: AppBar(
         title: Text(party.dropLabel),
@@ -82,6 +111,11 @@ class FormingView extends ConsumerWidget {
                 padding: EdgeInsets.fromLTRB(20, 4, 20, 8),
                 child: JourneyBar(step: JourneyStep.gather),
               ),
+            if (party.practice)
+              const Padding(
+                padding: EdgeInsets.fromLTRB(20, 4, 20, 4),
+                child: PracticeBanner(),
+              ),
             _Departure(detail: detail),
             const Divider(),
             if (waiting)
@@ -94,7 +128,16 @@ class FormingView extends ConsumerWidget {
             else ...[
               if (!typing) ...[
                 for (final r in detail.requests)
-                  _Request(key: ValueKey(r.id), member: r),
+                  RequestRow(key: ValueKey(r.id), member: r),
+                if (canPractice)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
+                    child: ActionButton(
+                      label: 'Add practice riders',
+                      outlined: true,
+                      onPressed: () => client.party.practice(party.id),
+                    ),
+                  ),
                 ConstrainedBox(
                   constraints: const BoxConstraints(maxHeight: 196),
                   child: ListView(
@@ -134,8 +177,10 @@ class FormingView extends ConsumerWidget {
                   onPressed: () => client.party.wait(party.id, 3),
                 ),
                 ActionButton(
-                  label: alone ? 'Needs 2 people' : 'Go',
-                  onPressed: alone ? null : () => client.party.go(party.id),
+                  label: alone ? 'Go anyway' : 'Go',
+                  onPressed: alone
+                      ? () => _confirmSoloGo(context, party)
+                      : () => client.party.go(party.id),
                 ),
               ],
             ),
@@ -192,35 +237,4 @@ class _Departure extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Someone asking to join, for the leader.
-class _Request extends StatelessWidget {
-  const _Request({super.key, required this.member});
-
-  final PublicMember member;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    color: HuddleColors.panel,
-    padding: const EdgeInsets.fromLTRB(20, 8, 8, 8),
-    child: MemberRow(
-      member: member,
-      status: minutesUntil(member.etaAt) < 1
-          ? 'Wants to join, should be there now'
-          : 'Wants to join, there in ~${minutesUntil(member.etaAt)} min',
-      actions: [
-        ActionButton(
-          label: 'No',
-          outlined: true,
-          onPressed: () => client.party.decline(member.id),
-        ),
-        const SizedBox(width: 8),
-        ActionButton(
-          label: 'Accept',
-          onPressed: () => client.party.approve(member.id),
-        ),
-      ],
-    ),
-  );
 }

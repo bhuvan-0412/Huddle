@@ -492,10 +492,6 @@ void main() {
 
       test('a full ride: go, here, find, finish, reached', () async {
         final id = (await post(leader)).party.id;
-        await expectLater(
-          endpoints.party.go(leader.as, id),
-          failsWith('one more person'),
-        );
         final sanaId = (await join(sana, id)).me.id;
         await join(ravi, id);
 

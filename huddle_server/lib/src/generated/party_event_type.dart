@@ -35,7 +35,8 @@ enum PartyEventType implements _is.SerializableModel {
   done,
   cancelled,
   paymentMarked,
-  rideFound;
+  rideFound,
+  profileUpdated;
 
   static PartyEventType fromJson(String name) {
     switch (name) {
@@ -85,6 +86,8 @@ enum PartyEventType implements _is.SerializableModel {
         return PartyEventType.paymentMarked;
       case 'rideFound':
         return PartyEventType.rideFound;
+      case 'profileUpdated':
+        return PartyEventType.profileUpdated;
       default:
         throw ArgumentError(
           'Value "$name" cannot be converted to "PartyEventType"',

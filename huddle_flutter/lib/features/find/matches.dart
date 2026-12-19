@@ -86,7 +86,7 @@ class Matches extends ConsumerWidget {
       (party.quotedFare / (party.seatsTaken + 1)).ceil();
 
   String _detail(PartyView party) {
-    final place = search.to.landmark?.name ?? 'your pin';
+    final place = search.to.name ?? search.to.landmark?.name ?? 'your pin';
     return [
       party.dropDistanceM == 0
           ? 'Right by $place'

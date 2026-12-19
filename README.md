@@ -14,14 +14,39 @@ Built for the hackathon track *Here, Together*, with Flutter and Serverpod.
 
 ## How it works
 
-1. **Gather.** Choose where you are and where you're going. Join a party that
-   drops near you, or create one. The party chats while its seats fill.
-2. **Meet.** The leader taps **Go** and every phone in the party turns the same
-   colour, so people can spot each other. Whoever finds a vehicle adds the last
-   4 digits of its number plate for everyone to see.
+1. **Gather.** Choose where you are and where you're going. Search landmarks
+   and places on the map, adjust the drop radius with the slider or metres box,
+   and join a party that drops near you or create one.
+2. **Meet.** The leader taps **Go** (or **Go anyway** if alone, keeping the
+   party open on the board until the ride starts). Every phone in the party
+   turns the same colour so people can spot each other. Whoever finds a vehicle
+   adds the last 4 digits of its number plate for everyone to see.
 3. **Ride.** See the route, talk to the driver in their language, and share a
    live trip page with someone you trust.
-4. **Home.** See what you saved and who to pay, then tap **I'm home**.
+4. **Destination.** See what you saved and who to pay, then tap
+   **I've reached**.
+
+### Trying it alone (Practice ride)
+
+In **Demo mode**, a solo leader in Gather can tap **Add practice riders**. Two
+pretend riders (**Practice Asha** and **Practice Ravi**) join, check in, and
+arrive on a timed schedule using Serverpod future calls. Practice rides are
+hidden from other users, excluded from history counts, and show a banner on
+every step.
+
+### Profile and verification
+
+Your profile is split into **Anonymous profile** (nickname preview, switch
+between nickname and real name), **Private details** (name, phone, gender,
+language), **Verification**, **Safety** (emergency contact and blocked
+people), and **Account** (sign out).
+
+- **Phone** shows **Demo sign-in** while SMS isn't enabled.
+- **College or work email** verifies non-free domains with a 6-digit code
+  (in development/test without an email sender, use demo code **123456**).
+  Other riders see only the **Email verified** badge, never your address.
+  An email does not prove identity or gender.
+- **Government ID** is coming later and is never collected here.
 
 Huddle doesn't book rides or handle money. It opens Uber, Ola or Rapido, or you
 stop an auto. Whoever found the ride pays the driver, and the others pay them

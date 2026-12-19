@@ -18,6 +18,9 @@ import 'package:huddle_server/src/generated/app_language.dart' as _i75hq9yn;
 import 'package:huddle_server/src/generated/area.dart' as _ile2cpjd;
 import 'package:huddle_server/src/generated/blocked_person.dart' as _ia8gwblm;
 import 'package:huddle_server/src/generated/chat_line.dart' as _itzafl68;
+import 'package:huddle_server/src/generated/future_calls.dart' as _i8bs1mw3;
+import 'package:huddle_server/src/generated/future_calls_generated_models/practice_future_call_advance_model.dart'
+    as _imotnjph;
 import 'package:huddle_server/src/generated/gender.dart' as _i7r9j00r;
 import 'package:huddle_server/src/generated/join_mode.dart' as _im7vvlju;
 import 'package:huddle_server/src/generated/my_profile.dart' as _iq4za4hq;
@@ -26,6 +29,8 @@ import 'package:huddle_server/src/generated/party_event.dart' as _i9pg0ibm;
 import 'package:huddle_server/src/generated/party_view.dart' as _iav107ak;
 import 'package:huddle_server/src/generated/phrase_key.dart' as _iyug6zr9;
 import 'package:huddle_server/src/generated/place.dart' as _iiwhk6q1;
+import 'package:huddle_server/src/generated/place_result.dart' as _i47rvw56;
+import 'package:huddle_server/src/generated/public_member.dart' as _i8so0emr;
 import 'package:huddle_server/src/generated/report_reason.dart' as _isi1rgqn;
 import 'package:huddle_server/src/generated/ride_summary.dart' as _i462gp1q;
 import 'package:huddle_server/src/generated/vehicle.dart' as _iveo10t4;
@@ -167,6 +172,8 @@ void withServerpod(
 }
 
 class TestEndpoints {
+  late final futureCalls = _FutureCalls();
+
   late final _JwtRefreshEndpoint jwtRefresh;
 
   late final _ChatEndpoint chat;
@@ -182,6 +189,8 @@ class TestEndpoints {
   late final _RideEndpoint ride;
 
   late final _SafetyEndpoint safety;
+
+  late final _SearchEndpoint search;
 
   late final _VoiceEndpoint voice;
 }
@@ -225,11 +234,19 @@ class _InternalTestEndpoints extends TestEndpoints
       endpoints,
       serializationManager,
     );
+    search = _SearchEndpoint(
+      endpoints,
+      serializationManager,
+    );
     voice = _VoiceEndpoint(
       endpoints,
       serializationManager,
     );
   }
+}
+
+class _FutureCalls {
+  late final practice = _PracticeFutureCall();
 }
 
 class _JwtRefreshEndpoint {
@@ -1051,6 +1068,37 @@ class _PartyEndpoint {
     });
   }
 
+  _ida.Future<_ih8x0zhp.PartyDetail> practice(
+    _ist.TestSessionBuilder sessionBuilder,
+    int partyId,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'party',
+            method: 'practice',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'party',
+          methodName: 'practice',
+          parameters: _ist.testObjectToJson({'partyId': partyId}),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<_ih8x0zhp.PartyDetail>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
   _ida.Future<void> go(
     _ist.TestSessionBuilder sessionBuilder,
     int partyId,
@@ -1583,6 +1631,36 @@ class _ProfileEndpoint {
     });
   }
 
+  _ida.Future<_i8so0emr.PublicMember> preview(
+    _ist.TestSessionBuilder sessionBuilder,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'profile',
+            method: 'preview',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'profile',
+          methodName: 'preview',
+          parameters: _ist.testObjectToJson({}),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<_i8so0emr.PublicMember>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
   _ida.Future<_iq4za4hq.MyProfile> save(
     _ist.TestSessionBuilder sessionBuilder, {
     required String displayName,
@@ -1609,6 +1687,237 @@ class _ProfileEndpoint {
             'language': language,
             'emergencyContact': emergencyContact,
           }),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<_iq4za4hq.MyProfile>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<_iq4za4hq.MyProfile> updateDetails(
+    _ist.TestSessionBuilder sessionBuilder, {
+    String? displayName,
+    _i7r9j00r.Gender? gender,
+    _i75hq9yn.AppLanguage? language,
+  }) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'profile',
+            method: 'updateDetails',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'profile',
+          methodName: 'updateDetails',
+          parameters: _ist.testObjectToJson({
+            'displayName': displayName,
+            'gender': gender,
+            'language': language,
+          }),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<_iq4za4hq.MyProfile>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<_iq4za4hq.MyProfile> updateShownName(
+    _ist.TestSessionBuilder sessionBuilder, {
+    required bool showUsername,
+    String? displayName,
+  }) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'profile',
+            method: 'updateShownName',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'profile',
+          methodName: 'updateShownName',
+          parameters: _ist.testObjectToJson({
+            'showUsername': showUsername,
+            'displayName': displayName,
+          }),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<_iq4za4hq.MyProfile>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<_iq4za4hq.MyProfile> updateEmergencyContact(
+    _ist.TestSessionBuilder sessionBuilder, {
+    required String emergencyContact,
+  }) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'profile',
+            method: 'updateEmergencyContact',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'profile',
+          methodName: 'updateEmergencyContact',
+          parameters: _ist.testObjectToJson({
+            'emergencyContact': emergencyContact,
+          }),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<_iq4za4hq.MyProfile>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<_iq4za4hq.MyProfile> newNickname(
+    _ist.TestSessionBuilder sessionBuilder,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'profile',
+            method: 'newNickname',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'profile',
+          methodName: 'newNickname',
+          parameters: _ist.testObjectToJson({}),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<_iq4za4hq.MyProfile>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<bool> requestEmailCode(
+    _ist.TestSessionBuilder sessionBuilder,
+    String email,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'profile',
+            method: 'requestEmailCode',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'profile',
+          methodName: 'requestEmailCode',
+          parameters: _ist.testObjectToJson({'email': email}),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<bool>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<_iq4za4hq.MyProfile> verifyEmailCode(
+    _ist.TestSessionBuilder sessionBuilder,
+    String email,
+    String code,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'profile',
+            method: 'verifyEmailCode',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'profile',
+          methodName: 'verifyEmailCode',
+          parameters: _ist.testObjectToJson({
+            'email': email,
+            'code': code,
+          }),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<_iq4za4hq.MyProfile>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<_iq4za4hq.MyProfile> removeEmail(
+    _ist.TestSessionBuilder sessionBuilder,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'profile',
+            method: 'removeEmail',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'profile',
+          methodName: 'removeEmail',
+          parameters: _ist.testObjectToJson({}),
           serializationManager: _serializationManager,
         );
         var _localReturnValue =
@@ -1807,6 +2116,48 @@ class _SafetyEndpoint {
   }
 }
 
+class _SearchEndpoint {
+  _SearchEndpoint(
+    this._endpointDispatch,
+    this._serializationManager,
+  );
+
+  final _is.EndpointDispatch _endpointDispatch;
+
+  final _is.SerializationManager _serializationManager;
+
+  _ida.Future<List<_i47rvw56.PlaceResult>> places(
+    _ist.TestSessionBuilder sessionBuilder,
+    String query,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'search',
+            method: 'places',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'search',
+          methodName: 'places',
+          parameters: _ist.testObjectToJson({'query': query}),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<List<_i47rvw56.PlaceResult>>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+}
+
 class _VoiceEndpoint {
   _VoiceEndpoint(
     this._endpointDispatch,
@@ -1952,5 +2303,28 @@ class _VoiceEndpoint {
         await _localUniqueSession.close();
       }
     });
+  }
+}
+
+class _PracticeFutureCall {
+  Future<void> advance(
+    _ist.TestSessionBuilder sessionBuilder,
+    int partyId,
+    String step,
+  ) async {
+    var object = _imotnjph.PracticeFutureCallAdvanceModel(
+      partyId: partyId,
+      step: step,
+    );
+    var _localUniqueSession =
+        (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild();
+    try {
+      await _i8bs1mw3.PracticeAdvanceFutureCall().invoke(
+        _localUniqueSession,
+        object,
+      );
+    } finally {
+      await _localUniqueSession.close();
+    }
   }
 }

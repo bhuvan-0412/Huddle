@@ -8,4 +8,6 @@ fields:
   gender: Gender?
   language: AppLanguage?
   emergencyContact: String
+  verifiedEmail: String?
+  emailVerifiedAt: DateTime?
   complete: bool
