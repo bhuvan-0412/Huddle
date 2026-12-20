@@ -728,48 +728,6 @@ class MeetRings extends StatelessWidget {
   );
 }
 
-/// Three people inside one ring.
-class HuddleMark extends StatelessWidget {
-  const HuddleMark({super.key, this.size = 168});
-
-  final double size;
-
-  @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-    child: SizedBox.square(
-      dimension: size,
-      child: Stack(
-        children: [
-          Positioned.fill(
-            child: CustomPaint(
-              painter: RingsPainter(
-                radii: [size / 2 - 2],
-                line: HuddleColors.ink,
-                fills: const [HuddleColors.lilac],
-              ),
-            ),
-          ),
-          for (var i = 0; i < 3; i++)
-            Align(
-              alignment: Alignment(
-                0.6 * math.cos(-math.pi / 2 + i * 2 * math.pi / 3),
-                0.6 * math.sin(-math.pi / 2 + i * 2 * math.pi / 3),
-              ),
-              child: Container(
-                width: size * 0.27,
-                height: size * 0.27,
-                decoration: const BoxDecoration(
-                  color: HuddleColors.ink,
-                  shape: BoxShape.circle,
-                ),
-              ),
-            ),
-        ],
-      ),
-    ),
-  );
-}
-
 /// The ride is over: the dashed ring closes and everyone who rode sits on it.
 class ClosedRing extends StatelessWidget {
   const ClosedRing({

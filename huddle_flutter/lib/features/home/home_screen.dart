@@ -15,6 +15,7 @@ import '../../providers/party.dart';
 import '../../providers/places.dart';
 import '../../widgets/board_row.dart';
 import '../../widgets/common.dart';
+import '../../widgets/logo.dart';
 import '../../widgets/pickup_sheet.dart';
 import '../../widgets/rider_sheet.dart';
 import '../../widgets/rings.dart';
@@ -339,7 +340,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     : setState(() => _entered = null),
               )
             : null,
-        title: Text(group ? place!.name : 'Huddle'),
+        title: group ? Text(place!.name) : const HuddleLogo(height: 36),
         actions: [
           if (place != null && MediaQuery.sizeOf(context).width >= 900)
             IconButton(

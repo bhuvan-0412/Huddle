@@ -5,7 +5,7 @@ import '../../client.dart';
 import '../../core/material.dart';
 import '../../core/theme.dart';
 import '../../widgets/common.dart';
-import '../../widgets/rings.dart';
+import '../../widgets/logo.dart';
 
 class SignInScreen extends StatefulWidget {
   const SignInScreen({super.key});
@@ -47,11 +47,9 @@ class _SignInScreenState extends State<SignInScreen> {
             children: [
               const Align(
                 alignment: Alignment.centerLeft,
-                child: HuddleMark(),
+                child: HuddleLogo(height: 72),
               ),
               const SizedBox(height: 28),
-              Text('Huddle', style: text.displaySmall),
-              const SizedBox(height: 12),
               Text(
                 'Same pickup. Same drop. Shared ride.',
                 style: text.titleLarge,

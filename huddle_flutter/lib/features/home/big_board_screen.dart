@@ -11,6 +11,7 @@ import '../../providers/groups.dart';
 import '../../providers/places.dart';
 import '../../widgets/board_row.dart';
 import '../../widgets/common.dart';
+import '../../widgets/logo.dart';
 import '../../widgets/pickup_sheet.dart';
 
 /// The pickup board for a projector or a screen at the stop. Everyone in the
@@ -122,6 +123,10 @@ class BigBoardScreen extends ConsumerWidget {
                             style: dark.displaySmall!.copyWith(fontSize: 52),
                           ),
                         ),
+                        if (MediaQuery.sizeOf(context).width >= 900) ...[
+                          const SizedBox(width: 24),
+                          const HuddleLogo(height: 56, onDark: true),
+                        ],
                       ],
                     ),
                   ),
