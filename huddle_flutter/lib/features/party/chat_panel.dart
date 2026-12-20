@@ -6,7 +6,25 @@ import '../../core/format.dart';
 import '../../core/material.dart';
 import '../../core/theme.dart';
 import '../../providers/party.dart';
+import '../../providers/session.dart';
 import '../../widgets/common.dart';
+import '../voice/driver_screen.dart';
+import '../voice/voice_player.dart';
+
+/// Puts a typed message into the reader's language, with speech, using Gnani.
+final chatTranslatorProvider =
+    Provider<Future<VoiceClip> Function(String, AppLanguage)>(
+      (_) => client.voice.translateText,
+    );
+
+/// The language a message is written in, judged by its letters.
+AppLanguage writtenIn(String text) {
+  for (final rune in text.runes) {
+    if (rune >= 0x0900 && rune <= 0x097F) return AppLanguage.hi;
+    if (rune >= 0x0C00 && rune <= 0x0C7F) return AppLanguage.te;
+  }
+  return AppLanguage.en;
+}
 
 /// Party chat with one-tap replies.
 class ChatPanel extends ConsumerStatefulWidget {
@@ -58,7 +76,9 @@ class _ChatPanelState extends ConsumerState<ChatPanel> {
       return const SingleChildScrollView(
         child: StateMessage(
           title: 'Say hello',
-          body: 'Quick replies are translated for everyone.',
+          body:
+              'Quick replies are translated for everyone. Tap Translate on '
+              'other messages.',
         ),
       );
     }
@@ -66,7 +86,10 @@ class _ChatPanelState extends ConsumerState<ChatPanel> {
       reverse: true,
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
       itemCount: lines.length,
-      itemBuilder: (_, i) => _Line(lines[lines.length - 1 - i]),
+      itemBuilder: (_, i) {
+        final line = lines[lines.length - 1 - i];
+        return _Line(line, key: ValueKey(line.id));
+      },
     );
   }
 
@@ -135,7 +158,7 @@ class _ChatPanelState extends ConsumerState<ChatPanel> {
 }
 
 class _Line extends StatelessWidget {
-  const _Line(this.line);
+  const _Line(this.line, {super.key});
 
   final ChatLine line;
 
@@ -172,10 +195,99 @@ class _Line extends StatelessWidget {
               ),
             Text(line.text, style: text.bodyMedium),
             if (line.original != null)
-              Text(line.original!, style: text.bodySmall),
+              Text(line.original!, style: text.bodySmall)
+            else if (!line.isMine)
+              _Translate(line.text),
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Offers a translation when a message isn't in the reader's language. Nothing
+/// is sent for translation until they ask.
+class _Translate extends ConsumerStatefulWidget {
+  const _Translate(this.message);
+
+  final String message;
+
+  @override
+  ConsumerState<_Translate> createState() => _TranslateState();
+}
+
+class _TranslateState extends ConsumerState<_Translate> {
+  VoicePlayer? _player;
+  VoiceClip? _clip;
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _player?.dispose();
+    super.dispose();
+  }
+
+  Future<void> _translate(AppLanguage language) async {
+    setState(() => _busy = true);
+    try {
+      final clip = await ref.read(chatTranslatorProvider)(
+        widget.message,
+        language,
+      );
+      if (mounted) setState(() => _clip = clip);
+    } catch (error) {
+      if (mounted) showMessage(context, messageOf(error));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _listen(VoiceClip clip) async {
+    final spoken = await (_player ??= VoicePlayer()).play(clip);
+    if (!spoken && mounted) {
+      showMessage(
+        context,
+        'No ${languageName(clip.language)} voice on this phone.',
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final language =
+        ref.watch(profileProvider).value?.language ?? AppLanguage.en;
+    final clip = _clip;
+    if (clip != null) {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(
+            child: Semantics(
+              liveRegion: true,
+              child: Text(
+                clip.text,
+                style: Theme.of(
+                  context,
+                ).textTheme.bodyMedium!.copyWith(fontWeight: FontWeight.w700),
+              ),
+            ),
+          ),
+          IconButton(
+            tooltip: 'Listen',
+            icon: const Icon(Icons.volume_up_outlined),
+            onPressed: () => _listen(clip),
+          ),
+        ],
+      );
+    }
+    if (writtenIn(widget.message) == language ||
+        !(ref.watch(canTranslateProvider).value ?? false)) {
+      return const SizedBox.shrink();
+    }
+    return TextButton.icon(
+      onPressed: _busy ? null : () => _translate(language),
+      icon: const Icon(Icons.translate, size: 18),
+      label: Text(_busy ? 'Translating…' : 'Translate'),
     );
   }
 }
