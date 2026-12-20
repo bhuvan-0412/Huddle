@@ -84,7 +84,8 @@ class NoLocation implements Exception {
 
 typedef Point = ({double lat, double lng});
 
-/// Where the phone is, once its owner asks for it. Read once, never followed.
+/// Where the phone is, once its owner allows it. Kept up to date only while a
+/// map is open, and never sent along with it.
 final myLocationProvider = NotifierProvider<MyLocation, Point?>(MyLocation.new);
 
 class MyLocation extends Notifier<Point?> {
@@ -115,6 +116,25 @@ class MyLocation extends Notifier<Point?> {
       throw const NoLocation(
         "Couldn't find you. Choose your pickup on the map.",
       );
+    }
+  }
+
+  /// Updates where the phone is for a map, for someone who allowed it before.
+  Future<void> look() async {
+    try {
+      final allowed = await Geolocator.checkPermission();
+      if (allowed != LocationPermission.always &&
+          allowed != LocationPermission.whileInUse) {
+        return;
+      }
+      final here = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          timeLimit: Duration(seconds: 12),
+        ),
+      );
+      if (ref.mounted) state = (lat: here.latitude, lng: here.longitude);
+    } catch (_) {
+      // The last known point stays, or the button does.
     }
   }
 

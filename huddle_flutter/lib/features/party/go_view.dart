@@ -198,7 +198,6 @@ class GoView extends ConsumerWidget {
                   pickup: party.place,
                   to: null,
                   radiusM: 0,
-                  me: null,
                   parties: const [],
                   height: 160,
                 ),

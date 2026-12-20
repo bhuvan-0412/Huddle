@@ -22,8 +22,11 @@ fields:
   leaderEmailVerified: bool, default=false
   ### Whole rupees, for the whole ride.
   quotedFare: int
-  ### Distance from the searcher's destination to the drop, rounded to 100 m.
-  ### Only in search results.
+  ### Distance from the searcher's destination to the drop, rounded to 10 m, or
+  ### to 100 m while the drop is hidden. Only in search results.
   dropDistanceM: int?
+  ### Which way the drop is from there, in degrees clockwise from north. As
+  ### rough as the distance while the drop is hidden.
+  dropBearing: int?
   ### Distance from the viewer's chosen pickup to this party's pickup, in metres.
   pickupDistanceM: int?

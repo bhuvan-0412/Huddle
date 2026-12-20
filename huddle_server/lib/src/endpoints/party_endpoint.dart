@@ -356,8 +356,12 @@ class PartyEndpoint extends Endpoint {
           !eta.isAfter(party.leavesAt) &&
           distance <= min(radiusM, maxRadiusM)) {
         distances[view.id] = distance;
+        final way = publicWay(party, destLat, destLng);
         matches.add(
-          view.copyWith(dropDistanceM: (distance / 100).round() * 100),
+          view.copyWith(
+            dropDistanceM: way.distanceM,
+            dropBearing: way.bearing,
+          ),
         );
       }
     }

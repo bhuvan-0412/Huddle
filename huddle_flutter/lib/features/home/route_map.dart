@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter_map/flutter_map.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:huddle_client/huddle_client.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -9,18 +10,18 @@ import '../../core/format.dart';
 import '../../core/material.dart';
 import '../../core/theme.dart';
 import '../../providers/places.dart';
+import '../../widgets/me_on_map.dart';
 
 enum _MapMode { dropArea, wholeRoute }
 
 /// Where this person leaves from, where they are going, and how far from it
 /// they accept being dropped.
-class RouteMap extends StatefulWidget {
+class RouteMap extends ConsumerStatefulWidget {
   const RouteMap({
     super.key,
     required this.pickup,
     required this.to,
     required this.radiusM,
-    required this.me,
     required this.parties,
     this.landmarks = const [],
     this.onLocate,
@@ -30,7 +31,6 @@ class RouteMap extends StatefulWidget {
   final Place pickup;
   final Spot? to;
   final int radiusM;
-  final Point? me;
   final List<PartyView> parties;
   final List<Area> landmarks;
 
@@ -39,10 +39,10 @@ class RouteMap extends StatefulWidget {
   final double height;
 
   @override
-  State<RouteMap> createState() => _RouteMapState();
+  ConsumerState<RouteMap> createState() => _RouteMapState();
 }
 
-class _RouteMapState extends State<RouteMap>
+class _RouteMapState extends ConsumerState<RouteMap>
     with SingleTickerProviderStateMixin {
   static const _distance = Distance();
   final _controller = MapController();
@@ -64,12 +64,32 @@ class _RouteMapState extends State<RouteMap>
     );
   }
 
+  /// Where the phone is, unless it is too far off to fit on the same map.
+  LatLng? _nearMe() {
+    final me = ref.read(myLocationProvider);
+    if (me == null) return null;
+    final here = LatLng(me.lat, me.lng);
+    final from = LatLng(widget.pickup.lat, widget.pickup.lng);
+    return _distance.as(LengthUnit.Meter, here, from) <= 20000 ? here : null;
+  }
+
+  CameraFit _around(List<LatLng> points) => CameraFit.coordinates(
+    coordinates: points,
+    padding: const EdgeInsets.fromLTRB(56, 64, 56, 48),
+    maxZoom: 15,
+  );
+
   void _fitCamera({bool animate = true}) {
     if (!_ready) return;
     final from = LatLng(widget.pickup.lat, widget.pickup.lng);
     final to = widget.to;
+    final me = _nearMe();
     if (to == null) {
-      _controller.move(from, 15);
+      if (me == null) {
+        _controller.move(from, 15);
+      } else {
+        _controller.fitCamera(_around([from, me]));
+      }
       return;
     }
     final end = LatLng(to.lat, to.lng);
@@ -79,11 +99,7 @@ class _RouteMapState extends State<RouteMap>
             padding: const EdgeInsets.fromLTRB(36, 56, 36, 36),
             maxZoom: 17,
           )
-        : CameraFit.coordinates(
-            coordinates: [from, end],
-            padding: const EdgeInsets.fromLTRB(56, 64, 56, 48),
-            maxZoom: 15,
-          );
+        : _around([from, end, ?me]);
     final target = fit.fit(_controller.camera);
     if (!animate || MediaQuery.disableAnimationsOf(context)) {
       _anim.stop();
@@ -173,6 +189,12 @@ class _RouteMapState extends State<RouteMap>
 
   @override
   Widget build(BuildContext context) {
+    final me = ref.watch(myLocationProvider);
+    // Once the phone is found, bring it into view with the rest.
+    ref.listen(myLocationProvider, (before, now) {
+      if (before != null || now == null) return;
+      if (widget.to == null || _mode == _MapMode.wholeRoute) _fitCamera();
+    });
     final from = LatLng(widget.pickup.lat, widget.pickup.lng);
     final end = widget.to == null
         ? null
@@ -201,18 +223,14 @@ class _RouteMapState extends State<RouteMap>
               initialCenter: end ?? from,
               initialZoom: 15,
               initialCameraFit: end == null
-                  ? null
+                  ? (_nearMe() == null ? null : _around([from, _nearMe()!]))
                   : (_mode == _MapMode.dropArea && widget.radiusM > 0
                         ? CameraFit.bounds(
                             bounds: _circleBounds(end, widget.radiusM),
                             padding: const EdgeInsets.fromLTRB(36, 56, 36, 36),
                             maxZoom: 17,
                           )
-                        : CameraFit.coordinates(
-                            coordinates: [from, end],
-                            padding: const EdgeInsets.fromLTRB(56, 64, 56, 48),
-                            maxZoom: 15,
-                          )),
+                        : _around([from, end, ?_nearMe()])),
               minZoom: 10,
               maxZoom: 18,
               onMapReady: () {
@@ -332,22 +350,6 @@ class _RouteMapState extends State<RouteMap>
                           child: const _Dot(Icons.group, 14),
                         ),
                       ),
-                  if (widget.me != null)
-                    Marker(
-                      point: LatLng(widget.me!.lat, widget.me!.lng),
-                      width: 24,
-                      height: 24,
-                      child: Semantics(
-                        label: 'You are here',
-                        child: Container(
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF1D4ED8),
-                            shape: BoxShape.circle,
-                            border: Border.all(color: Colors.white, width: 4),
-                          ),
-                        ),
-                      ),
-                    ),
                   Marker(
                     point: from,
                     width: 44,
@@ -363,6 +365,7 @@ class _RouteMapState extends State<RouteMap>
                     ),
                 ],
               ),
+              const MeLayer(),
               SimpleAttributionLayer.singleLink(
                 text: '© OpenStreetMap contributors',
                 onTap: () => launchUrl(
@@ -371,6 +374,15 @@ class _RouteMapState extends State<RouteMap>
               ),
             ],
           ),
+          // Not beside the button below, which asks for the same thing.
+          if (me != null || widget.onLocate == null || end != null)
+            Positioned(
+              right: 12,
+              bottom: 28,
+              child: ShowMeButton(
+                onFound: (p) => _controller.move(LatLng(p.lat, p.lng), 15),
+              ),
+            ),
           if (end != null && widget.radiusM > 0)
             Positioned(
               top: 10,
@@ -397,7 +409,7 @@ class _RouteMapState extends State<RouteMap>
                 ],
               ),
             )
-          else if (widget.me == null && widget.onLocate != null)
+          else if (me == null && widget.onLocate != null)
             Positioned(
               top: 12,
               left: 20,

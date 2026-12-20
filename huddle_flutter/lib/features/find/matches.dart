@@ -58,19 +58,26 @@ class Matches extends ConsumerWidget {
     }
     return PartyRings(
       parties: parties,
-      scale: () => distanceScale(search.radiusM),
-      hint: 'Middle drops closest',
-      topLine: (p) => rupees(_share(p)),
-      bottomLine: (p) => '${minutesUntil(p.leavesAt)} min',
+      radiusM: search.radiusM,
+      hint: 'The flag is your stop. Drops are to scale, north is up.',
+      topLine: (p) => rupees(p.quotedFare),
+      bottomLine: (p) => '${p.seatsTaken}/${p.seats} in',
       row: (party) =>
           MatchRow(key: ValueKey(party.id), party: party, search: search),
     );
   }
 }
 
-/// What each person pays once this rider is in.
-int _share(PartyView party) =>
-    (party.quotedFare / (party.seatsTaken + 1)).ceil();
+/// What each person pays, now and later. The price falls as more people join,
+/// so one number alone would mislead two people looking at the same party.
+String splitLine(PartyView party) {
+  String each(int people) => rupees((party.quotedFare / people).ceil());
+  final withMe = party.seatsTaken + 1;
+  final now = '${each(withMe)} each with $withMe people';
+  return withMe >= party.seats
+      ? now
+      : '$now, ${each(party.seats)} with ${party.seats}';
+}
 
 /// One party that fits, with the button that joins it.
 class MatchRow extends ConsumerWidget {
@@ -104,7 +111,9 @@ class MatchRow extends ConsumerWidget {
         party.dropDistanceM == 0
             ? 'Right at your stop'
             : '${metres(party.dropDistanceM ?? 0)} from your stop',
-        '${vehicleName(party.vehicle)}, ${rupees(_share(party))} each',
+        '${vehicleName(party.vehicle)}, ${rupees(party.quotedFare)} in total, '
+            '${party.seatsTaken} of ${party.seats} in',
+        splitLine(party),
       ].join('\n'),
       // Seats show instead while this person is already in a party.
       trailing: ref.watch(partyProvider).value != null

@@ -10,6 +10,8 @@ import 'package:torch_light/torch_light.dart';
 import '../../core/format.dart';
 import '../../core/material.dart';
 import '../../core/theme.dart';
+import '../../core/web_torch_stub.dart'
+    if (dart.library.js_interop) '../../core/web_torch.dart';
 import '../../providers/party.dart';
 import '../../widgets/common.dart';
 import 'go_view.dart';
@@ -28,13 +30,14 @@ enum SpotMode {
   final IconData icon;
 }
 
-/// Thin wrapper around `torch_light` so tests can verify flashlight rules
+/// Thin wrapper around `torch_light`, and the browser's own way to reach the
+/// light, so tests can verify flashlight rules
 /// without camera hardware.
 class TorchController {
   const TorchController();
 
   Future<bool> isAvailable() async {
-    if (kIsWeb) return false;
+    if (kIsWeb) return webTorchMaybe();
     try {
       return await TorchLight.isTorchAvailable();
     } catch (_) {
@@ -42,8 +45,28 @@ class TorchController {
     }
   }
 
+  /// Gets the light ready, which makes a browser ask for the camera. Says what
+  /// to tell the person if it can't be used.
+  Future<String?> prepare() async {
+    if (!kIsWeb) return null;
+    return switch (await webTorchStart()) {
+      '' => null,
+      'denied' =>
+        'Camera access is off, so the flashlight stays off. Blink works '
+            'without it.',
+      _ =>
+        "This browser can't use the flashlight. Try Chrome on Android, or use "
+            'Blink.',
+    };
+  }
+
+  /// Gives the camera back once flashing ends.
+  void release() {
+    if (kIsWeb) webTorchStop();
+  }
+
   Future<void> enable() async {
-    if (kIsWeb) return;
+    if (kIsWeb) return webTorchSet(true);
     try {
       await TorchLight.enableTorch();
     } catch (_) {
@@ -52,7 +75,7 @@ class TorchController {
   }
 
   Future<void> disable() async {
-    if (kIsWeb) return;
+    if (kIsWeb) return webTorchSet(false);
     try {
       await TorchLight.disableTorch();
     } catch (_) {
@@ -72,15 +95,18 @@ final torchAvailableProvider = FutureProvider<bool>(
 /// Maximum time the flashlight may run before shutting off automatically.
 const maxFlashlightDuration = Duration(seconds: 60);
 
+/// Browsers switch the light more slowly than apps, so they flash at half the
+/// speed. Otherwise short flashes would be lost.
+const flashUnitMs = kIsWeb ? 500 : 250;
+
 /// Returns whether the torch should be ON at [nowMs] for a server-chosen
 /// pattern of short (`.`) and long (`-`) flashes.
 ///
-/// Each unit is 250 ms:
+/// With the default unit of 250 ms:
 /// - `.` = 250 ms ON + 250 ms OFF (2 flashes/sec max)
 /// - `-` = 750 ms ON + 250 ms OFF (1 flash/sec)
 /// - 500 ms OFF pause between repeats
-bool flashIsOn(String pattern, int nowMs) {
-  const unitMs = 250;
+bool flashIsOn(String pattern, int nowMs, {int unitMs = 250}) {
   final clean = pattern.isEmpty ? '..-' : pattern;
   final segments = <(int ms, bool on)>[];
   var total = 0;
@@ -101,6 +127,12 @@ bool flashIsOn(String pattern, int nowMs) {
   }
   return false;
 }
+
+/// The pattern in words, for people who want to look out for it.
+String flashInWords(String pattern) => (pattern.isEmpty ? '..-' : pattern)
+    .split('')
+    .map((c) => c == '-' ? 'long' : 'short')
+    .join(', ');
 
 /// The colour a whole party shares at Meet.
 GoColor goColorOf(PartyDetail detail) =>
@@ -125,14 +157,18 @@ class _SpotScreenState extends ConsumerState<SpotScreen>
   late final AnimationController _pulse;
   Timer? _autoStop;
   bool _flashArmed = false;
+  bool _preparing = false;
+  String? _torchProblem;
   bool _torchOn = false;
   int _lastHereCount = 0;
-  late final TorchController _torch = ref.read(torchControllerProvider);
+  late final TorchController _torch;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    // Read now, because dispose needs it and can't use ref.
+    _torch = ref.read(torchControllerProvider);
     _lastHereCount = _hereCount(widget.detail);
     _pulse = AnimationController(
       vsync: this,
@@ -161,8 +197,24 @@ class _SpotScreenState extends ConsumerState<SpotScreen>
     _lastHereCount = nextCount;
   }
 
-  void _startFlashlight() {
-    setState(() => _flashArmed = true);
+  Future<void> _startFlashlight() async {
+    if (_preparing) return;
+    setState(() {
+      _preparing = true;
+      _torchProblem = null;
+    });
+    final problem = await _torch.prepare();
+    if (!mounted || _mode != SpotMode.flashlight) {
+      _torch.release();
+      _preparing = false;
+      return;
+    }
+    setState(() {
+      _preparing = false;
+      _torchProblem = problem;
+      _flashArmed = problem == null;
+    });
+    if (problem != null) return;
     _autoStop?.cancel();
     _autoStop = Timer(maxFlashlightDuration, () {
       if (mounted) _stopFlashlight();
@@ -177,6 +229,7 @@ class _SpotScreenState extends ConsumerState<SpotScreen>
       _torchOn = false;
       unawaited(_torch.disable());
     }
+    _torch.release();
     if (mounted && _flashArmed) {
       setState(() => _flashArmed = false);
     } else {
@@ -190,6 +243,7 @@ class _SpotScreenState extends ConsumerState<SpotScreen>
     final shouldBeOn = flashIsOn(
       pattern,
       DateTime.now().millisecondsSinceEpoch,
+      unitMs: flashUnitMs,
     );
     if (shouldBeOn == _torchOn) return;
     _torchOn = shouldBeOn;
@@ -198,7 +252,8 @@ class _SpotScreenState extends ConsumerState<SpotScreen>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state != AppLifecycleState.resumed) {
+    // The browser's own camera question can make the app look inactive.
+    if (state != AppLifecycleState.resumed && !_preparing) {
       _stopFlashlight();
     }
   }
@@ -212,6 +267,7 @@ class _SpotScreenState extends ConsumerState<SpotScreen>
       _torchOn = false;
       unawaited(_torch.disable());
     }
+    _torch.release();
     _pulse.dispose();
     super.dispose();
   }
@@ -349,53 +405,65 @@ class _SpotScreenState extends ConsumerState<SpotScreen>
                             ),
                           ),
                           SpotMode.flashlight => Center(
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  _flashArmed
-                                      ? Icons.flashlight_on
-                                      : Icons.flashlight_off,
-                                  size: 64,
-                                  color: front,
-                                ),
-                                const SizedBox(height: 16),
-                                Text(
-                                  'Flashing light',
-                                  style: text.headlineMedium,
-                                  textAlign: TextAlign.center,
-                                ),
-                                const SizedBox(height: 8),
-                                Text(
-                                  _flashArmed
-                                      ? 'Flashing with your party. Stops after 60 s.'
-                                      : 'Flashes your phone light in your party pattern.',
-                                  style: text.bodyMedium,
-                                  textAlign: TextAlign.center,
-                                ),
-                                const SizedBox(height: 16),
-                                if (_flashArmed)
-                                  OutlinedButton(
-                                    style: OutlinedButton.styleFrom(
-                                      foregroundColor: front,
-                                      side: BorderSide(
-                                        color: front,
-                                        width: 2,
+                            // Scrolls on a short phone with large text.
+                            child: SingleChildScrollView(
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    _flashArmed
+                                        ? Icons.flashlight_on
+                                        : Icons.flashlight_off,
+                                    size: 64,
+                                    color: front,
+                                  ),
+                                  const SizedBox(height: 16),
+                                  Text(
+                                    'Flashing light',
+                                    style: text.headlineMedium,
+                                    textAlign: TextAlign.center,
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    _torchProblem ??
+                                        (_flashArmed
+                                            ? 'Flashing with your party. Stops after 60 s.'
+                                            : 'Your party flashes '
+                                                  '${flashInWords(detail.flashPattern ?? '')}.'
+                                                  '${kIsWeb ? ' Your browser will ask for the camera, because it controls the light. No picture is taken.' : ''}'),
+                                    style: text.bodyMedium,
+                                    textAlign: TextAlign.center,
+                                  ),
+                                  const SizedBox(height: 16),
+                                  if (_flashArmed)
+                                    OutlinedButton(
+                                      style: OutlinedButton.styleFrom(
+                                        foregroundColor: front,
+                                        side: BorderSide(
+                                          color: front,
+                                          width: 2,
+                                        ),
+                                      ),
+                                      onPressed: _stopFlashlight,
+                                      child: const Text('Stop flashlight'),
+                                    )
+                                  else
+                                    FilledButton(
+                                      style: FilledButton.styleFrom(
+                                        backgroundColor: front,
+                                        foregroundColor: back,
+                                      ),
+                                      onPressed: _preparing
+                                          ? null
+                                          : _startFlashlight,
+                                      child: Text(
+                                        _torchProblem == null
+                                            ? 'Start flashlight'
+                                            : 'Try again',
                                       ),
                                     ),
-                                    onPressed: _stopFlashlight,
-                                    child: const Text('Stop flashlight'),
-                                  )
-                                else
-                                  FilledButton(
-                                    style: FilledButton.styleFrom(
-                                      backgroundColor: front,
-                                      foregroundColor: back,
-                                    ),
-                                    onPressed: _startFlashlight,
-                                    child: const Text('Start flashlight'),
-                                  ),
-                              ],
+                                ],
+                              ),
                             ),
                           ),
                         },

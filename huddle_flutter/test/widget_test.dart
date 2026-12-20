@@ -41,4 +41,35 @@ void main() {
       }
     }
   });
+
+  test('the radar puts drops at their real distance and direction', () {
+    final north = dropOffset(500, 0, 1000, 160);
+    expect(north.dx, closeTo(0, 0.001));
+    expect(north.dy, closeTo(-80, 0.001));
+    final east = dropOffset(100, 90, 1000, 160);
+    expect(east.dx, closeTo(16, 0.001));
+    expect(east.dy, closeTo(0, 0.001));
+  });
+
+  test('radar discs never cover each other, the middle, or a drop', () {
+    for (final drops in [
+      // All in the same spot, all around, and right at the stop.
+      List.filled(6, const Offset(20, 0)),
+      [for (var i = 0; i < 6; i++) dropOffset(800, i * 60, 1000, 154)],
+      [Offset.zero, const Offset(0, -15), const Offset(150, 0)],
+    ]) {
+      final discs = callouts(drops, 170, 78);
+      for (final (i, a) in discs.indexed) {
+        expect(a.distance, greaterThan(39));
+        expect(a.dx.abs(), lessThanOrEqualTo(131));
+        expect(a.dy.abs(), lessThanOrEqualTo(131));
+        for (final b in discs.skip(i + 1)) {
+          expect((a - b).distance, greaterThan(78));
+        }
+        for (final d in drops) {
+          expect((a - d).distance, greaterThan(39));
+        }
+      }
+    }
+  });
 }

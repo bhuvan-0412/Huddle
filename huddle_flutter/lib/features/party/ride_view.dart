@@ -72,7 +72,6 @@ class RideView extends ConsumerWidget {
                       origin: null,
                     ),
                     radiusM: 0,
-                    me: null,
                     parties: const [],
                     height: 200,
                   ),

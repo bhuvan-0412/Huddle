@@ -36,29 +36,26 @@ RingScale timeScale(String centre, Iterable<PartyView> parties) {
   );
 }
 
-/// Metres from where the rider is going, around that place.
-RingScale distanceScale(int radiusM) => (
-  centre: 'Your place',
-  inner: metres(radiusM ~/ 2),
-  outer: metres(radiusM),
-  at: (p) => (p.dropDistanceM ?? 0) / radiusM,
-);
-
 /// Parties as discs on rings, with the same parties as a plain list one tap
 /// away. Screen readers get the list straight away.
 class PartyRings extends StatefulWidget {
   const PartyRings({
     super.key,
     required this.parties,
-    required this.scale,
+    this.scale,
+    this.radiusM,
     required this.hint,
     required this.topLine,
     required this.bottomLine,
     required this.row,
-  });
+  }) : assert((scale == null) != (radiusM == null), 'Use one of them');
 
   final List<PartyView> parties;
-  final RingScale Function() scale;
+  final RingScale Function()? scale;
+
+  /// Draws each drop where it really is around the rider's own stop, out to
+  /// this many metres, instead of using [scale].
+  final int? radiusM;
 
   /// Says what being near the middle means.
   final String hint;
@@ -131,14 +128,23 @@ class _PartyRingsState extends State<PartyRings> {
           ),
           // Minutes pass, so discs drift in by themselves.
           Ticking(
-            builder: (_) => _Field(
-              parties: shown,
-              scale: widget.scale(),
-              picked: picked.id,
-              topLine: widget.topLine,
-              bottomLine: widget.bottomLine,
-              onPick: (id) => setState(() => _picked = id),
-            ),
+            builder: (_) => widget.radiusM == null
+                ? _Field(
+                    parties: shown,
+                    scale: widget.scale!(),
+                    picked: picked.id,
+                    topLine: widget.topLine,
+                    bottomLine: widget.bottomLine,
+                    onPick: (id) => setState(() => _picked = id),
+                  )
+                : _DropRadar(
+                    parties: shown,
+                    radiusM: widget.radiusM!,
+                    picked: picked.id,
+                    topLine: widget.topLine,
+                    bottomLine: widget.bottomLine,
+                    onPick: (id) => setState(() => _picked = id),
+                  ),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
@@ -267,6 +273,174 @@ List<Offset> spread(List<double> radii, double gap) {
     placed.add(best!);
   }
   return placed;
+}
+
+/// Drops around the rider's own stop, to scale and in their real direction.
+/// A small dot marks each drop and a line ties it to its party.
+class _DropRadar extends StatelessWidget {
+  const _DropRadar({
+    required this.parties,
+    required this.radiusM,
+    required this.picked,
+    required this.topLine,
+    required this.bottomLine,
+    required this.onPick,
+  });
+
+  static const _disc = 78.0;
+
+  final List<PartyView> parties;
+  final int radiusM;
+  final int picked;
+  final String Function(PartyView) topLine;
+  final String Function(PartyView) bottomLine;
+  final ValueChanged<int> onPick;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final size = math.min(box.maxWidth, 420.0);
+      final middle = size / 2;
+      final outer = middle - 16;
+      // Lowest id first, so a disc keeps its place when another appears.
+      final ordered = [...parties]..sort((a, b) => a.id.compareTo(b.id));
+      final drops = [
+        for (final p in ordered)
+          dropOffset(p.dropDistanceM ?? 0, p.dropBearing ?? 0, radiusM, outer),
+      ];
+      final discs = callouts(drops, middle, _disc);
+      final still = MediaQuery.disableAnimationsOf(context);
+      return Center(
+        child: SizedBox.square(
+          dimension: size,
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: CustomPaint(
+                  painter: RingsPainter(
+                    radii: [outer, outer / 2],
+                    labels: [metres(radiusM), metres(radiusM ~/ 2)],
+                    labelStyle: Theme.of(context).textTheme.labelMedium!,
+                  ),
+                ),
+              ),
+              Positioned.fill(
+                child: CustomPaint(painter: _Lines(drops, discs)),
+              ),
+              Center(
+                child: Semantics(
+                  label: 'Your stop',
+                  child: const DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: HuddleColors.ink,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Padding(
+                      padding: EdgeInsets.all(6),
+                      child: Icon(Icons.flag, size: 18, color: Colors.white),
+                    ),
+                  ),
+                ),
+              ),
+              for (final (i, p) in ordered.indexed)
+                AnimatedPositioned(
+                  key: ValueKey(p.id),
+                  duration: still
+                      ? Duration.zero
+                      : const Duration(milliseconds: 600),
+                  curve: Curves.easeOutCubic,
+                  left: middle + discs[i].dx - _disc / 2,
+                  top: middle + discs[i].dy - _disc / 2,
+                  width: _disc,
+                  height: _disc,
+                  child: _PartyDisc(
+                    top: topLine(p),
+                    bottom: bottomLine(p),
+                    label:
+                        '${p.dropLabel}, '
+                        '${metres(p.dropDistanceM ?? 0)} from your stop',
+                    picked: p.id == picked,
+                    onTap: () => onPick(p.id),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+}
+
+/// Where a drop sits around the middle, with north at the top.
+Offset dropOffset(int distanceM, int bearing, int radiusM, double outer) =>
+    Offset.fromDirection(
+      (bearing - 90) * math.pi / 180,
+      outer * (distanceM / radiusM).clamp(0.0, 1.0),
+    );
+
+/// Puts a disc beside each of [drops]: as near as it can be without covering
+/// the middle, any drop, or another disc. All offsets are from the middle of a
+/// square reaching [middle] each way.
+List<Offset> callouts(List<Offset> drops, double middle, double disc) {
+  final placed = <Offset>[];
+  final reach = middle - disc / 2;
+  for (final drop in drops) {
+    final out = drop.distance < 1 ? -math.pi / 4 : drop.direction;
+    Offset? best;
+    var least = double.infinity;
+    for (var gap = disc / 2 + 8; gap < middle * 2; gap += 10) {
+      for (var step = 0; step < 24; step++) {
+        final turn = (step.isEven ? 1 : -1) * ((step + 1) ~/ 2) * math.pi / 12;
+        final raw = drop + Offset.fromDirection(out + turn, gap);
+        final spot = Offset(
+          raw.dx.clamp(-reach, reach),
+          raw.dy.clamp(-reach, reach),
+        );
+        // Anything covered costs far more than being further away.
+        var cost = (spot - drop).distance + turn.abs() * 4;
+        double under(double room, double need) =>
+            room >= need ? 0 : (need - room) * 50;
+        cost += under(spot.distance, disc / 2 + 18);
+        for (final d in drops) {
+          cost += under((spot - d).distance, disc / 2 + 6);
+        }
+        for (final p in placed) {
+          cost += under((spot - p).distance, disc + 4);
+        }
+        if (cost < least - 0.01) {
+          least = cost;
+          best = spot;
+        }
+      }
+    }
+    placed.add(best!);
+  }
+  return placed;
+}
+
+class _Lines extends CustomPainter {
+  const _Lines(this.drops, this.discs);
+
+  final List<Offset> drops;
+  final List<Offset> discs;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final centre = size.center(Offset.zero);
+    final line = Paint()
+      ..color = HuddleColors.ink
+      ..strokeWidth = 2;
+    for (final (i, drop) in drops.indexed) {
+      canvas
+        ..drawLine(centre + drop, centre + discs[i], line)
+        ..drawCircle(centre + drop, 7, Paint()..color = Colors.white)
+        ..drawCircle(centre + drop, 5, Paint()..color = HuddleColors.red);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Lines old) =>
+      old.drops.join() != drops.join() || old.discs.join() != discs.join();
 }
 
 class _PartyDisc extends StatelessWidget {

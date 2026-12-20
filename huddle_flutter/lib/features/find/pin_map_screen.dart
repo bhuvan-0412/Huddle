@@ -12,6 +12,7 @@ import '../../core/material.dart';
 import '../../core/theme.dart';
 import '../../providers/places.dart';
 import '../../widgets/common.dart';
+import '../../widgets/me_on_map.dart';
 
 /// Marks an exact point by searching or moving the map under a fixed pin.
 class PinMapScreen extends ConsumerStatefulWidget {
@@ -292,6 +293,7 @@ class _PinMapScreenState extends ConsumerState<PinMapScreen> {
                 urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                 userAgentPackageName: 'space.serverpod.huddle',
               ),
+              const MeLayer(),
               SimpleAttributionLayer.singleLink(
                 text: '© OpenStreetMap contributors',
                 onTap: () => launchUrl(
@@ -536,7 +538,7 @@ class _MapButton extends StatelessWidget {
 }
 
 /// Shows party members the exact drop.
-class DropMapScreen extends StatelessWidget {
+class DropMapScreen extends StatefulWidget {
   const DropMapScreen({
     super.key,
     required this.label,
@@ -549,11 +551,31 @@ class DropMapScreen extends StatelessWidget {
   final double lng;
 
   @override
+  State<DropMapScreen> createState() => _DropMapScreenState();
+}
+
+class _DropMapScreenState extends State<DropMapScreen> {
+  final _map = MapController();
+
+  @override
+  void dispose() {
+    _map.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: PhoneBar(title: Text(label)),
+    appBar: PhoneBar(title: Text(widget.label)),
+    floatingActionButton: Padding(
+      padding: const EdgeInsets.only(bottom: 20),
+      child: ShowMeButton(
+        onFound: (p) => _map.move(LatLng(p.lat, p.lng), 16),
+      ),
+    ),
     body: FlutterMap(
+      mapController: _map,
       options: MapOptions(
-        initialCenter: LatLng(lat, lng),
+        initialCenter: LatLng(widget.lat, widget.lng),
         initialZoom: 16,
         minZoom: 11,
         maxZoom: 18,
@@ -566,13 +588,14 @@ class DropMapScreen extends StatelessWidget {
         MarkerLayer(
           markers: [
             Marker(
-              point: LatLng(lat, lng),
+              point: LatLng(widget.lat, widget.lng),
               width: 48,
               height: 92,
               child: const _Pin(),
             ),
           ],
         ),
+        const MeLayer(),
         SimpleAttributionLayer.singleLink(
           text: '© OpenStreetMap contributors',
           onTap: () => launchUrl(

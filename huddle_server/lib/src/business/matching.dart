@@ -95,6 +95,29 @@ int suggestedRadiusM(DateTime now) {
       : (lat: snap(party.dropLat), lng: snap(party.dropLng));
 }
 
+/// The way from one point to another, in degrees clockwise from north.
+double bearingDeg(double lat1, double lng1, double lat2, double lng2) {
+  double rad(double degrees) => degrees * pi / 180;
+  final dLng = rad(lng2 - lng1);
+  final y = sin(dLng) * cos(rad(lat2));
+  final x =
+      cos(rad(lat1)) * sin(rad(lat2)) -
+      sin(rad(lat1)) * cos(rad(lat2)) * cos(dLng);
+  return (atan2(y, x) * 180 / pi + 360) % 360;
+}
+
+/// How far and which way a party's drop is from a destination, as a stranger
+/// may know it. A hidden drop is given more roughly.
+({int distanceM, int bearing}) publicWay(Party party, double lat, double lng) {
+  final drop = publicDrop(party);
+  final (metres, degrees) = party.showExactDrop ? (10, 5) : (100, 15);
+  int round(double value, int to) => (value / to).round() * to;
+  return (
+    distanceM: round(haversineM(lat, lng, drop.lat, drop.lng), metres),
+    bearing: round(bearingDeg(lat, lng, drop.lat, drop.lng), degrees) % 360,
+  );
+}
+
 /// Metres from a destination to a party's drop, as a stranger may know it.
 double publicDistanceM(Party party, double lat, double lng) {
   final drop = publicDrop(party);

@@ -424,7 +424,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   pickup: place,
                   to: to,
                   radiusM: radius,
-                  me: ref.watch(myLocationProvider),
                   parties: boardParties,
                   landmarks: areas,
                   height: to == null ? 200 : 300,
